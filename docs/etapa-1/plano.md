@@ -13,7 +13,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.6 ✓ | Atendimento e comanda — tempos registrados pelas mudanças de estado; itens; desconto/acréscimo/cortesia com permissão e motivo | Comanda gerada do atendimento com totais do servidor |
 | 1.7 ✓ | Caixa — abertura, pagamento dividido, troco, registro da forma informada (ADR-0006), fechamento idempotente, recibo, fechamento por forma | Comanda paga, caixa fechado com conferência por forma |
 | 1.8 ✓ | Comissão básica — regras com vigência, snapshot da regra no item, base = valor líquido com rateio proporcional do desconto geral, previsto → liberado, demonstrativo | Profissional vê previsto × liberado |
-| 1.9 | Contingência offline + PWA instalável (ADR-0007) | Operação durante queda e sincronização com revisão de divergências |
+| 1.9 ✓ | Contingência offline + PWA instalável (ADR-0007) | Operação durante queda e sincronização com revisão de divergências |
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.

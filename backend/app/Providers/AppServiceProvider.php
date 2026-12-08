@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Offline\OfflineReplay;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
         $this->app->scoped(TenantContext::class);
+        $this->app->scoped(OfflineReplay::class);
         $this->app->singleton(BlindIndex::class, fn () => new BlindIndex(config('app.blind_index_key')));
     }
 

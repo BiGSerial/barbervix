@@ -1,6 +1,6 @@
 # ADR-0007 — Contingência sem internet
 
-**Status:** aceita como desenho (2026-12-07); implementação na entrega 1.9.
+**Status:** aceita (2026-12-07); implementada na entrega 1.9 (`docs/etapa-1/1.9-offline-e-pwa.md`).
 
 ## Princípios
 1. Primeira linha: internet reserva 4G com troca automática no roteador (recomendação operacional).

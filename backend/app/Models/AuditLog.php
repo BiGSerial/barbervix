@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $request_id
  * @property string|null $ip_address
  * @property Carbon $created_at
+ * @property string|null $offline_event_id
  */
 class AuditLog extends Model
 {

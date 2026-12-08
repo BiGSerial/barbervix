@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, CashPage, CommissionRulesPage, CommissionsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, CashPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -20,7 +20,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // Erros de permissão/validação não melhoram tentando de novo.
-      retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+      // Sem internet também não: mostra logo o aviso e o caminho para a contingência.
+      retry: (count, error) => !(error instanceof ApiError && ((error.status >= 400 && error.status < 500) || (error.status === 0 && !navigator.onLine))) && count < 2,
       refetchOnWindowFocus: true,
     },
   },
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/entrar', element: <LoginPage /> },
+  { path: '/contingencia', element: <Suspense fallback={null}><ContingencyPage /></Suspense> },
   { path: '/tv', element: <Suspense fallback={null}><TvPage /></Suspense> },
   { path: '/c/:token', element: <Suspense fallback={null}><PublicCheckInPage /></Suspense> },
   {
@@ -49,6 +51,7 @@ const router = createBrowserRouter([
           { path: 'caixa', element: <CashPage /> },
           { path: 'comissoes', element: <CommissionsPage /> },
           { path: 'configuracoes/comissao', element: <CommissionRulesPage /> },
+          { path: 'configuracoes/offline', element: <OfflineSettingsPage /> },
           { path: 'clientes', element: <ClientsPage /> },
           { path: 'servicos', element: <ServicesPage /> },
           { path: 'profissionais', element: <ProfessionalsPage /> },
@@ -67,6 +70,11 @@ const router = createBrowserRouter([
   { path: '/trocar-senha', element: <ChangePasswordPage /> },
   { path: '*', element: <NotFoundPage /> },
 ])
+
+// PWA (1.9): o service worker guarda os arquivos do app para abrir sem internet. Só no build.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'))
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

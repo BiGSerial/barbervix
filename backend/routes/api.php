@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -134,6 +135,14 @@ Route::prefix('v1')->group(function () {
                 Route::get('cash-sessions/{session}', [CashController::class, 'session'])->whereUuid('session');
                 Route::post('cash-sessions/{session}/movements', [CashController::class, 'movement'])->whereUuid('session');
                 Route::post('cash-sessions/{session}/close', [CashController::class, 'close'])->whereUuid('session');
+
+                Route::get('offline', [OfflineController::class, 'show']);
+                Route::put('offline/pin', [OfflineController::class, 'pin'])->middleware('throttle:sensitive');
+                Route::post('offline/devices', [OfflineController::class, 'register']);
+                Route::post('offline/devices/{device}/revoke', [OfflineController::class, 'revoke'])->whereUuid('device');
+                Route::post('offline/devices/{device}/grant', [OfflineController::class, 'grant'])->whereUuid('device');
+                Route::post('offline/devices/{device}/sync', [OfflineController::class, 'sync'])->whereUuid('device');
+                Route::post('offline/events/{event}/resolve', [OfflineController::class, 'resolve'])->whereUuid('event');
 
                 Route::get('commissions', [CommissionController::class, 'statement']);
                 Route::get('commission-rules', [CommissionController::class, 'rules']);

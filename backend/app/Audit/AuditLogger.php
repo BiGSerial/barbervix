@@ -2,6 +2,7 @@
 
 namespace App\Audit;
 
+use App\Domain\Offline\OfflineReplay;
 use App\Models\AuditLog;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,7 @@ final class AuditLogger
             'new_values' => $new === null ? null : $this->redact($new),
             'request_id' => $this->request->attributes->get('request_id'),
             'ip_address' => $this->request->ip(),
+            'offline_event_id' => app(OfflineReplay::class)->eventId(),
         ]);
 
         // Auditoria pode ser gravada fora de contexto (ex.: login), então não passa pelo filtro de tenant.

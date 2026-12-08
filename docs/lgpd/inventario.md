@@ -27,6 +27,11 @@
 | T17 | Comanda: serviços consumidos, valores, descontos e motivos, tempos do atendimento | Clientes | Cobrança e prestação de contas | Execução de contrato (V); obrigação legal/regulatória para registros financeiros (II) | `tabs`, `tab_items` | Recepção/gerência; profissional só as próprias | A definir com a contabilidade (`retencao.md`) |
 | T18 | Pagamento registrado: forma informada, valores, troco, referência opcional (NSU/final do Pix), quem registrou; caixa: contagens e justificativas | Clientes (via comanda); equipe (operador do caixa) | Prestação de contas e conferência do caixa | Execução de contrato (V); obrigação legal/regulatória para registros financeiros (II); legítimo interesse na prevenção de fraude (IX) | `payments`, `cash_sessions`, `cash_movements`, `cash_session_counts`, `tabs.paid_*` | Recepção/gerência; esperado e histórico só gerência | A definir com a contabilidade (`retencao.md`) |
 | T19 | Comissão do profissional: serviços realizados, base, regra aplicada, valores previsto/liberado | Equipe (profissionais) | Cálculo e prestação de contas da remuneração | Execução de contrato (V); obrigação legal (II) | `commission_rules`, `commission_entries` | O próprio profissional; gerência | A definir com a contabilidade (`retencao.md`) |
+| T20 | Contingência offline: fotografia do dia no aparelho (nomes de clientes da fila/agenda, sem contato), diário de eventos (operador, horários, valores), PIN offline (hash) | Clientes; equipe | Continuidade do atendimento sem internet e prevenção de fraude | Execução de contrato (V); legítimo interesse (IX) | IndexedDB do aparelho cadastrado; `offline_events`, `offline_pins`, `offline_grants` | Recepção no aparelho; gerência na revisão | Aparelho: apagado na virada do dia/nova autorização; servidor: com os registros financeiros (`retencao.md`) |
+
+> T20: o aparelho guarda o **mínimo do dia**, sem telefone nem e-mail, e apaga na virada do dia.
+> Eventos não sincronizados ficam até sincronizar (aviso ao sair). Revogar o aparelho no servidor não
+> apaga o navegador: ao trocar de aparelho, limpe os dados do site.
 
 > T19: um profissional não vê a comissão de outro. O demonstrativo mostra o número da comanda e o
 > serviço, sem nome do cliente (minimização).

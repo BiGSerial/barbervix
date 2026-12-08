@@ -28,9 +28,9 @@ final class ManageQueue
     ) {}
 
     /** Check-in de agendamento (recepção ou link). Idempotente (P1). */
-    public function checkIn(Appointment $appointment, string $method, ?string $actorId): Visit
+    public function checkIn(Appointment $appointment, string $method, ?string $actorId, ?string $visitId = null): Visit
     {
-        return DB::transaction(function () use ($appointment, $method, $actorId) {
+        return DB::transaction(function () use ($appointment, $method, $actorId, $visitId) {
             $locked = Appointment::query()->with(['unit', 'visit'])->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
             if ($locked->visit !== null) {
                 return $locked->visit;
@@ -46,7 +46,7 @@ final class ManageQueue
             if ($now->greaterThanOrEqualTo(CarbonImmutable::instance($locked->ends_at))) {
                 throw new BusinessRuleException('too_late', 'O horário deste agendamento já terminou. Fale com a recepção.', 409);
             }
-            $visit = Visit::create([
+            $visit = new Visit([
                 'unit_id' => $locked->unit_id,
                 'appointment_id' => $locked->id,
                 'client_id' => $locked->client_id,
@@ -56,6 +56,10 @@ final class ManageQueue
                 'checked_in_at' => $now,
                 'created_by' => $actorId,
             ]);
+            if ($visitId !== null) {
+                $visit->id = $visitId; // id gerado no aparelho de contingência (1.9)
+            }
+            $visit->save();
             // Sem coordenadas: só método, horário e atraso (P3).
             Realtime::changed($locked->unit_id, 'queue');
             Realtime::changed($locked->unit_id, 'agenda');
@@ -68,6 +72,12 @@ final class ManageQueue
     /** @param  array<string, mixed>  $data */
     public function walkIn(Unit $unit, array $data, string $actorId): Visit
     {
+        if (! empty($data['id'])) {
+            $existing = Visit::query()->whereKey((string) $data['id'])->first();
+            if ($existing !== null) {
+                return $existing; // repetição do mesmo encaixe (1.9)
+            }
+        }
         $client = null;
         if (! empty($data['client_id'])) {
             $client = Client::query()->whereKey((string) $data['client_id'])->where('status', 'active')->first()
@@ -83,7 +93,7 @@ final class ManageQueue
         }
 
         return DB::transaction(function () use ($unit, $client, $name, $professional, $data, $actorId) {
-            $visit = Visit::create([
+            $visit = new Visit([
                 'unit_id' => $unit->id,
                 'client_id' => $client?->id,
                 'walk_in_name' => $client ? null : $name,
@@ -93,6 +103,10 @@ final class ManageQueue
                 'checked_in_at' => now(),
                 'created_by' => $actorId,
             ]);
+            if (! empty($data['id'])) {
+                $visit->id = (string) $data['id'];
+            }
+            $visit->save();
             Realtime::changed($unit->id, 'queue');
             $this->audit->record('visit.walk_in', $visit, null, array_filter(['professional' => $professional?->display_name]), $unit->id);
 
@@ -132,6 +146,37 @@ final class ManageQueue
         } catch (UniqueConstraintViolationException) {
             // Dois pedidos simultâneos do mesmo profissional: o índice único segura o segundo.
             throw new BusinessRuleException('already_calling', 'Termine, inicie ou marque como ausente quem você já chamou.', 409);
+        }
+    }
+
+    /**
+     * Chamar uma pessoa escolhida (contingência, 1.9): o servidor confere se ela ainda aguarda na
+     * unidade e se o profissional está livre. Idempotente pelo pedido.
+     */
+    public function callVisit(Visit $visit, string $professionalId, string $requestId): Visit
+    {
+        $repeat = Visit::query()->where('call_request_id', $requestId)->first();
+        if ($repeat !== null) {
+            return $repeat;
+        }
+        $professional = $this->professionalOf($visit->unit, $professionalId);
+        try {
+            return DB::transaction(function () use ($visit, $professional, $requestId) {
+                $locked = Visit::query()->whereKey($visit->id)->lockForUpdate()->firstOrFail();
+                if ($locked->status !== Visit::WAITING) {
+                    throw new BusinessRuleException('not_waiting', 'Esta pessoa não está mais aguardando ('.mb_strtolower(Visit::statusLabel($locked->status)).').', 409);
+                }
+                if (Visit::query()->where('professional_id', $professional->id)->whereIn('status', [Visit::CALLED, Visit::IN_SERVICE])->exists()) {
+                    throw new BusinessRuleException('already_calling', 'O profissional já está com outro cliente.', 409);
+                }
+                $locked->forceFill(['status' => Visit::CALLED, 'professional_id' => $professional->id, 'called_at' => now(), 'call_count' => 1, 'call_request_id' => $requestId])->save();
+                Realtime::changed($locked->unit_id, 'queue');
+                $this->audit->record('visit.called', $locked, null, ['professional' => $professional->display_name], $locked->unit_id);
+
+                return $locked;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw new BusinessRuleException('already_calling', 'O profissional já está com outro cliente.', 409);
         }
     }
 

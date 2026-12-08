@@ -26,6 +26,10 @@ cd ../web && npm install && npm run dev   # http://localhost:5173
 
 Login de demonstração: `dono@demo.barbervix.local` / `demo12345` (somente ambiente local).
 
+PWA e contingência offline: o service worker só existe no build (`npm run build && npx vite preview`).
+Em produção o app precisa de **HTTPS** (WebCrypto e service worker exigem conexão segura; `localhost`
+também serve para testes). Veja `docs/etapa-1/1.9-offline-e-pwa.md`.
+
 Nova organização (onboarding, sem cadastro público na Etapa 1):
 
 ```bash

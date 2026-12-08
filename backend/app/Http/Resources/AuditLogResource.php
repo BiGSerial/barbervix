@@ -24,6 +24,7 @@ final class AuditLogResource extends JsonResource
             'old_values' => $this->old_values,
             'new_values' => $this->new_values,
             'request_id' => $this->request_id,
+            'offline' => $this->offline_event_id !== null,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

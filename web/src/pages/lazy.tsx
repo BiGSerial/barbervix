@@ -21,3 +21,5 @@ export const CashPage = lazy(() => import('./CashPage').then((m) => ({ default: 
 export const ReceiptPage = lazy(() => import('./ReceiptPage').then((m) => ({ default: m.ReceiptPage })))
 export const CommissionsPage = lazy(() => import('./CommissionsPage').then((m) => ({ default: m.CommissionsPage })))
 export const CommissionRulesPage = lazy(() => import('./CommissionRulesPage').then((m) => ({ default: m.CommissionRulesPage })))
+export const OfflineSettingsPage = lazy(() => import('./OfflineSettingsPage').then((m) => ({ default: m.OfflineSettingsPage })))
+export const ContingencyPage = lazy(() => import('./ContingencyPage').then((m) => ({ default: m.ContingencyPage })))

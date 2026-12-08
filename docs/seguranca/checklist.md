@@ -102,6 +102,25 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.9 — revisão
+- Aparelho: chave ECDSA P-256 gerada no navegador como **não exportável**; o servidor guarda só a
+  pública e valida a curva. Cada evento é encadeado (hash do anterior + `seq`) e assinado; lacuna,
+  reordenação, edição ou outra chave bloqueiam o aparelho (testado).
+- O servidor **reaplica** cada evento pelas mesmas Actions online, como o operador do evento e com as
+  permissões dele: nada vindo do aparelho é aceito como decisão (preço, total, fila e caixa são
+  recalculados). Recusas e alertas vão para revisão; o caixa não fecha com revisão pendente (testado).
+- Autorização curta (8 h), teto por pagamento (R$ 500), operações por operador; evento fora disso é
+  recusado (testado). Relógio do aparelho corrigido pelo desvio medido na emissão; hora implausível
+  gera alerta (testado).
+- PIN: PBKDF2-SHA256 (100 mil iterações, sal próprio), PINs óbvios recusados, `throttle:sensitive`.
+  **Controle fraco por desenho** (o hash vai no aparelho): serve para identificar o operador; a
+  garantia é a assinatura + revalidação + revisão.
+- Reaplicação na hora estimada usa relógio fixado durante o evento e restaurado em `finally`; trava
+  por aparelho (advisory lock) impede duas sincronizações simultâneas.
+- Service worker guarda só arquivos estáticos do app (nunca `/api`, `/sanctum`, `/storage`); cache
+  versionado por build, antigos apagados na ativação.
+- WebCrypto exige contexto seguro: produção somente em HTTPS.
+
 ## Entrega 1.8 — revisão
 - Cálculo, escolha da regra, rateio e arredondamento só no servidor, na mesma transação do
   pagamento, do estorno e do fechamento do caixa. A tela recebe valores prontos.

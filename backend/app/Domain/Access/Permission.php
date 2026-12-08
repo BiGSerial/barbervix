@@ -42,6 +42,7 @@ enum Permission: string
     case CommissionsOwn = 'commissions.own';
     case CommissionsView = 'commissions.view';
     case CommissionsManage = 'commissions.manage';
+    case OfflineManage = 'offline.manage';
 
     public function label(): string
     {
@@ -77,6 +78,7 @@ enum Permission: string
             self::CommissionsOwn => 'Ver a própria comissão',
             self::CommissionsView => 'Ver a comissão de todos',
             self::CommissionsManage => 'Definir regras de comissão',
+            self::OfflineManage => 'Cadastrar aparelho de contingência e revisar o que foi feito offline',
         };
     }
 

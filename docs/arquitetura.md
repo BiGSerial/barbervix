@@ -25,7 +25,7 @@
 | Atendimento e comanda | 1.6 | **implementado** |
 | Caixa | 1.7 | **implementado** |
 | Comissão básica | 1.8 | **implementado** |
-| Contingência offline / PWA | 1.9 | desenho aceito (ADR-0007) |
+| Contingência offline / PWA | 1.9 | **implementado** (ADR-0007) |
 
 ## Organização do código (backend)
 - `app/Domain` — enums e conceitos do domínio (ex.: `Permission`, `SystemRole`).

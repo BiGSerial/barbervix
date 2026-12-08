@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, ChevronsUpDown, KeyRound, LogOut, Menu as MenuIcon, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeftRight, ChevronsUpDown, CloudOff, KeyRound, LogOut, Menu as MenuIcon, Search, SlidersHorizontal } from 'lucide-react'
 import { Suspense, useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { api } from '../../api/client'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { ApiError, api } from '../../api/client'
 import type { MeOrganization, NavItem } from '../../api/types'
 import { useAppearanceSync, useCurrentOrg, useMe } from '../../auth/session'
-import { isMac, useShortcut } from '../../lib/hooks'
+import { isMac, useOnline, useShortcut } from '../../lib/hooks'
 import { Sheet } from '../overlay'
 import { Menu, MenuItem } from '../overlay'
 import { Avatar, BrandMark, Button, Kbd, Loading } from '../ui'
@@ -19,9 +19,24 @@ export function RequireAuth() {
   const me = useMe()
   const location = useLocation()
   if (me.isPending) return <Loading />
+  if (me.error instanceof ApiError && me.error.status === 0) return <OfflineGate />
   if (!me.data) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
   if (me.data.user.must_change_password) return <Navigate to="/trocar-senha" replace />
   return <Outlet />
+}
+
+/** Sem internet ao abrir o app: leva ao modo contingência (1.9). */
+function OfflineGate() {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-bg p-6">
+      <div className="max-w-md rounded-2xl border border-line bg-surface p-6 text-center shadow-card">
+        <CloudOff className="mx-auto size-10 text-warn" aria-hidden />
+        <h1 className="mt-3 font-display text-2xl font-semibold text-ink">Sem internet</h1>
+        <p className="mt-2 text-muted">O sistema precisa de conexão. Na recepção, use o modo contingência: os registros são conferidos quando a internet voltar.</p>
+        <Link to="/contingencia" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-on-brand">Abrir modo contingência</Link>
+      </div>
+    </div>
+  )
 }
 
 /** Abre a tela inicial que o servidor calculou para esta pessoa nesta barbearia. */
@@ -37,6 +52,7 @@ export function OrgLayout() {
   const client = useQueryClient()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const online = useOnline()
 
   useAppearanceSync(org?.branding.palette)
   useShortcut((e) => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k', () => setPaletteOpen((o) => !o))
@@ -132,6 +148,12 @@ export function OrgLayout() {
       </header>
 
       <main id="conteudo" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+        {!online && (
+          <p role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-warn-soft p-3 text-sm text-ink">
+            <CloudOff className="size-4 text-warn" aria-hidden /> Sem internet. O que você fizer aqui pode não ser salvo.
+            <Link to="/contingencia" className="font-semibold text-brand underline">Abrir modo contingência</Link>
+          </p>
+        )}
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>

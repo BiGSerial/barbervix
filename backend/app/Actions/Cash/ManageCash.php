@@ -2,6 +2,7 @@
 
 namespace App\Actions\Cash;
 
+use App\Actions\Offline\ManageOffline;
 use App\Audit\AuditLogger;
 use App\Domain\Cash\CashAccess;
 use App\Domain\Cash\CashLedger;
@@ -172,6 +173,10 @@ final class ManageCash
         }
         if (! $this->access->canClose($session)) {
             throw new BusinessRuleException('forbidden', 'Só quem abriu o caixa ou a gerência pode fechá-lo.', 403);
+        }
+        if (ManageOffline::hasPendingReview($session->unit_id)) {
+            // O13: nada registrado offline fica sem revisão quando o caixa fecha.
+            throw new BusinessRuleException('offline_review_pending', 'Há registros offline aguardando revisão da gerência nesta unidade. Resolva-os antes de fechar o caixa.', 409);
         }
 
         return DB::transaction(function () use ($session, $requestId, $counts) {
