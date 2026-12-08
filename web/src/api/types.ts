@@ -5,9 +5,32 @@ export type Paginated<T> = {
   meta: { current_page: number; last_page: number; total: number }
 }
 
+export type Palette = {
+  base: string
+  on_base: string
+  hover: string
+  text_light: string
+  text_dark: string
+  soft_light: string
+  soft_dark: string
+  contrast_on_base: number
+}
+
+export type Branding = {
+  display_name: string
+  color: string
+  palette: Palette
+  logo_url: string | null
+}
+
+export type NavItem = { key: string; label: string; path: string; section: 'main' | 'settings' }
+
 export type MeOrganization = {
   id: string
   name: string
+  branding: Branding
+  navigation: NavItem[]
+  start_path: string | null
   membership_id: string
   role: { key: string; name: string }
   permissions: string[]
@@ -15,8 +38,17 @@ export type MeOrganization = {
   units: { id: string; name: string; timezone: string }[]
 }
 
+export type Preferences = {
+  theme: 'system' | 'light' | 'dark'
+  text_size: 'normal' | 'large' | 'xlarge'
+  density: 'comfortable' | 'compact'
+  start_page: string | null
+  reduce_motion: boolean
+}
+
 export type Me = {
-  user: { id: string; name: string; email: string; must_change_password: boolean }
+  user: { id: string; name: string; email: string; must_change_password: boolean; preferences: Preferences }
+  preference_options: { start_page: { key: string; label: string }[] }
   organizations: MeOrganization[]
 }
 
@@ -33,6 +65,12 @@ export type Unit = {
   checkin_radius_m: number
   status: 'active' | 'inactive'
   allowed_actions: string[]
+}
+
+export type UnitFormOptions = {
+  timezones: { key: string; label: string }[]
+  states: string[]
+  checkin_radius: { min: number; max: number; default: number }
 }
 
 export type Role = {
@@ -58,13 +96,29 @@ export type Member = {
 export type AuditEntry = {
   id: string
   action: string
+  title: string
+  changes: { field: string; label: string; from: string | null; to: string | null }[]
   entity: { type: string; id: string } | null
   unit_id: string | null
   actor: { id: string; name: string } | null
-  old_values: Record<string, unknown> | null
-  new_values: Record<string, unknown> | null
-  request_id: string | null
   created_at: string
+}
+
+export type HomeData = {
+  greeting: string
+  setup: {
+    steps: { key: string; title: string; description: string; done: boolean; path: string }[]
+    completed: number
+    total: number
+  }
+  quick_actions: { key: string; label: string; path: string }[]
+  stats: { key: string; label: string; value: number; path: string }[]
+}
+
+export type BrandingDetails = Branding & {
+  default_color: string
+  legal_name: string
+  allowed_actions: string[]
 }
 
 export type CollectionMeta = { allowed_actions: string[] }

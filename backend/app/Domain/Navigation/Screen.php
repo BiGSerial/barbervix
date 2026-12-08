@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Domain\Navigation;
+
+use App\Domain\Access\Permission;
+use App\Models\Membership;
+
+/**
+ * Telas da área da equipe. O servidor decide quais aparecem para cada pessoa
+ * (a interface só desenha a lista recebida) e qual é a tela inicial.
+ */
+enum Screen: string
+{
+    case Home = 'home';
+    case Units = 'units';
+    case Members = 'members';
+    case Audit = 'audit';
+    case Branding = 'branding';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Home => 'Início',
+            self::Units => 'Unidades',
+            self::Members => 'Equipe',
+            self::Audit => 'Histórico',
+            self::Branding => 'Marca da barbearia',
+        };
+    }
+
+    public function path(): string
+    {
+        return match ($this) {
+            self::Home => 'inicio',
+            self::Units => 'unidades',
+            self::Members => 'equipe',
+            self::Audit => 'auditoria',
+            self::Branding => 'configuracoes/marca',
+        };
+    }
+
+    /** Agrupamento no menu. */
+    public function section(): string
+    {
+        return $this === self::Branding ? 'settings' : 'main';
+    }
+
+    /** Permissão exigida; null = qualquer pessoa ativa da organização. */
+    public function permission(): ?Permission
+    {
+        return match ($this) {
+            self::Home => null,
+            self::Units => Permission::UnitsView,
+            self::Members => Permission::MembersView,
+            self::Audit => Permission::AuditView,
+            self::Branding => Permission::OrganizationManage,
+        };
+    }
+
+    /** Pode ser escolhida como tela inicial? */
+    public function canBeStartPage(): bool
+    {
+        return $this !== self::Branding;
+    }
+
+    /** @return list<self> */
+    public static function availableTo(Membership $membership): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $s) => $membership->isActive()
+                && ($s->permission() === null || $membership->hasPermission($s->permission())),
+        ));
+    }
+
+    /** Tela inicial: a preferida pela pessoa, se ela tiver acesso; senão a primeira disponível. */
+    public static function startFor(Membership $membership, ?string $preferred): ?self
+    {
+        $available = array_values(array_filter(self::availableTo($membership), fn (self $s) => $s->canBeStartPage()));
+        $wanted = $preferred === null ? null : self::tryFrom($preferred);
+
+        if ($wanted !== null && in_array($wanted, $available, true)) {
+            return $wanted;
+        }
+
+        return $available[0] ?? null;
+    }
+}

@@ -14,6 +14,8 @@
 | T4 | IP e identificador de requisição | Equipe | Segurança, prevenção a fraude, investigação de incidentes | Legítimo interesse (IX) / art. 37 (registro das operações) | `audit_logs.ip_address`, `sessions` | Não exposto na API; suporte em incidente | A definir (`retencao.md`) |
 | T5 | Ações realizadas (auditoria) | Equipe | Rastreabilidade e controle (financeiro, acessos) | Legítimo interesse (IX); cumprimento de obrigação legal (II) para registros financeiros | `audit_logs` (sem e-mail/telefone/senha) | `audit.view` | A definir (`retencao.md`) |
 | T6 | Coordenadas da **unidade** | — (não é dado pessoal) | Check-in por proximidade | — | `units.latitude/longitude` | `units.view` | — |
+| T7 | Preferências de exibição (tema, tamanho do texto, densidade, tela inicial, reduzir animações) | Equipe | Acessibilidade e conforto de uso | Execução de contrato (V) | `users.preferences` (jsonb, lista fechada de valores) | Só a própria pessoa | Até exclusão da conta |
+| T8 | Logo da barbearia | — (dado da empresa) | Identidade visual | — | Disco privado, regravado como PNG ≤512 px **sem metadados** (EXIF/GPS descartados) | Membros ativos da organização | Até troca/remoção (arquivo antigo é apagado) |
 
 ## Tratamentos previstos nas próximas entregas (registrar antes de implementar)
 - Cliente: nome, telefone, e-mail (cifrados), preferências, histórico de atendimentos, recibos.
@@ -27,6 +29,12 @@ Cifragem de e-mail em repouso; índice cego com chave separada; Argon2id; sessã
 isolamento por organização com falha fechada; minimização na API (e-mail da equipe só para gestores;
 IP não exposto); auditoria imutável sem dados pessoais desnecessários; redação de dados pessoais em logs;
 `Cache-Control: no-store`.
+
+**1.1b (experiência):** fontes servidas pelo próprio app (sem Google Fonts, nenhum IP enviado a
+terceiros); logo regravado no servidor removendo metadados de foto (localização, aparelho, autor);
+cópia local só de preferências visuais (`localStorage`: tema e paleta, nenhum dado pessoal) para
+evitar piscar de tela; "Usar minha localização atual" no cadastro de unidade só preenche o formulário
+(coordenada da unidade, não da pessoa) e nada é guardado sem salvar.
 
 ## Pendências do controlador
 - Nomear encarregado e canal de atendimento ao titular.

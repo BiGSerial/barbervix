@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Units\SaveUnit;
 use App\Domain\Access\Permission;
+use App\Domain\Units\UnitOptions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UnitRequest;
 use App\Http\Resources\UnitResource;
@@ -30,6 +31,7 @@ final class UnitController extends Controller
 
         return UnitResource::collection($units)->additional(['meta' => [
             'allowed_actions' => $this->canCreate() ? ['create'] : [],
+            'form_options' => UnitOptions::forForm(),
         ]]);
     }
 

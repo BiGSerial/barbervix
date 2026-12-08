@@ -1,14 +1,140 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/roboto-slab";
 
-@theme {
-  --color-brand-50: #f5f7f6;
-  --color-brand-600: #1f4d3d;
-  --color-brand-700: #173a2e;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Tokens de design. Cores da marca chegam prontas do servidor (paleta com
+ * contraste AA garantido) e são aplicadas como variáveis em <html>.
+ */
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Títulos: serifada, ecoando o logo BarberVix. */
+  --font-display: "Roboto Slab Variable", Georgia, serif;
+
+  /* Identidade BarberVix (fixa; a cor da barbearia é a "brand"). */
+  --color-bvx-black: #0e0b0a;
+  --color-bvx-cream: #f5e9d3;
+  --color-bvx-burgundy: #8b1e2d;
+  --color-bvx-copper: #b87333;
+  --color-accent: var(--accent);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -8px rgb(15 23 42 / 0.12);
+  --shadow-float: 0 12px 40px -12px rgb(15 23 42 / 0.35);
+
+  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  @keyframes sheet-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 }
 
-/* Foco sempre visível (acessibilidade por teclado). */
+:root {
+  color-scheme: light;
+  /* Neutros quentes (creme), da identidade BarberVix. */
+  --bg: #f8f4ec;
+  --surface: #fffdf9;
+  --surface-2: #f1ebdf;
+  --line: #e6ddcc;
+  --ink: #1a1512;
+  --muted: #6b6156;
+  --accent: #9a5a22;
+
+  --danger: #b42318;
+  --danger-soft: #fdeeec;
+  --success: #1f6b45;
+  --success-soft: #e9f4ec;
+  --warn: #8a4a0c;
+  --warn-soft: #fbf1e1;
+
+  /* Marca padrão BarberVix (bordô) até a da barbearia chegar do servidor. */
+  --brand: #8b1e2d;
+  --on-brand: #ffffff;
+  --brand-hover: #761a26;
+  --brand-text-light: #8b1e2d;
+  --brand-text-dark: #b56f6f;
+  --brand-soft-light: #f1e4e6;
+  --brand-soft-dark: #36181a;
+  --brand-text: var(--brand-text-light);
+  --brand-soft: var(--brand-soft-light);
+
+  --control-h: 2.75rem;
+  --gap: 1rem;
+}
+
+/* Superfície precisa bater com BrandPalette::DARK_SURFACE no backend. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0b0a;
+  --surface: #1a1613;
+  --surface-2: #241e1a;
+  --line: #342b25;
+  --ink: #f3e9d8;
+  --muted: #b3a795;
+  --accent: #d59a62;
+
+  --danger: #f4a39b;
+  --danger-soft: #3a1714;
+  --success: #8fd4a9;
+  --success-soft: #13291c;
+  --warn: #f2c27a;
+  --warn-soft: #33240e;
+
+  --brand-text: var(--brand-text-dark);
+  --brand-soft: var(--brand-soft-dark);
+}
+
+[data-text-size="large"] { font-size: 112.5%; }
+[data-text-size="xlarge"] { font-size: 125%; }
+
+[data-density="compact"] {
+  --control-h: 2.25rem;
+  --gap: 0.625rem;
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+h1, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+/* Faixa de barbearia (listras do poste), usada como detalhe decorativo. */
+.barber-stripes {
+  background: repeating-linear-gradient(-45deg, var(--color-bvx-burgundy) 0 10px, var(--color-bvx-cream) 10px 20px);
+}
+
+/* Foco sempre visível (teclado), na cor da marca. */
 :focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--brand-text);
   outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+[data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
 }

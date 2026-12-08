@@ -18,7 +18,11 @@ final class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
         $response->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
 
-        if ($request->is('api/*')) {
+        // Exceção: arquivo versionado na URL (ex.: logo ?v=) que o controller marcou como imutável e privado.
+        $immutable = $response->headers->hasCacheControlDirective('immutable')
+            && $response->headers->hasCacheControlDirective('private');
+
+        if ($request->is('api/*') && ! $immutable) {
             // Respostas da API podem conter dados pessoais: não guardar em cache compartilhado.
             $response->headers->set('Cache-Control', 'no-store, private');
         }

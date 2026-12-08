@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Navigation\Screen;
+use App\Domain\Preferences\UserPreferences;
 use App\Http\Controllers\Controller;
 use App\Models\Membership;
 use App\Models\Organization;
@@ -22,6 +24,8 @@ final class MeController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $preferences = UserPreferences::resolve($user->preferences);
+
         $memberships = $user->memberships()
             ->with(['role', 'units'])
             ->where('status', Membership::STATUS_ACTIVE)
@@ -35,7 +39,7 @@ final class MeController extends Controller
 
         $result = $memberships
             ->filter(fn (Membership $m) => $organizations->has($m->organization_id))
-            ->map(function (Membership $m) use ($organizations, $context) {
+            ->map(function (Membership $m) use ($organizations, $context, $preferences) {
                 $units = $m->all_units
                     ? $context->withoutTenancy(fn () => Unit::query()
                         ->where('organization_id', $m->organization_id)
@@ -43,9 +47,21 @@ final class MeController extends Controller
                         ->orderBy('name')->get())
                     : $m->units->where('status', Unit::STATUS_ACTIVE)->sortBy('name');
 
+                $organization = $organizations[$m->organization_id];
+                $start = Screen::startFor($m, $preferences['start_page']);
+
                 return [
                     'id' => $m->organization_id,
-                    'name' => $organizations[$m->organization_id]->name,
+                    'name' => $organization->publicName(),
+                    'branding' => $organization->branding(),
+                    // Menu e tela inicial decididos aqui; a interface só desenha.
+                    'navigation' => array_map(fn (Screen $s) => [
+                        'key' => $s->value,
+                        'label' => $s->label(),
+                        'path' => $s->path(),
+                        'section' => $s->section(),
+                    ], Screen::availableTo($m)),
+                    'start_path' => $start?->path(),
                     'membership_id' => $m->id,
                     'role' => ['key' => $m->role->key, 'name' => $m->role->name],
                     'permissions' => $m->role->permissions,
@@ -62,6 +78,12 @@ final class MeController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'must_change_password' => $user->must_change_password,
+                'preferences' => $preferences,
+            ],
+            'preference_options' => [
+                'start_page' => array_map(fn (string $key) => [
+                    'key' => $key, 'label' => Screen::from($key)->label(),
+                ], UserPreferences::startPageOptions()),
             ],
             'organizations' => $result,
         ]]);

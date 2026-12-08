@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Domain\Access\Permission;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Foundation\Http\FormRequest;
+
+final class BrandingRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return app(TenantContext::class)->can(Permission::OrganizationManage);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'display_name' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'brand_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['brand_color.regex' => 'Escolha uma cor válida (formato #RRGGBB).'];
+    }
+}

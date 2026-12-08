@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Audit\AuditCatalog;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,6 +16,8 @@ final class AuditLogResource extends JsonResource
         return [
             'id' => $this->id,
             'action' => $this->action,
+            'title' => AuditCatalog::title($this->action),
+            'changes' => AuditCatalog::changes($this->old_values, $this->new_values),
             'entity' => $this->auditable_type ? ['type' => $this->auditable_type, 'id' => $this->auditable_id] : null,
             'unit_id' => $this->unit_id,
             'actor' => $this->actor ? ['id' => $this->actor->id, 'name' => $this->actor->name] : null,

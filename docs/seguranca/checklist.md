@@ -33,3 +33,15 @@ Marque cada item ao concluir uma entrega. Item não aplicável: escreva o porqu�
 
 ## Entrega 1.1 — revisão
 Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fundacao.md` §9.
+
+## Entrega 1.1b — revisão
+- Upload de logo: tipo e tamanho validados, SVG recusado, dimensões checadas antes de decodificar,
+  imagem regravada (sem metadados nem conteúdo oculto), nome de arquivo gerado no servidor, disco
+  privado, servido com `Content-Type` fixo e `nosniff`, limite 5/min, só para membros da organização.
+- Prévia de paleta e alteração de marca exigem `organization.manage` (testado).
+- Preferências: lista fechada de valores, gravadas só para a própria pessoa (sem ID na rota, sem IDOR).
+- Busca na equipe: curingas escapados; e-mail só por índice cego e só para quem vê e-mails.
+- Cache: JSON da API continua `no-store`; exceção apenas para o logo versionado (`private, immutable`).
+- Implantação: o host da SPA precisa permitir `geolocation=(self)` na `Permissions-Policy` para o botão
+  "Usar minha localização atual" (a API mantém `geolocation=()`).
+- `composer audit` e `npm audit` sem vulnerabilidades.

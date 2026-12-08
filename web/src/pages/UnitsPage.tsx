@@ -1,121 +1,208 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Building2, Crosshair, MapPin, MapPinOff, MoreHorizontal, Pencil, Phone, Plus, Power } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { CollectionMeta, Unit } from '../api/types'
-import { useCurrentOrg } from '../components/Layout'
-import { Button, ErrorAlert, fieldErrors, Loading, PageHeader, SelectField, StatusBadge, TextField } from '../components/ui'
+import type { CollectionMeta, Unit, UnitFormOptions } from '../api/types'
+import { useCurrentOrg } from '../auth/session'
+import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
+import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
+import { errorMessage, fieldErrors } from '../lib/errors'
+import { useDocumentTitle } from '../lib/hooks'
 
-const TIMEZONES = [
-  'America/Sao_Paulo', 'America/Bahia', 'America/Fortaleza', 'America/Recife', 'America/Belem',
-  'America/Manaus', 'America/Cuiaba', 'America/Campo_Grande', 'America/Porto_Velho',
-  'America/Boa_Vista', 'America/Rio_Branco', 'America/Noronha',
-]
+type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: UnitFormOptions } }
 
 type FormState = {
   name: string; timezone: string; phone: string; address_line: string; city: string; state: string
   latitude: string; longitude: string; checkin_radius_m: string
 }
 
-const empty: FormState = {
-  name: '', timezone: 'America/Sao_Paulo', phone: '', address_line: '', city: '', state: '',
-  latitude: '', longitude: '', checkin_radius_m: '150',
-}
-
-const toForm = (u: Unit): FormState => ({
-  name: u.name, timezone: u.timezone, phone: u.phone ?? '', address_line: u.address_line ?? '',
-  city: u.city ?? '', state: u.state ?? '', latitude: u.latitude?.toString() ?? '',
-  longitude: u.longitude?.toString() ?? '', checkin_radius_m: String(u.checkin_radius_m),
+const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
+  name: u?.name ?? '', timezone: u?.timezone ?? o.timezones[0]?.key ?? '', phone: u?.phone ?? '',
+  address_line: u?.address_line ?? '', city: u?.city ?? '', state: u?.state ?? '',
+  latitude: u?.latitude?.toString() ?? '', longitude: u?.longitude?.toString() ?? '',
+  checkin_radius_m: String(u?.checkin_radius_m ?? o.checkin_radius.default),
 })
 
 /** Converte o formulário para o corpo da requisição (sem validar: quem valida é o servidor). */
 const toPayload = (f: FormState) => ({
   name: f.name, timezone: f.timezone, phone: f.phone || null, address_line: f.address_line || null,
   city: f.city || null, state: f.state || null,
-  latitude: f.latitude === '' ? null : Number(f.latitude),
-  longitude: f.longitude === '' ? null : Number(f.longitude),
+  latitude: f.latitude === '' ? null : Number(f.latitude.replace(',', '.')),
+  longitude: f.longitude === '' ? null : Number(f.longitude.replace(',', '.')),
   checkin_radius_m: Number(f.checkin_radius_m),
 })
 
 export function UnitsPage() {
   const org = useCurrentOrg()!
   const client = useQueryClient()
-  const units = useQuery({
-    queryKey: ['units', org.id],
-    queryFn: () => api.get<{ data: Unit[]; meta: CollectionMeta }>(`/organizations/${org.id}/units`),
-  })
+  const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<Unit | 'new' | null>(null)
+  const [confirming, setConfirming] = useState<Unit | null>(null)
+  useDocumentTitle('Unidades')
 
-  const toggleStatus = useMutation({
-    mutationFn: (u: Unit) => api.patch(`/organizations/${org.id}/units/${u.id}`, { status: u.status === 'active' ? 'inactive' : 'active' }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['units', org.id] }),
+  const key = ['units', org.id]
+  const units = useQuery({ queryKey: key, queryFn: () => api.get<UnitsResponse>(`/organizations/${org.id}/units`) })
+  const canCreate = units.data?.meta.allowed_actions.includes('create')
+
+  // Atalho vindo do Início / busca rápida: ?novo=1 abre o cadastro.
+  const target = editing ?? (params.get('novo') && canCreate ? 'new' : null)
+  const closeSheet = () => {
+    setEditing(null)
+    if (params.has('novo')) setParams({}, { replace: true })
+  }
+
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: key })
+    void client.invalidateQueries({ queryKey: ['me'] })
+    void client.invalidateQueries({ queryKey: ['home', org.id] })
+  }
+
+  const setStatus = useMutation({
+    mutationFn: ({ unit, status }: { unit: Unit; status: Unit['status'] }) =>
+      api.patch(`/organizations/${org.id}/units/${unit.id}`, { status }),
+    onSuccess: (_r, { unit, status }) => {
+      setConfirming(null)
+      refresh()
+      if (status === 'inactive') {
+        toast.success(`${unit.name} foi desativada.`, {
+          action: { label: 'Desfazer', onClick: () => setStatus.mutate({ unit, status: 'active' }) },
+        })
+      } else {
+        toast.success(`${unit.name} está ativa.`)
+      }
+    },
+    onError: (e) => toast.error(errorMessage(e)),
   })
-
-  if (units.isPending) return <Loading />
-  if (units.error) return <ErrorAlert error={units.error} />
 
   return (
     <>
       <PageHeader
         title="Unidades"
-        action={units.data.meta.allowed_actions.includes('create') && <Button onClick={() => setEditing('new')}>Nova unidade</Button>}
+        description="Onde sua barbearia atende. A localização libera o check-in pelo celular do cliente."
+        action={canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>Nova unidade</Button>}
       />
-      <ErrorAlert error={toggleStatus.error} />
-      {editing && (
-        <UnitForm
+
+      {units.isPending ? <ListSkeleton /> : units.error ? <ErrorAlert error={units.error} /> : units.data.data.length === 0 ? (
+        <EmptyState
+          icon={<Building2 className="size-6" />}
+          title="Nenhuma unidade ainda"
+          description="Cadastre o endereço onde você atende para começar."
+          action={canCreate && <Button onClick={() => setEditing('new')}>Cadastrar unidade</Button>}
+        />
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {units.data.data.map((u) => {
+            const canEdit = u.allowed_actions.includes('update')
+            const address = [u.address_line, u.city, u.state].filter(Boolean).join(', ')
+            return (
+              <Card as="li" key={u.id} className={u.status === 'inactive' ? 'opacity-70' : undefined}>
+                <div className="flex items-start gap-4 p-5">
+                  <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-text"><Building2 className="size-6" aria-hidden /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg font-semibold text-ink">{u.name}</h2>
+                      {u.status === 'inactive' && <Badge>Desativada</Badge>}
+                    </div>
+                    <p className="mt-0.5 truncate text-muted">{address || 'Endereço não informado'}</p>
+                  </div>
+                  {canEdit && (
+                    <Menu
+                      label={`Opções de ${u.name}`}
+                      trigger={(p) => <Button {...p} variant="ghost" size="icon"><MoreHorizontal className="size-5" /></Button>}
+                    >
+                      {(close) => (
+                        <>
+                          <MenuItem icon={<Pencil className="size-4" />} onSelect={() => { close(); setEditing(u) }}>Editar</MenuItem>
+                          {u.status === 'active'
+                            ? <MenuItem icon={<Power className="size-4" />} tone="danger" onSelect={() => { close(); setConfirming(u) }}>Desativar</MenuItem>
+                            : <MenuItem icon={<Power className="size-4" />} onSelect={() => { close(); setStatus.mutate({ unit: u, status: 'active' }) }}>Reativar</MenuItem>}
+                        </>
+                      )}
+                    </Menu>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3">
+                  {u.latitude === null ? (
+                    <button type="button" disabled={!canEdit} onClick={() => setEditing(u)} className="disabled:cursor-default">
+                      <Badge tone="warn"><MapPinOff className="size-3.5" aria-hidden /> Sem localização: check-in só na recepção</Badge>
+                    </button>
+                  ) : (
+                    <Badge tone="success"><MapPin className="size-3.5" aria-hidden /> Check-in num raio de {u.checkin_radius_m} m</Badge>
+                  )}
+                  {u.phone && <Badge><Phone className="size-3.5" aria-hidden /> {u.phone}</Badge>}
+                </div>
+              </Card>
+            )
+          })}
+        </ul>
+      )}
+
+      {units.data && target && (
+        <UnitSheet
           orgId={org.id}
-          unit={editing === 'new' ? null : editing}
-          onDone={() => {
-            setEditing(null)
-            client.invalidateQueries({ queryKey: ['units', org.id] })
-            client.invalidateQueries({ queryKey: ['me'] })
+          unit={target === 'new' ? null : target}
+          options={units.data.meta.form_options}
+          onClose={closeSheet}
+          onSaved={(name, created) => {
+            closeSheet()
+            refresh()
+            toast.success(created ? `${name} cadastrada.` : 'Alterações salvas.')
           }}
         />
       )}
-      {units.data.data.length === 0 ? (
-        <p className="rounded-xl border bg-white p-6 text-gray-700">Nenhuma unidade cadastrada ainda.</p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {units.data.data.map((u) => (
-            <li key={u.id} className="flex flex-col gap-2 rounded-xl border bg-white p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-medium">{u.name}</h2>
-                <StatusBadge active={u.status === 'active'} labels={['Ativa', 'Inativa']} />
-              </div>
-              <p className="text-sm text-gray-700">
-                {[u.address_line, u.city, u.state].filter(Boolean).join(', ') || 'Endereço não informado'}
-              </p>
-              <p className="text-sm text-gray-700">
-                Fuso: {u.timezone} · Raio de check-in: {u.checkin_radius_m} m
-                {u.latitude === null && ' · sem localização (check-in só pela recepção)'}
-              </p>
-              {u.allowed_actions.includes('update') && (
-                <div className="flex gap-2">
-                  <Button variant="secondary" onClick={() => setEditing(u)}>Editar</Button>
-                  <Button variant={u.status === 'active' ? 'danger' : 'secondary'} onClick={() => toggleStatus.mutate(u)}>
-                    {u.status === 'active' ? 'Desativar' : 'Reativar'}
-                  </Button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+
+      <ConfirmDialog
+        open={!!confirming}
+        onOpenChange={(o) => !o && setConfirming(null)}
+        title={`Desativar ${confirming?.name ?? ''}?`}
+        description="A unidade some das escolhas da equipe e dos clientes. O histórico continua guardado e dá para reativar quando quiser."
+        confirmLabel="Desativar"
+        loading={setStatus.isPending}
+        onConfirm={() => confirming && setStatus.mutate({ unit: confirming, status: 'inactive' })}
+      />
     </>
   )
 }
 
-function UnitForm({ orgId, unit, onDone }: { orgId: string; unit: Unit | null; onDone: () => void }) {
-  const [form, setForm] = useState<FormState>(unit ? toForm(unit) : empty)
+function UnitSheet({ orgId, unit, options, onClose, onSaved }: {
+  orgId: string
+  unit: Unit | null
+  options: UnitFormOptions
+  onClose: () => void
+  onSaved: (name: string, created: boolean) => void
+}) {
+  const [form, setForm] = useState<FormState>(() => toForm(unit, options))
+  const [locating, setLocating] = useState(false)
   const save = useMutation({
     mutationFn: () =>
       unit
         ? api.patch(`/organizations/${orgId}/units/${unit.id}`, toPayload(form))
         : api.post(`/organizations/${orgId}/units`, toPayload(form)),
-    onSuccess: onDone,
+    onSuccess: () => onSaved(form.name, !unit),
   })
   const errors = fieldErrors(save.error)
   const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [key]: e.target.value })
+
+  // Só preenche o formulário com a posição atual do aparelho; nada é guardado sem salvar.
+  const useMyLocation = () => {
+    if (!('geolocation' in navigator)) return toast.error('Este aparelho não informa a localização.')
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        setForm((f) => ({ ...f, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) }))
+        toast.success('Localização preenchida. Confira e salve.')
+      },
+      () => {
+        setLocating(false)
+        toast.error('Não foi possível obter a localização. Verifique a permissão do navegador.')
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    )
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -123,24 +210,72 @@ function UnitForm({ orgId, unit, onDone }: { orgId: string; unit: Unit | null; o
   }
 
   return (
-    <form onSubmit={submit} className="mb-6 grid gap-4 rounded-xl border bg-white p-4 sm:grid-cols-2" aria-label={unit ? 'Editar unidade' : 'Nova unidade'}>
-      <h2 className="text-lg font-medium sm:col-span-2">{unit ? `Editar ${unit.name}` : 'Nova unidade'}</h2>
-      <div className="sm:col-span-2"><ErrorAlert error={save.error} /></div>
-      <TextField label="Nome" required value={form.name} onChange={set('name')} error={errors.name} />
-      <SelectField label="Fuso horário" value={form.timezone} onChange={set('timezone')} error={errors.timezone}>
-        {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-      </SelectField>
-      <TextField label="Telefone da unidade" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
-      <TextField label="Endereço" value={form.address_line} onChange={set('address_line')} error={errors.address_line} />
-      <TextField label="Cidade" value={form.city} onChange={set('city')} error={errors.city} />
-      <TextField label="UF" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value.toUpperCase() })} error={errors.state} />
-      <TextField label="Latitude da unidade" inputMode="decimal" hint="Usada só para o check-in pelo app." value={form.latitude} onChange={set('latitude')} error={errors.latitude} />
-      <TextField label="Longitude da unidade" inputMode="decimal" value={form.longitude} onChange={set('longitude')} error={errors.longitude} />
-      <TextField label="Raio de check-in (metros)" type="number" value={form.checkin_radius_m} onChange={set('checkin_radius_m')} error={errors.checkin_radius_m} />
-      <div className="flex gap-2 sm:col-span-2">
-        <Button type="submit" disabled={save.isPending}>Salvar</Button>
-        <Button type="button" variant="secondary" onClick={onDone}>Cancelar</Button>
-      </div>
-    </form>
+    <Sheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={unit ? `Editar ${unit.name}` : 'Nova unidade'}
+      description={unit ? undefined : 'Você pode completar os dados depois.'}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="unit-form" loading={save.isPending}>{unit ? 'Salvar alterações' : 'Cadastrar'}</Button>
+        </>
+      }
+    >
+      <form id="unit-form" onSubmit={submit} className="flex flex-col gap-[calc(var(--gap)*1.5)]">
+        <ErrorAlert error={save.error} />
+        <section className="flex flex-col gap-[var(--gap)]">
+          <TextField label="Nome da unidade" placeholder="Ex.: Centro" required value={form.name} onChange={set('name')} error={errors.name} />
+          <TextField label="Telefone" type="tel" placeholder="(27) 99999-0000" value={form.phone} onChange={set('phone')} error={errors.phone} />
+        </section>
+
+        <section className="flex flex-col gap-[var(--gap)]">
+          <h3 className="font-semibold text-ink">Endereço</h3>
+          <TextField label="Rua e número" value={form.address_line} onChange={set('address_line')} error={errors.address_line} />
+          <div className="grid grid-cols-[1fr_7rem] gap-3">
+            <TextField label="Cidade" value={form.city} onChange={set('city')} error={errors.city} />
+            <SelectField label="UF" value={form.state} onChange={set('state')} error={errors.state}>
+              <option value="">—</option>
+              {options.states.map((s) => <option key={s} value={s}>{s}</option>)}
+            </SelectField>
+          </div>
+          <SelectField label="Fuso horário" value={form.timezone} onChange={set('timezone')} error={errors.timezone}>
+            {options.timezones.map((tz) => <option key={tz.key} value={tz.key}>{tz.label}</option>)}
+          </SelectField>
+        </section>
+
+        <section className="flex flex-col gap-[var(--gap)] rounded-2xl bg-surface-2 p-4">
+          <div>
+            <h3 className="font-semibold text-ink">Check-in pelo celular</h3>
+            <p className="text-sm text-muted">
+              O cliente só consegue avisar que chegou quando está perto daqui. Sem localização, o check-in fica só na recepção.
+            </p>
+          </div>
+          <Button type="button" variant="secondary" icon={<Crosshair className="size-4" aria-hidden />} loading={locating} onClick={useMyLocation}>
+            Usar minha localização atual
+          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <TextField label="Latitude" inputMode="decimal" value={form.latitude} onChange={set('latitude')} error={errors.latitude} />
+            <TextField label="Longitude" inputMode="decimal" value={form.longitude} onChange={set('longitude')} error={errors.longitude} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="radius" className="flex justify-between text-sm font-medium text-ink">
+              Distância máxima <span className="tabular-nums text-brand-text">{form.checkin_radius_m} m</span>
+            </label>
+            <input
+              id="radius"
+              type="range"
+              min={options.checkin_radius.min}
+              max={options.checkin_radius.max}
+              step={10}
+              value={form.checkin_radius_m}
+              onChange={set('checkin_radius_m')}
+              className="accent-[var(--brand)]"
+            />
+            {errors.checkin_radius_m && <p className="text-sm text-danger">{errors.checkin_radius_m.join(' ')}</p>}
+          </div>
+        </section>
+      </form>
+    </Sheet>
   )
 }

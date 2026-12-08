@@ -1,0 +1,61 @@
+import type { Palette, Preferences } from '../api/types'
+
+/**
+ * Aplica preferências de exibição e a paleta da marca (ambas vindas do servidor)
+ * no <html>. Guarda uma cópia local só para pintar a tela certa antes da API responder.
+ */
+export type Appearance = Pick<Preferences, 'theme' | 'text_size' | 'density' | 'reduce_motion'> & { palette?: Palette }
+
+const STORAGE_KEY = 'bvx.appearance'
+const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
+
+let current: Appearance | null = null
+
+export function applyAppearance(appearance: Appearance) {
+  current = appearance
+  const root = document.documentElement
+  const dark = appearance.theme === 'dark' || (appearance.theme === 'system' && darkQuery().matches)
+
+  root.dataset.theme = dark ? 'dark' : 'light'
+  root.dataset.textSize = appearance.text_size
+  root.dataset.density = appearance.density
+  root.dataset.motion = appearance.reduce_motion ? 'reduce' : 'full'
+
+  const p = appearance.palette
+  if (p) {
+    const vars: Record<string, string> = {
+      '--brand': p.base,
+      '--on-brand': p.on_base,
+      '--brand-hover': p.hover,
+      '--brand-text-light': p.text_light,
+      '--brand-text-dark': p.text_dark,
+      '--brand-soft-light': p.soft_light,
+      '--brand-soft-dark': p.soft_dark,
+    }
+    for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.base)
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance))
+  } catch {
+    // Armazenamento indisponível (modo privado): segue sem cache.
+  }
+}
+
+/** Reaplica quando o sistema troca entre claro/escuro e a pessoa escolheu "automático". */
+export function watchSystemTheme() {
+  const query = darkQuery()
+  const onChange = () => current?.theme === 'system' && applyAppearance(current)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+export function cachedAppearance(): Appearance | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as Appearance) : null
+  } catch {
+    return null
+  }
+}

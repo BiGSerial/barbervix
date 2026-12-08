@@ -5,6 +5,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | # | Entrega | Demonstração ao final |
 |---|---|---|
 | 1.1 | **Fundação** — login, organizações, unidades, perfis/permissões, auditoria, segurança/LGPD base | Dono entra, cadastra unidade e equipe; auditoria mostra quem fez o quê |
+| 1.1b | **Experiência e marca**: identidade BarberVix padrão; marca da barbearia (logo, nome, cor com paleta AA calculada no servidor); preferências por pessoa (tema, texto, densidade, tela inicial); Início com passo a passo; menu e telas decididos pelo servidor; busca rápida Ctrl/⌘+K; painéis laterais, confirmação e desfazer; histórico legível | Dono personaliza a marca e vê o app inteiro mudar; cada pessoa ajusta a própria tela |
 | 1.2 | Cadastros operacionais — profissionais, serviços (preço, duração), estações/cadeiras, expedientes, pausas, folgas, bloqueios | Unidade com equipe, serviços e horários configurados |
 | 1.3 | Agenda — disponibilidade real calculada no servidor; agendamento pela recepção; dupla reserva barrada no banco | Recepção agenda; tentativa concorrente no mesmo horário falha |
 | 1.4 | Presença e fila — situação do agendamento × presença; check-in recepção e por link assinado (raio validado no servidor, sem guardar coordenadas); encaixe; chamar próximo **apenas presentes** com trava; rechamar; ausente; regras de tolerância por unidade; idempotência | Cliente agendado sem check-in não bloqueia a fila; dois profissionais não chamam a mesma pessoa |

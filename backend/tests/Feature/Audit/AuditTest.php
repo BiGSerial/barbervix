@@ -84,3 +84,19 @@ it('registra login e falha de login sem dados pessoais', function () {
 
     expect($actions)->toContain('auth.login_failed', 'auth.login');
 });
+
+it('histórico traz título e mudanças legíveis e filtra por categoria', function () {
+    ['org' => $org, 'owner' => $owner] = makeOrganization();
+
+    $this->actingAs($owner)->withHeaders(SPA)
+        ->postJson(api($org, '/units'), ['name' => 'Praia', 'timezone' => 'America/Sao_Paulo'])->assertCreated();
+
+    $res = $this->getJson(api($org, '/audit-logs?category=units'))->assertOk();
+    expect($res->json('data'))->toHaveCount(1)
+        ->and($res->json('data.0.title'))->toBe('Unidade criada')
+        ->and(collect($res->json('data.0.changes'))->firstWhere('field', 'name'))
+        ->toMatchArray(['label' => 'Nome', 'from' => null, 'to' => 'Praia'])
+        ->and(collect($res->json('meta.categories'))->pluck('key')->all())->toContain('units', 'team');
+
+    $this->getJson(api($org, '/audit-logs?category=nada'))->assertStatus(422);
+});

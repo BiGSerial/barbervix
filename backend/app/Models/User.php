@@ -19,6 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $status
  * @property bool $must_change_password
  * @property Carbon|null $last_login_at
+ * @property array<string, mixed>|null $preferences
  */
 class User extends Authenticatable
 {
@@ -32,6 +33,7 @@ class User extends Authenticatable
     protected $attributes = [
         'must_change_password' => false,
         'status' => self::STATUS_ACTIVE,
+        'preferences' => '{}',
     ];
 
     protected $fillable = ['name', 'email', 'password', 'must_change_password', 'status'];
@@ -46,6 +48,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'must_change_password' => 'boolean',
             'password' => 'hashed',
+            'preferences' => 'array',
         ];
     }
 
