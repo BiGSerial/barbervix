@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Providers;
+
+use App\Support\Security\BlindIndex;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
+        $this->app->scoped(TenantContext::class);
+        $this->app->singleton(BlindIndex::class, fn () => new BlindIndex(config('app.blind_index_key')));
+    }
+
+    public function boot(): void
+    {
+        // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        RateLimiter::for('login', function (Request $request) {
+            $email = mb_strtolower((string) $request->input('email'));
+
+            return [
+                Limit::perMinute(5)->by('login:'.hash('sha256', $email).'|'.$request->ip()),
+                Limit::perMinute(30)->by('login-ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(5)->by(
+            'sensitive:'.($request->user()?->getAuthIdentifier() ?? $request->ip()),
+        ));
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by(
+            $request->user()?->getAuthIdentifier() ?? $request->ip(),
+        ));
+    }
+}

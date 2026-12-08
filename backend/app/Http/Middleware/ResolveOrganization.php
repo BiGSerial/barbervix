@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Membership;
+use App\Models\Organization;
+use App\Support\Tenancy\TenantContext;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Define o contexto de organização a partir de /organizations/{organization}/...
+ *
+ * Organização inexistente, inativa ou sem vínculo ativo do usuário responde 404
+ * (não 403), para não revelar a existência de organizações de terceiros.
+ */
+final class ResolveOrganization
+{
+    public function __construct(private readonly TenantContext $context) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $organizationId = (string) $request->route('organization');
+        $user = $request->user();
+
+        $organization = $user && preg_match('/^[0-9a-f\-]{36}$/i', $organizationId)
+            ? Organization::query()->find($organizationId)
+            : null;
+
+        $membership = $organization?->isActive()
+            ? Membership::query()
+                ->withoutGlobalScope('organization')
+                ->with(['role', 'units'])
+                ->where('organization_id', $organization->id)
+                ->where('user_id', $user->getAuthIdentifier())
+                ->where('status', Membership::STATUS_ACTIVE)
+                ->first()
+            : null;
+
+        if (! $organization || ! $membership) {
+            throw new NotFoundHttpException;
+        }
+
+        $this->context->set($organization, $membership);
+        // O parâmetro já foi consumido aqui; controllers recebem o contexto, não o ID cru.
+        $request->route()?->forgetParameter('organization');
+
+        try {
+            return $next($request);
+        } finally {
+            $this->context->clear();
+        }
+    }
+}

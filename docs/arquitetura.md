@@ -1,0 +1,43 @@
+# Arquitetura
+
+```
+[SPA web / PWA]  [TV (painel)]  [Android — futuro]
+        \             |              /
+         \            |             /
+          HTTPS  /api/v1  (+ websocket Reverb a partir da 1.5)
+                      |
+              Laravel 13 (backend/)
+   Controllers → FormRequests → Actions (regras) → Models
+          |               |                |
+   AuditLogger      TenantContext     BusinessRuleException
+                      |
+          PostgreSQL 17        Redis (sessão, cache, filas)
+```
+
+## Módulos (evolução por entrega)
+| Módulo | Entrega | Situação |
+|---|---|---|
+| Acesso, organizações, unidades, auditoria | 1.1 | **implementado** |
+| Catálogo (profissionais, serviços, estações, expedientes) | 1.2 | planejado |
+| Agenda | 1.3 | planejado |
+| Presença e fila | 1.4 | planejado |
+| Painel de chamadas | 1.5 | planejado |
+| Atendimento e comanda | 1.6 | planejado |
+| Caixa | 1.7 | planejado |
+| Comissão básica | 1.8 | planejado |
+| Contingência offline / PWA | 1.9 | desenho aceito (ADR-0007) |
+
+## Organização do código (backend)
+- `app/Domain` — enums e conceitos do domínio (ex.: `Permission`, `SystemRole`).
+- `app/Actions` — casos de uso (únicos lugares com regra de negócio), transacionais e auditados.
+- `app/Http` — controllers finos, FormRequests (validação + autorização inicial), Resources (saída + `allowed_actions`).
+- `app/Support` — infraestrutura transversal (`TenantContext`, `BlindIndex`).
+- `app/Audit`, `app/Logging` — auditoria e redação de dados pessoais em logs.
+
+## Modelo de dados (1.1)
+- `users` (identidade global da equipe; e-mail cifrado + `email_hash`)
+- `organizations` → `units` (fuso, endereço, coordenadas da unidade, raio de check-in)
+- `roles` (por organização; permissões em `jsonb`) ← `memberships` (usuário × organização × papel, `all_units`)
+  ← `membership_units`
+- `audit_logs` (somente inserção, garantido por gatilho)
+- `personal_access_tokens`, `sessions`, `cache`, `jobs` (infraestrutura)

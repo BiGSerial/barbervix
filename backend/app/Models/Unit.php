@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @property string $id
+ * @property string $organization_id
+ * @property string $name
+ * @property string $timezone
+ * @property string|null $phone
+ * @property string|null $address_line
+ * @property string|null $city
+ * @property string|null $state
+ * @property string|null $latitude
+ * @property string|null $longitude
+ * @property int $checkin_radius_m
+ * @property string $status
+ */
+class Unit extends Model
+{
+    use BelongsToOrganization, HasUuids;
+
+    public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_INACTIVE = 'inactive';
+
+    /** Campos aceitos pelas Actions; organization_id nunca vem do cliente. */
+    public const EDITABLE = [
+        'name', 'timezone', 'phone', 'address_line', 'city', 'state',
+        'latitude', 'longitude', 'checkin_radius_m', 'status',
+    ];
+
+    protected $fillable = self::EDITABLE;
+
+    protected $attributes = [
+        'timezone' => 'America/Sao_Paulo',
+        'checkin_radius_m' => 150,
+        'status' => self::STATUS_ACTIVE,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'checkin_radius_m' => 'integer',
+        ];
+    }
+}

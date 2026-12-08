@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin AuditLog */
+final class AuditLogResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'action' => $this->action,
+            'entity' => $this->auditable_type ? ['type' => $this->auditable_type, 'id' => $this->auditable_id] : null,
+            'unit_id' => $this->unit_id,
+            'actor' => $this->actor ? ['id' => $this->actor->id, 'name' => $this->actor->name] : null,
+            'old_values' => $this->old_values,
+            'new_values' => $this->new_values,
+            'request_id' => $this->request_id,
+            'created_at' => $this->created_at->toIso8601String(),
+        ];
+    }
+}

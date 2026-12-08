@@ -1,0 +1,22 @@
+# Etapa 1 — Operação essencial: plano de entregas
+
+Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem a anterior validada.
+
+| # | Entrega | Demonstração ao final |
+|---|---|---|
+| 1.1 | **Fundação** — login, organizações, unidades, perfis/permissões, auditoria, segurança/LGPD base | Dono entra, cadastra unidade e equipe; auditoria mostra quem fez o quê |
+| 1.2 | Cadastros operacionais — profissionais, serviços (preço, duração), estações/cadeiras, expedientes, pausas, folgas, bloqueios | Unidade com equipe, serviços e horários configurados |
+| 1.3 | Agenda — disponibilidade real calculada no servidor; agendamento pela recepção; dupla reserva barrada no banco | Recepção agenda; tentativa concorrente no mesmo horário falha |
+| 1.4 | Presença e fila — situação do agendamento × presença; check-in recepção e por link assinado (raio validado no servidor, sem guardar coordenadas); encaixe; chamar próximo **apenas presentes** com trava; rechamar; ausente; regras de tolerância por unidade; idempotência | Cliente agendado sem check-in não bloqueia a fila; dois profissionais não chamam a mesma pessoa |
+| 1.5 | Painel de chamadas — TV em tempo real (Reverb), identificação configurável (padrão "João S."), som, ocultar após tempo, contingência, várias telas/setores | Chamada aparece na TV com cadeira e profissional |
+| 1.6 | Atendimento e comanda — tempos registrados pelas mudanças de estado; itens; desconto/acréscimo/cortesia com permissão e motivo | Comanda gerada do atendimento com totais do servidor |
+| 1.7 | Caixa — abertura, pagamento dividido, troco, registro da forma informada (ADR-0006), fechamento idempotente, recibo, fechamento por forma | Comanda paga, caixa fechado com conferência por forma |
+| 1.8 | Comissão básica — regras com vigência, snapshot da regra no item, base = valor líquido com rateio proporcional do desconto geral, previsto → liberado, demonstrativo | Profissional vê previsto × liberado |
+| 1.9 | Contingência offline + PWA instalável (ADR-0007) | Operação durante queda e sincronização com revisão de divergências |
+
+## Decisões confirmadas (2026-12-07)
+- Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.
+- Check-in do cliente na Etapa 1 por **link assinado do agendamento**, sem conta.
+- Comissão sobre **valor líquido do item**, desconto geral rateado proporcionalmente; cortesia = 0 salvo regra.
+- Painel: identificação configurável por unidade; padrão **primeiro nome + inicial** ("João S.").
+- Pagamentos apenas registrados; offline conforme ADR-0007.
