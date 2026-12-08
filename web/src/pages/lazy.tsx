@@ -23,3 +23,4 @@ export const CommissionsPage = lazy(() => import('./CommissionsPage').then((m) =
 export const CommissionRulesPage = lazy(() => import('./CommissionRulesPage').then((m) => ({ default: m.CommissionRulesPage })))
 export const OfflineSettingsPage = lazy(() => import('./OfflineSettingsPage').then((m) => ({ default: m.OfflineSettingsPage })))
 export const ContingencyPage = lazy(() => import('./ContingencyPage').then((m) => ({ default: m.ContingencyPage })))
+export const ProductsPage = lazy(() => import('./ProductsPage').then((m) => ({ default: m.ProductsPage })))

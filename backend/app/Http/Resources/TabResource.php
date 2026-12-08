@@ -63,6 +63,9 @@ final class TabResource extends JsonResource
             'items' => $this->items->map(fn (TabItem $i) => [
                 'id' => $i->id,
                 'service_id' => $i->service_id,
+                'product_id' => $i->product_id,
+                'kind' => $i->kind,
+                'kind_label' => $i->isProduct() ? 'Produto' : 'Serviço',
                 'name' => $i->name,
                 'quantity' => $i->quantity,
                 'price_label' => Money::format($i->price_cents),
@@ -75,7 +78,7 @@ final class TabResource extends JsonResource
                 'net_cents' => $i->netCents(),
                 'final_cents' => $totals->finalByItem[$i->id] ?? 0,
                 'final_label' => Money::format($totals->finalByItem[$i->id] ?? 0),
-                'professional' => ['id' => $i->professional->id, 'name' => $i->professional->display_name],
+                'professional' => $i->professional ? ['id' => $i->professional->id, 'name' => $i->professional->display_name] : null,
                 'allowed_actions' => $itemActions,
             ])->values()->all(),
             'totals' => $totals->toArray() + [

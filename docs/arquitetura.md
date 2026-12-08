@@ -26,6 +26,7 @@
 | Caixa | 1.7 | **implementado** |
 | Comissão básica | 1.8 | **implementado** |
 | Contingência offline / PWA | 1.9 | **implementado** (ADR-0007) |
+| Produtos, estoque e venda na comanda | 1.10 | **implementado** (`StockLedger` é o único caminho que muda saldo) |
 
 ## Organização do código (backend)
 - `app/Domain` — enums e conceitos do domínio (ex.: `Permission`, `SystemRole`).

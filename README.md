@@ -29,6 +29,8 @@ Login de demonstração: `dono@demo.barbervix.local` / `demo12345` (somente ambi
 PWA e contingência offline: o service worker só existe no build (`npm run build && npx vite preview`).
 Em produção o app precisa de **HTTPS** (WebCrypto e service worker exigem conexão segura; `localhost`
 também serve para testes). Veja `docs/etapa-1/1.9-offline-e-pwa.md`.
+A leitura de código de barras pela câmera (Produtos, 1.10) também exige HTTPS, e o host da SPA deve
+enviar `Permissions-Policy` com `camera=(self)`.
 
 Nova organização (onboarding, sem cadastro público na Etapa 1):
 

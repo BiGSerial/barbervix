@@ -91,7 +91,7 @@ final class TabController extends Controller
     public function addItem(TabChangeRequest $request, string $tab, ManageTab $manage): JsonResponse
     {
         $model = $this->find($tab);
-        /** @var array{id?: string|null, service_id: string, professional_id?: string|null, quantity?: int} $data */
+        /** @var array{id?: string|null, service_id?: string|null, product_id?: string|null, professional_id?: string|null, quantity?: int} $data */
         $data = $request->safe()->except('version');
         $manage->addItem($model, (int) $request->validated('version'), $data);
 

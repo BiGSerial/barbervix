@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCircle2, Gift, HandCoins, LockOpen, Percent, Plus, Receipt, RotateCcw, Trash2, UserRound } from 'lucide-react'
+import { Ban, CheckCircle2, Gift, HandCoins, LockOpen, Package, Percent, Plus, Receipt, RotateCcw, Trash2, UserRound } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api } from '../../api/client'
 import type { CashState, TabDetail, TabItem } from '../../api/types'
 import { PaySheet, ReceiptLink } from '../cash/PaySheet'
+import { ProductPicker } from '../products/ProductPicker'
 import { errorMessage } from '../../lib/errors'
 import { MoneyField } from '../forms'
 import { Modal, Sheet } from '../overlay'
@@ -21,7 +22,7 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
   const key = ['tab', orgId, tabId]
   const query = useQuery({ queryKey: key, queryFn: () => api.get<{ data: TabDetail }>(`/organizations/${orgId}/tabs/${tabId}`) })
   const tab = query.data?.data
-  const [dialog, setDialog] = useState<null | 'add' | 'adjust' | 'cancel' | 'refund' | { item: TabItem }>(null)
+  const [dialog, setDialog] = useState<null | 'add' | 'product' | 'adjust' | 'cancel' | 'refund' | { item: TabItem }>(null)
   const [paying, setPaying] = useState(false)
   // Formas ativas da unidade, só quando for receber.
   const cash = useQuery({
@@ -84,17 +85,25 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-semibold text-ink">Serviços</h3>
-              {can('add_item') && <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog('add')}>Lançar serviço</Button>}
+              <h3 className="font-semibold text-ink">Itens</h3>
+              {can('add_item') && (
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog('add')}>Serviço</Button>
+                  <Button size="sm" variant="secondary" icon={<Package className="size-4" aria-hidden />} onClick={() => setDialog('product')}>Produto</Button>
+                </div>
+              )}
             </div>
-            {tab.items.length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Nenhum serviço lançado.</p> : (
+            {tab.items.length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Nenhum item lançado.</p> : (
               <ul className="divide-y divide-line rounded-2xl border border-line">
                 {tab.items.map((i) => (
                   <li key={i.id} className="flex flex-col gap-1 p-3">
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-ink">{i.quantity > 1 && `${i.quantity}× `}{i.name}</p>
-                        <p className="flex items-center gap-1 text-sm text-muted"><UserRound className="size-3.5" aria-hidden /> {i.professional.name} · {i.price_label}{i.quantity > 1 ? ' cada' : ''}</p>
+                        <p className="flex flex-wrap items-center gap-1.5 font-medium text-ink">{i.quantity > 1 && `${i.quantity}× `}{i.name}{i.kind === 'product' && <Badge>{i.kind_label}</Badge>}</p>
+                        <p className="flex items-center gap-1 text-sm text-muted">
+                          {i.professional && <><UserRound className="size-3.5" aria-hidden /> {i.kind === 'product' ? `vendido por ${i.professional.name}` : i.professional.name} · </>}
+                          {i.price_label}{i.quantity > 1 ? ' cada' : ''}
+                        </p>
                       </div>
                       <div className="text-right">
                         {i.discount_label && <p className="text-sm text-muted line-through">{i.gross_label}</p>}
@@ -117,8 +126,8 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
           </section>
 
           <section aria-label="Totais" className="rounded-2xl border border-line p-4">
-            <Row label="Serviços" value={tab.totals.gross_label} />
-            {tab.totals.item_discounts_cents > 0 && <Row label="Descontos nos serviços" value={`− ${tab.totals.item_discounts_label}`} />}
+            <Row label="Itens" value={tab.totals.gross_label} />
+            {tab.totals.item_discounts_cents > 0 && <Row label="Descontos nos itens" value={`− ${tab.totals.item_discounts_label}`} />}
             {tab.totals.courtesies_cents > 0 && <Row label="Cortesias" value={`− ${tab.totals.courtesies_label}`} />}
             {tab.totals.discount_cents > 0 && <Row label={<>Desconto geral{tab.discount_reason && <span className="text-muted"> · {tab.discount_reason}</span>}</>} value={`− ${tab.totals.discount_label}`} />}
             {tab.totals.surcharge_cents > 0 && <Row label={<>Acréscimo{tab.surcharge_reason && <span className="text-muted"> · {tab.surcharge_reason}</span>}</>} value={`+ ${tab.totals.surcharge_label}`} />}
@@ -151,6 +160,11 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
       {tab && dialog === 'add' && tab.options && (
         <AddItemDialog tab={tab} loading={send.isPending} onClose={() => setDialog(null)}
           onSubmit={(body) => send.mutate({ path: '/items', body: { ...body, id: crypto.randomUUID() }, message: 'Serviço lançado.' }, { onSuccess: () => setDialog(null) })} />
+      )}
+      {tab && dialog === 'product' && tab.options && (
+        <ProductPicker orgId={orgId} tabId={tab.id} professionals={tab.options.professionals} defaultProfessional={tab.professional?.id ?? null}
+          loading={send.isPending} onClose={() => setDialog(null)}
+          onSubmit={(body) => send.mutate({ path: '/items', body: { ...body, id: crypto.randomUUID() }, message: 'Produto lançado. Estoque atualizado.' }, { onSuccess: () => setDialog(null) })} />
       )}
       {tab && typeof dialog === 'object' && dialog !== null && (
         <AdjustDialog title={`Desconto ou cortesia · ${dialog.item.name}`} base={dialog.item.gross_label} withCourtesy loading={send.isPending}
@@ -253,7 +267,7 @@ function AdjustDialog({ title, base, withCourtesy, withSurcharge, initialCourtes
     <Modal open onOpenChange={(o) => !o && onClose()} title={title} description={`Base: ${base}. Exige motivo e fica no histórico.`}>
       <div className="flex flex-col gap-4">
         {error instanceof ApiError && Object.keys(fields).length === 0 && <ErrorAlert error={error} />}
-        {withCourtesy && <Switch label="Cortesia" description="O serviço sai por R$ 0,00." checked={courtesy} onChange={setCourtesy} />}
+        {withCourtesy && <Switch label="Cortesia" description="O item sai por R$ 0,00." checked={courtesy} onChange={setCourtesy} />}
         {!courtesy && (
           <>
             <Segmented label="Desconto em" value={mode} onChange={setMode} options={[{ value: 'amount', label: 'Reais' }, { value: 'percent', label: 'Percentual' }]} />

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Domain\Queue\QueueAccess;
+use App\Domain\Tabs\TabAccess;
 use App\Models\Service;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -49,6 +50,10 @@ final class VisitResource extends JsonResource
                 ? ['id' => $this->tab->id, 'label' => '#'.$this->tab->number, 'status' => $this->tab->status]
                 : null,
             'allowed_actions' => app(QueueAccess::class)->visitActions($this->resource),
+            // Abrir a comanda antes do atendimento (1.6, M3), ex.: para vender um produto a quem espera.
+            'can_open_tab' => $this->relationLoaded('tab') && $this->tab === null
+                && in_array($this->status, [Visit::WAITING, Visit::CALLED, Visit::IN_SERVICE], true)
+                && app(TabAccess::class)->canManage($this->unit),
         ];
     }
 }

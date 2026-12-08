@@ -177,7 +177,7 @@ final class CashController extends Controller
             'date_label' => CarbonImmutable::instance($model->paid_at ?? now())->setTimezone($tz)->format('d/m/Y H:i'),
             'client' => $model->personName(),
             'items' => $model->items->map(fn (TabItem $i) => [
-                'name' => ($i->quantity > 1 ? $i->quantity.'× ' : '').$i->name, 'professional' => $i->professional->display_name,
+                'name' => ($i->quantity > 1 ? $i->quantity.'× ' : '').$i->name, 'professional' => $i->professional?->display_name,
                 'gross_label' => Money::format($i->grossCents()),
                 'adjust_label' => $i->courtesy ? 'Cortesia' : ($i->discount_cents > 0 ? '− '.Money::format($i->discount_cents) : null),
             ])->values(),

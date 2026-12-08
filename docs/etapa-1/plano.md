@@ -14,6 +14,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.7 ✓ | Caixa — abertura, pagamento dividido, troco, registro da forma informada (ADR-0006), fechamento idempotente, recibo, fechamento por forma | Comanda paga, caixa fechado com conferência por forma |
 | 1.8 ✓ | Comissão básica — regras com vigência, snapshot da regra no item, base = valor líquido com rateio proporcional do desconto geral, previsto → liberado, demonstrativo | Profissional vê previsto × liberado |
 | 1.9 ✓ | Contingência offline + PWA instalável (ADR-0007) | Operação durante queda e sincronização com revisão de divergências |
+| 1.10 ✓ | Produtos e estoque — cadastro com código de barras/QR, estoque por unidade com histórico, venda na comanda com baixa, leitura pela câmera ou leitor USB/Bluetooth | Recepção bipa a pomada, lança na comanda e o estoque baixa |
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.

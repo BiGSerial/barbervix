@@ -18,7 +18,7 @@ function serviceWorker(): Plugin {
     name: 'barbervix-service-worker',
     apply: 'build',
     generateBundle(_, bundle) {
-      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html')
+      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html' && !f.endsWith('.wasm')) // leitor de código: baixado só se usado
       const statics = ['favicon.svg', 'manifest.webmanifest', ...readdirSync('public/icons').map((f) => `icons/${f}`)]
       const files = ['/', ...built.map((f) => `/${f}`), ...statics.map((f) => `/${f}`)]
       const version = createHash('sha256').update(files.join('|')).digest('hex').slice(0, 12)

@@ -21,7 +21,8 @@ final class TabChangeRequest extends FormRequest
         return ['version' => ['required', 'integer', 'min:1']] + match ($this->route()?->getName()) {
             'tabs.items.store' => [
                 'id' => ['sometimes', 'nullable', 'uuid'],
-                'service_id' => ['required', 'uuid'],
+                'service_id' => ['required_without:product_id', 'prohibits:product_id', 'nullable', 'uuid'],
+                'product_id' => ['required_without:service_id', 'nullable', 'uuid'],
                 'professional_id' => ['sometimes', 'nullable', 'uuid'],
                 'quantity' => ['sometimes', 'integer', 'between:1,10'],
             ],

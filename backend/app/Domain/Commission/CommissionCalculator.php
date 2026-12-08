@@ -26,6 +26,9 @@ final class CommissionCalculator
 
         $result = [];
         foreach ($tab->items as $item) {
+            if ($item->isProduct() || $item->professional_id === null) {
+                continue; // produto não gera comissão nesta etapa (1.10, E14)
+            }
             $rule = self::pick($rules, $item);
             $final = $totals->finalByItem[$item->id] ?? 0;
             $result[] = ['item' => $item, 'rule' => $rule] + self::compute($rule, $item, $final);

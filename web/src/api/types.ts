@@ -280,6 +280,7 @@ export type Visit = {
   called_time: string | null
   call_count: number
   tab: { id: string; label: string; status: string } | null
+  can_open_tab: boolean
   allowed_actions: string[]
 }
 
@@ -353,7 +354,10 @@ export type TabSummary = {
 
 export type TabItem = {
   id: string
-  service_id: string
+  service_id: string | null
+  product_id: string | null
+  kind: 'service' | 'product'
+  kind_label: string
   name: string
   quantity: number
   price_label: string
@@ -366,7 +370,7 @@ export type TabItem = {
   net_cents: number
   final_cents: number
   final_label: string
-  professional: Option
+  professional: Option | null
   allowed_actions: string[]
 }
 
@@ -433,7 +437,7 @@ export type Receipt = {
   number: string
   date_label: string
   client: string
-  items: { name: string; professional: string; gross_label: string; adjust_label: string | null }[]
+  items: { name: string; professional: string | null; gross_label: string; adjust_label: string | null }[]
   totals: { label: string; value: string }[]
   total_label: string
   payments: { method: string; amount_label: string; received_label: string | null; change_label: string | null; reference: string | null }[]
@@ -462,3 +466,27 @@ export type CommissionRuleView = {
   specificity: number; pays_courtesy: boolean; period_label: string
   state: 'current' | 'future' | 'ended'; state_label: string; allowed_actions: string[]
 }
+
+export type StockLevel = { quantity: number; min: number; level: 'out' | 'low' | null; level_label: string | null }
+
+export type ProductRow = {
+  id: string
+  name: string
+  barcode: string | null
+  price_cents: number
+  price_label: string
+  status: 'active' | 'inactive'
+  status_label: string
+  stock: StockLevel
+  cost_cents?: number | null
+  cost_label?: string | null
+}
+
+export type ProductDetail = ProductRow & {
+  unit: Option
+  units: { id: string; name: string; quantity: number; level_label: string | null }[]
+  movements: { id: string; kind: string; kind_label: string; quantity: number; quantity_label: string; balance_after: number; reason: string | null; tab_label: string | null; cost_label: string | null; by: string | null; time: string }[]
+  allowed_actions: string[]
+}
+
+export type ProductList = { data: ProductRow[]; meta: { exact_id: string | null; unit: Option; units: Option[]; allowed_actions: string[] } }

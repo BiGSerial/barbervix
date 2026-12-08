@@ -43,6 +43,9 @@ enum Permission: string
     case CommissionsView = 'commissions.view';
     case CommissionsManage = 'commissions.manage';
     case OfflineManage = 'offline.manage';
+    case ProductsView = 'products.view';
+    case ProductsManage = 'products.manage';
+    case StockManage = 'stock.manage';
 
     public function label(): string
     {
@@ -79,6 +82,9 @@ enum Permission: string
             self::CommissionsView => 'Ver a comissão de todos',
             self::CommissionsManage => 'Definir regras de comissão',
             self::OfflineManage => 'Cadastrar aparelho de contingência e revisar o que foi feito offline',
+            self::ProductsView => 'Ver produtos, preços e estoque',
+            self::ProductsManage => 'Cadastrar produtos, preço e custo',
+            self::StockManage => 'Dar entrada, contar e baixar estoque',
         };
     }
 

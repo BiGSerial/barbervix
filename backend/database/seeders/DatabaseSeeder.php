@@ -5,13 +5,17 @@ namespace Database\Seeders;
 use App\Actions\Organizations\CreateOrganization;
 use App\Actions\Units\SaveUnit;
 use App\Domain\Access\SystemRole;
+use App\Domain\Products\Barcode;
+use App\Domain\Products\StockLedger;
 use App\Models\Client;
 use App\Models\CommissionRule;
 use App\Models\Membership;
 use App\Models\Organization;
+use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Role;
 use App\Models\Service;
+use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\UnitHour;
 use App\Models\User;
@@ -58,6 +62,15 @@ class DatabaseSeeder extends Seeder
         $this->catalog($unit);
         // Regra geral de comissão para a demonstração (1.8).
         CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => now('America/Sao_Paulo')->startOfMonth()->toDateString()]);
+        // Produtos de exemplo com estoque (1.10). Códigos fictícios com dígito verificador válido.
+        foreach ([['Pomada matte 120 g', '7891000000014', 3990, 1800, 12, 4], ['Óleo para barba 30 ml', '7891000000021', 4590, 2100, 3, 5], ['Shampoo 2 em 1', '7891000000038', 2990, 1200, 0, 3]] as [$name, $code, $price, $cost, $qty, $min]) {
+            $product = Product::create(['name' => $name, 'barcode' => $code, 'barcode_key' => Barcode::key($code), 'price_cents' => $price, 'cost_cents' => $cost]);
+            $stock = StockLedger::lock($product, $unit->id);
+            $stock->forceFill(['min_quantity' => $min])->save();
+            if ($qty > 0) {
+                StockLedger::move($product, $unit->id, StockMovement::ENTRY, $qty, ['unit_cost_cents' => $cost, 'reason' => 'Estoque inicial']);
+            }
+        }
         $context->clear();
     }
 

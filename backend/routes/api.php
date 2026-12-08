@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PreferencesController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\QueueController;
@@ -128,6 +129,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('pay', [CashController::class, 'pay']);
                     Route::post('refund', [CashController::class, 'refund'])->middleware('throttle:sensitive');
                     Route::get('receipt', [CashController::class, 'receipt']);
+                    Route::get('products', [ProductController::class, 'forTab']);
                 });
 
                 Route::get('cash', [CashController::class, 'show']);
@@ -143,6 +145,13 @@ Route::prefix('v1')->group(function () {
                 Route::post('offline/devices/{device}/grant', [OfflineController::class, 'grant'])->whereUuid('device');
                 Route::post('offline/devices/{device}/sync', [OfflineController::class, 'sync'])->whereUuid('device');
                 Route::post('offline/events/{event}/resolve', [OfflineController::class, 'resolve'])->whereUuid('event');
+
+                Route::get('products', [ProductController::class, 'index']);
+                Route::post('products', [ProductController::class, 'store']);
+                Route::get('products/{product}', [ProductController::class, 'show'])->whereUuid('product');
+                Route::patch('products/{product}', [ProductController::class, 'update'])->whereUuid('product');
+                Route::post('products/{product}/stock', [ProductController::class, 'stock'])->whereUuid('product');
+                Route::put('products/{product}/minimum', [ProductController::class, 'minimum'])->whereUuid('product');
 
                 Route::get('commissions', [CommissionController::class, 'statement']);
                 Route::get('commission-rules', [CommissionController::class, 'rules']);

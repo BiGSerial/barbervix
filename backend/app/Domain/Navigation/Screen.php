@@ -16,6 +16,7 @@ enum Screen: string
     case Queue = 'queue';
     case Tabs = 'tabs';
     case Cash = 'cash';
+    case Products = 'products';
     case Commissions = 'commissions';
     case CommissionRules = 'commission_rules';
     case Offline = 'offline';
@@ -37,6 +38,7 @@ enum Screen: string
             self::Queue => 'Fila',
             self::Tabs => 'Comandas',
             self::Cash => 'Caixa',
+            self::Products => 'Produtos',
             self::Commissions => 'Comissões',
             self::CommissionRules => 'Regras de comissão',
             self::Offline => 'Contingência offline',
@@ -60,6 +62,7 @@ enum Screen: string
             self::Queue => 'fila',
             self::Tabs => 'comandas',
             self::Cash => 'caixa',
+            self::Products => 'produtos',
             self::Commissions => 'comissoes',
             self::CommissionRules => 'configuracoes/comissao',
             self::Offline => 'configuracoes/offline',
@@ -93,6 +96,7 @@ enum Screen: string
             self::Queue => Permission::QueueView,
             self::Tabs => Permission::TabsOwn,
             self::Cash => Permission::CashOperate,
+            self::Products => Permission::ProductsView,
             self::Commissions => Permission::CommissionsOwn,
             self::CommissionRules => Permission::CommissionsManage,
             self::Offline => Permission::QueueManage,

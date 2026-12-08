@@ -66,9 +66,17 @@ export function QueuePage() {
     onError: (e) => toast.error(errorMessage(e)),
   })
 
+  const openTab = useMutation({
+    mutationFn: (v: Visit) => api.post<{ data: { id: string } }>(`/organizations/${org.id}/tabs`, { visit_id: v.id }),
+    onSuccess: (res) => { refresh(); setTabId(res.data.id) },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+
   const VisitActions = ({ visit }: { visit: Visit }) => (
     <div className="flex flex-wrap gap-1.5">
       {visit.tab && <Button size="sm" variant="secondary" icon={<ReceiptText className="size-4" aria-hidden />} onClick={() => setTabId(visit.tab!.id)}>Comanda {visit.tab.label}</Button>}
+      {visit.can_open_tab && <Button size="sm" variant="ghost" icon={<ReceiptText className="size-4" aria-hidden />}
+        loading={openTab.isPending && openTab.variables?.id === visit.id} onClick={() => openTab.mutate(visit)}>Abrir comanda</Button>}
       {visit.allowed_actions.map((a) => ACTION_LABEL[a] && (
         <Button key={a} size="sm" variant={ACTION_LABEL[a].tone ?? 'ghost'} icon={ACTION_LABEL[a].icon}
           loading={act.isPending && act.variables?.visit.id === visit.id && act.variables.action === a}

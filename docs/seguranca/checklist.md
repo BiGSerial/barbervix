@@ -102,6 +102,22 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.10 — revisão
+- Rotas novas sob `auth:sanctum` + organização, com `whereUuid`. Produto de outra barbearia → 404
+  (testado); unidade checada com `canAccessUnit` nas movimentações e na busca da comanda.
+- Permissões no servidor: `products.manage` (cadastro, custo), `stock.manage` (entrada, contagem,
+  perda, mínimo); a venda segue a permissão de lançar item na comanda (testado). Custo nunca vai para
+  quem não tem `products.manage` (testado).
+- Saldo só muda por `StockLedger`, com trava da linha (`FOR UPDATE`) na mesma transação da comanda;
+  saldo negativo barrado no código e por `CHECK` no banco; movimentações não são editadas nem apagadas.
+- Repetição do lançamento (mesmo `id`) não baixa o estoque duas vezes (testado).
+- Código de barras: texto ASCII visível de 3 a 64, dígito verificador GS1 conferido, busca exata e
+  parametrizada (sem `LIKE` no código). Busca por nome escapa `%` e `_`.
+- Leitor de código: roda no navegador e o `.wasm` do leitor é servido pelo próprio app (sem CDN
+  externo); a câmera exige HTTPS e permissão explícita; nada da imagem sai do aparelho.
+- Implantação: o host da SPA precisa permitir `camera=(self)` na `Permissions-Policy` para a leitura
+  de código (a API mantém `camera=()`).
+
 ## Entrega 1.9 — revisão
 - Aparelho: chave ECDSA P-256 gerada no navegador como **não exportável**; o servidor guarda só a
   pública e valida a curva. Cada evento é encadeado (hash do anterior + `seq`) e assinado; lacuna,

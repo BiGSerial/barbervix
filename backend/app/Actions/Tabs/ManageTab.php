@@ -5,10 +5,13 @@ namespace App\Actions\Tabs;
 use App\Audit\AuditLogger;
 use App\Domain\Agenda\Availability;
 use App\Domain\Agenda\ServiceSelection;
+use App\Domain\Products\StockLedger;
 use App\Domain\Tabs\TabAccess;
 use App\Domain\Tabs\TabTotals;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Product;
 use App\Models\Professional;
+use App\Models\StockMovement;
 use App\Models\Tab;
 use App\Models\TabItem;
 use App\Models\Unit;
@@ -89,7 +92,11 @@ final class ManageTab
         return DB::transaction(fn () => $this->openFor($visit));
     }
 
-    /** @param  array{id?: string|null, service_id: string, professional_id?: string|null, quantity?: int}  $data */
+    /**
+     * Lança serviço (M4–M6) ou produto (E9–E11, com baixa do estoque) na comanda.
+     *
+     * @param  array{id?: string|null, service_id?: string|null, product_id?: string|null, professional_id?: string|null, quantity?: int}  $data
+     */
     public function addItem(Tab $tab, int $version, array $data): TabItem
     {
         if (isset($data['id'])) {
@@ -110,7 +117,10 @@ final class ManageTab
             if ($tab->items->count() >= Tab::MAX_ITEMS) {
                 throw new BusinessRuleException('too_many_items', 'No máximo '.Tab::MAX_ITEMS.' itens por comanda.');
             }
-            $service = ServiceSelection::resolve($tab->unit, [$data['service_id']])->items[0];
+            if (isset($data['product_id'])) {
+                return $this->addProduct($tab, $data);
+            }
+            $service = ServiceSelection::resolve($tab->unit, [(string) ($data['service_id'] ?? '')])->items[0];
             $professional = $this->professionalFor($tab, $data['professional_id'] ?? null);
             $item = new TabItem([
                 'service_id' => $service['service_id'], 'name' => $service['name'], 'price_cents' => $service['price_cents'],
@@ -129,12 +139,56 @@ final class ManageTab
         });
     }
 
+    /** @param  array{id?: string|null, product_id?: string|null, professional_id?: string|null, quantity?: int}  $data */
+    private function addProduct(Tab $tab, array $data): TabItem
+    {
+        $product = Product::query()->whereKey($data['product_id'] ?? null)->where('status', Product::ACTIVE)->first();
+        if ($product === null) {
+            throw new BusinessRuleException('product_unavailable', 'Produto inativo ou não encontrado.', 422, ['product_id' => ['Produto indisponível.']]);
+        }
+        $professional = isset($data['professional_id']) ? $this->professionalFor($tab, $data['professional_id']) : null;
+        $professionalId = $professional !== null ? $professional->id : $tab->professional_id; // E11
+        $item = new TabItem([
+            'kind' => TabItem::PRODUCT, 'product_id' => $product->id, 'name' => $product->name, 'price_cents' => $product->price_cents,
+            'quantity' => $data['quantity'] ?? 1, 'professional_id' => $professionalId,
+            'position' => ((int) $tab->items->max('position')) + 1, 'created_by' => auth()->id(),
+        ]);
+        if (isset($data['id'])) {
+            $item->id = $data['id'];
+        }
+        $tab->items()->save($item);
+        $move = StockLedger::move($product, $tab->unit_id, StockMovement::SALE, -$item->quantity, ['tab_id' => $tab->id, 'tab_item_id' => $item->id]); // E10
+        $this->audit->record('tab.item_added', $tab, null, array_filter([
+            'item' => $item->name, 'quantity' => $item->quantity, 'price' => Money::format($item->price_cents),
+            'professional' => $professional?->display_name, 'balance' => $move->balance_after,
+        ], fn ($v) => $v !== null), $tab->unit_id);
+
+        return $item;
+    }
+
+    /**
+     * Devolve ao estoque os produtos dos itens (E12).
+     *
+     * @param  iterable<TabItem>  $items
+     */
+    private function returnProducts(Tab $tab, iterable $items): void
+    {
+        foreach ($items as $item) {
+            if ($item->isProduct() && $item->product_id !== null) {
+                /** @var Product $product */
+                $product = Product::query()->whereKey($item->product_id)->firstOrFail();
+                StockLedger::move($product, $tab->unit_id, StockMovement::SALE_RETURN, $item->quantity, ['tab_id' => $tab->id, 'tab_item_id' => $item->id]);
+            }
+        }
+    }
+
     public function removeItem(Tab $tab, TabItem $item, int $version): Tab
     {
         return $this->mutate($tab, $version, function (Tab $tab) use ($item) {
             if (! $this->access->canEditItems($tab)) {
                 throw $this->notEditable($tab);
             }
+            $this->returnProducts($tab, [$item]);
             $item->delete();
             $this->audit->record('tab.item_removed', $tab, ['item' => $item->name, 'total' => Money::format($item->netCents())], null, $tab->unit_id);
 
@@ -148,7 +202,7 @@ final class ManageTab
             if (! $this->access->canManage($tab->unit) || $tab->status !== Tab::OPEN) {
                 throw $this->notEditable($tab);
             }
-            $before = $item->professional->display_name;
+            $before = $item->professional?->display_name;
             $professional = $this->professionalFor($tab, $professionalId);
             $item->forceFill(['professional_id' => $professional->id])->save();
             $this->audit->record('tab.item_updated', $tab, ['item' => $item->name, 'professional' => $before], ['professional' => $professional->display_name], $tab->unit_id);
@@ -256,6 +310,7 @@ final class ManageTab
                 throw new BusinessRuleException('invalid_transition', 'Esta comanda não pode ser cancelada.', 409);
             }
             $before = Tab::statusLabel($tab->status);
+            $this->returnProducts($tab, $tab->items);
             $tab->forceFill(['status' => Tab::CANCELLED, 'cancelled_at' => now(), 'cancelled_by' => auth()->id(), 'cancel_reason' => $reason]);
             $this->audit->record('tab.cancelled', $tab, ['status' => $before], ['status' => Tab::statusLabel(Tab::CANCELLED), 'reason' => $reason], $tab->unit_id);
 

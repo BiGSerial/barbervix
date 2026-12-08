@@ -22,6 +22,7 @@ final class AuditCatalog
         'displays' => ['Painel da TV', ['display.']],
         'tabs' => ['Comandas', ['tab.']],
         'cash' => ['Caixa', ['cash.', 'payment_method.']],
+        'products' => ['Produtos e estoque', ['product.', 'stock.']],
         'commission' => ['Comissão', ['commission_rule.']],
         'offline' => ['Contingência offline', ['offline.']],
         'clients' => ['Clientes', ['client.']],
@@ -71,6 +72,12 @@ final class AuditCatalog
         'commission_rule.created' => 'Regra de comissão criada',
         'commission_rule.ended' => 'Regra de comissão encerrada',
         'commission_rule.deleted' => 'Regra de comissão excluída',
+        'product.created' => 'Produto cadastrado',
+        'product.updated' => 'Produto alterado',
+        'stock.entry' => 'Entrada no estoque',
+        'stock.count' => 'Contagem de estoque',
+        'stock.loss' => 'Perda ou uso interno',
+        'stock.min_updated' => 'Estoque mínimo alterado',
         'offline.device_registered' => 'Aparelho de contingência cadastrado',
         'offline.device_revoked' => 'Aparelho de contingência revogado',
         'offline.device_blocked' => 'Aparelho bloqueado: diário inconsistente',
@@ -180,6 +187,10 @@ final class AuditCatalog
         'sequence' => 'Sequência',
         'valid_from' => 'Início',
         'valid_until' => 'Fim',
+        'barcode' => 'Código',
+        'cost' => 'Custo',
+        'balance' => 'Saldo',
+        'minimum' => 'Estoque mínimo',
     ];
 
     private const VALUES = [

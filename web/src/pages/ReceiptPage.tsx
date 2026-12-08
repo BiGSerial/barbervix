@@ -36,7 +36,7 @@ export function ReceiptPage() {
             {r.items.map((i, n) => (
               <div key={n} className="mb-1">
                 <div className="flex justify-between gap-2"><span>{i.name}</span><span>{i.gross_label}</span></div>
-                <div className="flex justify-between gap-2 text-[12px]"><span>  {i.professional}</span>{i.adjust_label && <span>{i.adjust_label}</span>}</div>
+                <div className="flex justify-between gap-2 text-[12px]"><span>  {i.professional ?? ""}</span>{i.adjust_label && <span>{i.adjust_label}</span>}</div>
               </div>
             ))}
             <hr className="my-3 border-dashed border-black" />
