@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Clock, MapPin, Navigation } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { PublicCheckIn } from '../api/types'
 import { Credit } from '../components/shell/Credit'
-import { Button, ErrorAlert, Loading } from '../components/ui'
+import { Button, ErrorAlert, Loading, TextField } from '../components/ui'
 import { applyPalette } from '../lib/appearance'
 import { useDocumentTitle } from '../lib/hooks'
 
@@ -27,6 +27,7 @@ export function PublicCheckInPage() {
   const data = info.data?.data
   useDocumentTitle(data ? `Check-in · ${data.organization.name}` : 'Check-in')
   useEffect(() => { if (data) applyPalette(data.organization.palette) }, [data])
+  const [displayName, setDisplayName] = useState<string | null>(null) // null = ainda não mexeu: usa o salvo
 
   const arrive = useMutation({
     mutationFn: async () => {
@@ -34,6 +35,7 @@ export function PublicCheckInPage() {
       // A posição é enviada uma vez para o servidor conferir a distância e não fica guardada.
       return api.post<{ data: PublicCheckIn }>(`/public/check-in/${encodeURIComponent(token)}`, {
         latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy,
+        display_name: (displayName ?? data?.display_name ?? '').trim() || null,
       })
     },
     onSuccess: (res) => client.setQueryData(key, res),
@@ -61,6 +63,9 @@ export function PublicCheckInPage() {
             ) : data.state === 'open' ? (
               <div className="flex flex-col gap-3">
                 <ErrorAlert error={arrive.error} />
+                <TextField label="Como quer ser chamado no painel?" maxLength={20} placeholder={data.first_name}
+                  value={displayName ?? data.display_name ?? ''} onChange={(e) => setDisplayName(e.target.value)}
+                  hint="Opcional. Aparece na TV da barbearia e fica salvo para as próximas vezes." />
                 <Button className="min-h-16 text-lg" icon={<Navigation className="size-5" aria-hidden />} loading={arrive.isPending} onClick={() => arrive.mutate()}>
                   Cheguei
                 </Button>

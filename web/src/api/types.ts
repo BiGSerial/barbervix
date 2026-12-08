@@ -193,6 +193,7 @@ export type TimeBlockMeta = {
 export type Client = {
   id: string
   name: string
+  display_name: string | null
   phone: string | null
   phone_label: string | null
   email: string | null
@@ -279,6 +280,8 @@ export type Visit = {
   waiting_min: number | null
   called_time: string | null
   call_count: number
+  display_name: string | null
+  second_call: boolean
   tab: { id: string; label: string; status: string } | null
   can_open_tab: boolean
   allowed_actions: string[]
@@ -299,6 +302,7 @@ export type PublicCheckIn = {
   organization: { name: string; palette: Palette }
   unit: { name: string; city: string | null }
   first_name: string
+  display_name: string | null
   when_label: string
   state: 'open' | 'checked_in' | 'closed' | 'too_early' | 'reception_only'
   presence_label: string | null
@@ -323,7 +327,10 @@ export type DisplayScreen = {
   allowed_actions: string[]
 }
 
-export type TvCall = { call_key: string; name: string; station: string | null; professional: string | null; professional_id?: string | null; time: string }
+export type TvCall = {
+  call_key: string; name: string; station: string | null; professional: string | null; professional_id?: string | null; time: string
+  location: string | null; second_call: boolean; status: 'called' | 'in_service' | 'done'; status_label: string
+}
 
 export type TvCard = { id: string; name: string; initials: string; status: 'calling' | 'in_service' | 'break' | 'away' | 'available'; status_label: string; detail: string | null; queue: number }
 

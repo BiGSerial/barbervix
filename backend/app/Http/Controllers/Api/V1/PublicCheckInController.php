@@ -41,6 +41,7 @@ final class PublicCheckInController extends Controller
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'accuracy' => ['required', 'numeric', 'min:0'],
+            'display_name' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
         $appointment = $this->resolve($token);
         $unit = $appointment->unit;
@@ -54,7 +55,7 @@ final class PublicCheckInController extends Controller
         if ($distance > $unit->checkin_radius_m + min((float) $data['accuracy'], self::ACCURACY_SLACK_M)) {
             throw new BusinessRuleException('out_of_range', 'Parece que você ainda não está na barbearia (cerca de '.$this->roughDistance($distance).'). Tente de novo quando chegar.');
         }
-        $queue->checkIn($appointment, 'link', null);
+        $queue->checkIn($appointment, 'link', null, null, isset($data['display_name']) ? (string) $data['display_name'] : null);
 
         return response()->json(['data' => $this->describe($appointment->refresh()->load(['unit', 'client', 'visit']))]);
     }
@@ -96,6 +97,7 @@ final class PublicCheckInController extends Controller
             'organization' => ['name' => $organization->publicName(), 'palette' => $organization->branding()['palette']],
             'unit' => ['name' => $unit->name, 'city' => $unit->city],
             'first_name' => explode(' ', trim($a->client->name))[0],
+            'display_name' => $a->client->display_name,
             'when_label' => ucfirst($start->translatedFormat('l, d/m')).' às '.$start->format('H:i'),
             'state' => $state,
             'presence_label' => $a->visit ? ($a->visit->status === Visit::WAITING ? 'Você está na fila. Aguarde ser chamado.' : Visit::statusLabel($a->visit->status)) : null,

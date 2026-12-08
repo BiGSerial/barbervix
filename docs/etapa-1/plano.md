@@ -16,6 +16,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.9 ✓ | Contingência offline + PWA instalável (ADR-0007) | Operação durante queda e sincronização com revisão de divergências |
 | 1.10 ✓ | Produtos e estoque — cadastro com código de barras/QR, estoque por unidade com histórico, venda na comanda com baixa, leitura pela câmera ou leitor USB/Bluetooth | Recepção bipa a pomada, lança na comanda e o estoque baixa |
 | 1.11 ✓ | Painel da TV com cards dos profissionais — situação em cores, fila de cada um, card que se expande ao chamar | Pedro chama e o card dele ocupa a TV com o nome do cliente |
+| 1.12 ✓ | Chamada no painel — nome de exibição, cadeira com setor, 2ª chamada, TV com indicadores e lista de chamados | Bruno escolhe "Brunão"; não aparece, volta como próximo; na 2ª chamada sai da fila |
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.

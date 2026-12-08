@@ -20,6 +20,7 @@ final class ClientResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'display_name' => $this->display_name,
             'phone' => $this->phone,
             'phone_label' => $this->phone ? Phone::format($this->phone) : null,
             'email' => $this->email,

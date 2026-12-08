@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $checked_in_at
  * @property Carbon|null $called_at
  * @property int $call_count
+ * @property string|null $display_name
+ * @property int $missed_count
  * @property string|null $call_request_id
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
@@ -58,16 +60,16 @@ class Visit extends Model
     public const MAX_CALLS = 3;
 
     protected $fillable = [
-        'unit_id', 'appointment_id', 'client_id', 'walk_in_name', 'service_ids', 'preferred_professional_id',
+        'unit_id', 'appointment_id', 'client_id', 'walk_in_name', 'display_name', 'service_ids', 'preferred_professional_id',
         'status', 'check_in_method', 'late', 'checked_in_at', 'created_by',
     ];
 
-    protected $attributes = ['status' => self::WAITING, 'call_count' => 0, 'late' => false];
+    protected $attributes = ['status' => self::WAITING, 'call_count' => 0, 'missed_count' => 0, 'late' => false];
 
     protected function casts(): array
     {
         return [
-            'service_ids' => 'array', 'late' => 'boolean', 'call_count' => 'integer',
+            'service_ids' => 'array', 'late' => 'boolean', 'call_count' => 'integer', 'missed_count' => 'integer',
             'checked_in_at' => 'datetime', 'called_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime',
         ];
     }
@@ -91,9 +93,17 @@ class Visit extends Model
         return $this->client->name ?? $this->appointment?->client->name ?? (string) $this->walk_in_name;
     }
 
-    /** Forma usada em telas públicas (painel): "João S.", "João" ou "J. S." (regra T2 da 1.5). */
+    /**
+     * Nome chamado no painel: o nome de exibição escolhido (passagem, depois cadastro — 1.12, N3) ou o
+     * formato da unidade: "João S.", "João" ou "J. S." (regra T2 da 1.5).
+     */
     public function publicName(string $format = 'first_initial'): string
     {
+        $client = $this->client_id !== null ? $this->client : ($this->appointment_id !== null ? $this->appointment?->client : null);
+        $chosen = $this->display_name ?? $client?->display_name;
+        if ($chosen !== null && $chosen !== '') {
+            return $chosen;
+        }
         $parts = preg_split('/\s+/', trim($this->personName())) ?: [];
         $first = (string) ($parts[0] ?? '');
         $lastInitial = count($parts) > 1 ? mb_strtoupper(mb_substr((string) end($parts), 0, 1)).'.' : '';

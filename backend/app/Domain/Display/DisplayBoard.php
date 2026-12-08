@@ -33,6 +33,12 @@ final class DisplayBoard
             'call_key' => $v->id.':'.$v->call_count,
             'name' => $v->publicName($unit->panel_name_format),
             'station' => $v->station?->name,
+            'location' => $v->station ? $v->station->name.($v->station->sector ? ' · '.$v->station->sector : '') : null, // N8
+            'second_call' => $v->missed_count > 0, // N6
+            'status' => $v->status,
+            'status_label' => match ($v->status) {
+                Visit::CALLED => 'Chamando', Visit::IN_SERVICE => 'Em atendimento', default => 'Atendido'
+            },
             'professional' => $display->show_professional || $display->layout === 'professionals' ? $v->professional?->display_name : null,
             'professional_id' => $display->layout === 'professionals' ? $v->professional_id : null,
             'time' => CarbonImmutable::instance($v->called_at)->setTimezone($unit->timezone)->format('H:i'),

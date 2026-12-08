@@ -78,7 +78,7 @@ export function ClientsPage() {
 
 function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client | null; onClose: () => void }) {
   const qc = useQueryClient()
-  const [form, setForm] = useState({ name: client?.name ?? '', phone: client?.phone_label ?? '', email: client?.email ?? '' })
+  const [form, setForm] = useState({ name: client?.name ?? '', display_name: client?.display_name ?? '', phone: client?.phone_label ?? '', email: client?.email ?? '' })
   const canEdit = !client || client.allowed_actions.includes('update')
   const history = useQuery({
     queryKey: ['client', orgId, client?.id],
@@ -87,7 +87,7 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
   })
   const save = useMutation({
     mutationFn: () => {
-      const body = { name: form.name, phone: form.phone || null, email: form.email || null }
+      const body = { name: form.name, display_name: form.display_name.trim() || null, phone: form.phone || null, email: form.email || null }
       return client ? api.patch(`/organizations/${orgId}/clients/${client.id}`, body) : api.post(`/organizations/${orgId}/clients`, body)
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['clients', orgId] }); toast.success(client ? 'Alterações salvas.' : 'Cliente cadastrado.'); onClose() },
@@ -104,6 +104,8 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
           <ErrorAlert error={save.error} />
           {existing && <p className="text-sm text-muted">Cadastro existente: <strong className="text-ink">{existing.name}</strong>.</p>}
           <TextField label="Nome" required autoFocus={!client} disabled={!canEdit} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
+          <TextField label="Nome de exibição (aparece no painel)" maxLength={20} placeholder="Como quer ser chamado na TV?" disabled={!canEdit} value={form.display_name}
+            onChange={(e) => setForm({ ...form, display_name: e.target.value })} error={errors.display_name} hint="Opcional. Vazio: primeiro nome + inicial do sobrenome." />
           <TextField label="Celular" type="tel" inputMode="tel" placeholder="(27) 99999-8888" disabled={!canEdit} value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })} error={errors.phone} />
           <TextField label="E-mail (opcional)" type="email" disabled={!canEdit} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email}

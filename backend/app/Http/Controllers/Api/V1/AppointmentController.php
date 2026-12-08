@@ -60,7 +60,8 @@ final class AppointmentController extends Controller
         if (! $access->canManage($model->unit)) {
             throw new AuthorizationException;
         }
-        $visit = $queue->checkIn($model, 'reception', $this->actor($request));
+        $data = $request->validate(['display_name' => ['sometimes', 'nullable', 'string', 'max:40']]);
+        $visit = $queue->checkIn($model, 'reception', $this->actor($request), null, isset($data['display_name']) ? (string) $data['display_name'] : null);
 
         return (new VisitResource($visit->load(['unit', 'appointment.items', 'appointment.client', 'client', 'preferredProfessional', 'professional', 'station'])))
             ->response()->setStatusCode($visit->wasRecentlyCreated ? 201 : 200);

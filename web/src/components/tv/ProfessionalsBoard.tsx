@@ -1,117 +1,144 @@
-import { Armchair, Users } from 'lucide-react'
+import { Armchair, Scissors, Users } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import type { TvCard, TvState } from '../../api/types'
+import type { TvCall, TvCard, TvState } from '../../api/types'
 import { cx } from '../../lib/cx'
 
 /**
- * Modelo "Profissionais" do painel (1.11): um card por profissional com a situação e a fila dele.
- * Situação, contagem e destaque vêm prontos do servidor; aqui só há desenho e animação.
- * Ao chamar, o card do profissional "voa" para o centro (View Transitions, ver TvPage) e mostra o cliente.
+ * Modelo "Profissionais" do painel (1.11/1.12). Três áreas:
+ * - indicadores pequenos no alto, um por profissional (situação em cor e fila) e a fila geral;
+ * - palco da chamada: cliente, profissional e cadeira, com entrada animada;
+ * - lista de chamados em linhas: ao fim do destaque, a chamada "desce" do palco para a lista
+ *   (View Transitions, ver TvPage).
+ * Situação, contagens, nomes e ordem vêm prontos do servidor; aqui só há desenho e animação.
  */
 const TONE: Record<TvCard['status'], string> = {
   available: 'tv-available', calling: 'tv-calling', in_service: 'tv-serving', break: 'tv-break', away: 'tv-away',
 }
 
-function columns(n: number): number {
-  if (n <= 3) return Math.max(n, 1)
-  if (n <= 4) return 4
-  if (n <= 6) return 3
-  if (n <= 8) return 4
-  return 5
-}
+const initials = (name: string | null) => (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('')
 
 export function ProfessionalsBoard({ state }: { state: TvState }) {
   const cards = state.cards ?? []
   const current = state.current
-  const highlighted = current?.professional_id ? cards.find((c) => c.id === current.professional_id) ?? null : null
-  const total = cards.length + 1 // + fila geral
-  const cols = columns(total)
-  const rows = Math.ceil(total / cols)
-  // Tamanho base do texto do card (vh): menor com mais linhas ou colunas.
-  const size = (rows <= 1 ? 3 : rows === 2 ? 2.3 : 1.7) * (cols >= 5 ? 0.75 : cols === 4 ? 0.85 : 1)
+  const perRow = Math.min(Math.max(cards.length + 1, 4), 7)
 
   return (
-    <>
-      <main className="grid flex-1 gap-[2vh] px-[3vw] py-[2.5vh]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: '1fr' }}>
-        {cards.map((c) => (
-          <ProCard key={c.id} card={c} size={size} hidden={highlighted?.id === c.id} />
-        ))}
-        <div className="tv-card tv-general flex flex-col items-center justify-center gap-[0.6em] rounded-[3vh] p-[1em] text-center" style={{ fontSize: `${size}vh` }}>
-          <span className="tv-avatar grid size-[3.6em] place-items-center rounded-full"><Users className="size-[1.8em]" aria-hidden /></span>
-          <p className="text-[1.6em] font-bold leading-tight text-ink">Fila geral</p>
-          <p className="text-[0.95em] text-muted">qualquer profissional</p>
-          <div className="flex items-baseline gap-[0.4em]">
-            <span key={state.general_queue} className="tv-bump text-[3em] font-bold leading-none tabular-nums text-ink">{state.general_queue ?? 0}</span>
-            <span className="text-[1em] text-muted">na fila</span>
+    <div className="flex min-h-0 flex-1 flex-col gap-[2.2vh] px-[3vw] py-[2.2vh]">
+      <section aria-label="Profissionais" className="grid gap-[1vw]" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
+        {cards.map((c) => <Kpi key={c.id} card={c} />)}
+        <div className="tv-card tv-general flex items-center gap-[0.8vw] rounded-[2vh] px-[1vw] py-[1.4vh]">
+          <span className="tv-avatar grid size-[5.4vh] shrink-0 place-items-center rounded-full"><Users className="size-[2.6vh]" aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[2.1vh] font-bold leading-tight text-ink">Fila geral</p>
+            <p className="truncate text-[1.6vh] text-muted">qualquer profissional</p>
           </div>
+          <Count value={state.general_queue ?? 0} />
         </div>
-        {cards.length === 0 && (
-          <p className="col-span-full self-center text-center text-[3vh] text-muted">Nenhum profissional em expediente agora.</p>
-        )}
-      </main>
+      </section>
 
-      {current && highlighted && (
-        <>
-          <div className="tv-backdrop fixed inset-0 z-10 bg-black/60" aria-hidden />
-          <section aria-live="assertive" className="tv-expanded fixed inset-[7vh_8vw] z-20 flex flex-col items-center justify-center gap-[2.5vh] overflow-hidden rounded-[4vh] p-[4vh] text-center text-on-brand"
-            style={{ viewTransitionName: `pro-${highlighted.id}` } as CSSProperties}>
-            <div className="tv-stripes absolute inset-x-0 top-0 h-[1.4vh]" aria-hidden />
-            <div className="tv-stripes absolute inset-x-0 bottom-0 h-[1.4vh]" aria-hidden />
-            <div className="relative grid place-items-center">
-              <span className="tv-ring absolute size-[18vh] rounded-full" aria-hidden />
-              <span className="tv-ring tv-ring-2 absolute size-[18vh] rounded-full" aria-hidden />
-              <span className="relative grid size-[16vh] place-items-center rounded-full bg-white/15 text-[7vh] font-bold ring-[0.8vh] ring-white/70">{highlighted.initials}</span>
-            </div>
-            <p className="text-[3.6vh] font-medium uppercase tracking-[0.25em] opacity-90">{highlighted.name} está chamando</p>
-            <p key={current.call_key} className="tv-call text-[14vh] font-bold leading-none">{current.name}</p>
-            {current.station && (
-              <p className="inline-flex items-center gap-[1vw] rounded-full bg-white/15 px-[2.5vw] py-[1.2vh] text-[5vh] font-semibold">
-                <Armchair className="size-[5vh]" aria-hidden /> {current.station}
-              </p>
-            )}
-          </section>
-        </>
-      )}
-
-      {state.history.length > 0 && (
-        <div className="flex items-center gap-[1.5vw] overflow-hidden px-[3vw] pb-[1.5vh]">
-          <span className="shrink-0 text-[2vh] font-semibold uppercase tracking-wider text-muted">Últimas chamadas</span>
-          <ul className="flex min-w-0 gap-[1vw]">
-            {state.history.map((h) => (
-              <li key={h.call_key} className="tv-pop flex shrink-0 items-center gap-[0.8vw] rounded-full bg-surface px-[1.4vw] py-[0.8vh] text-[2.2vh]">
-                <span className="font-semibold">{h.name}</span>
-                {h.professional && <span className="text-muted">· {h.professional}</span>}
-                <span className="tabular-nums text-muted">{h.time}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
+      <div className="grid min-h-0 flex-1 gap-[2vw]" style={{ gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)' }}>
+        {current ? <Stage call={current} card={cards.find((c) => c.id === current.professional_id) ?? null} /> : <Idle waiting={cards.reduce((n, c) => n + c.queue, state.general_queue ?? 0)} />}
+        <Called history={state.history} />
+      </div>
+    </div>
   )
 }
 
-function ProCard({ card: c, size, hidden }: { card: TvCard; size: number; hidden: boolean }) {
+function Kpi({ card: c }: { card: TvCard }) {
   return (
-    <article className={cx('tv-card relative flex min-h-0 flex-col items-center justify-between gap-[0.6em] overflow-hidden rounded-[3vh] px-[1em] pb-[1em] pt-[1.4em] text-center', TONE[c.status], hidden && 'invisible')}
-      style={{ fontSize: `${size}vh`, viewTransitionName: hidden ? undefined : `pro-${c.id}` } as CSSProperties}
+    <article className={cx('tv-card relative flex items-center gap-[0.8vw] overflow-hidden rounded-[2vh] px-[1vw] py-[1.4vh]', TONE[c.status])}
       aria-label={`${c.name}: ${c.status_label}${c.queue ? `, ${c.queue} na fila` : ''}`}>
-      <div className="tv-card-bar absolute inset-x-0 top-0 h-[0.35em]" aria-hidden />
-      <span className="tv-avatar relative grid size-[3.6em] shrink-0 place-items-center rounded-full text-[1.35em] font-bold">
+      <div className="tv-card-bar absolute inset-x-0 top-0 h-[0.5vh]" aria-hidden />
+      <span className="tv-avatar relative grid size-[5.4vh] shrink-0 place-items-center rounded-full text-[2.2vh] font-bold">
         {c.status === 'calling' && <span className="tv-ring absolute inset-0 rounded-full" aria-hidden />}
         {c.initials}
       </span>
-      <div className="flex w-full min-w-0 flex-col items-center gap-[0.35em]">
-        <p className="w-full truncate text-[1.6em] font-bold leading-tight text-ink">{c.name}</p>
-        <p className="tv-pill inline-flex items-center gap-[0.4em] whitespace-nowrap rounded-full px-[0.8em] py-[0.2em] text-[0.9em] font-semibold">
-          <span className="tv-dot size-[0.6em] rounded-full" aria-hidden />{c.status_label}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[2.1vh] font-bold leading-tight text-ink">{c.name}</p>
+        <p className="tv-pill mt-[0.4vh] inline-flex max-w-full items-center gap-[0.4vw] whitespace-nowrap rounded-full px-[0.6vw] py-[0.2vh] text-[1.5vh] font-semibold">
+          <span className="tv-dot size-[0.9vh] shrink-0 rounded-full" aria-hidden /><span className="truncate">{c.status_label}</span>
         </p>
-        <p className={cx('h-[1.3em] w-full truncate text-[0.95em]', c.status === 'calling' ? 'font-semibold text-ink' : 'text-muted')}>{c.detail ?? ''}</p>
       </div>
-      <div className="flex items-baseline gap-[0.4em]">
-        <span key={c.queue} className="tv-bump text-[3em] font-bold leading-none tabular-nums text-ink">{c.queue}</span>
-        <span className="text-[1em] text-muted">na fila</span>
-      </div>
+      <Count value={c.queue} />
     </article>
+  )
+}
+
+function Count({ value }: { value: number }) {
+  return (
+    <div className="flex shrink-0 flex-col items-center leading-none">
+      <span key={value} className="tv-bump text-[4.2vh] font-bold tabular-nums text-ink">{value}</span>
+      <span className="mt-[0.3vh] text-[1.3vh] uppercase tracking-wider text-muted">na fila</span>
+    </div>
+  )
+}
+
+function Stage({ call, card }: { call: TvCall; card: TvCard | null }) {
+  return (
+    <section aria-live="assertive" key={call.call_key}
+      className="tv-expanded tv-call relative flex min-h-0 flex-col items-center justify-center gap-[2.4vh] overflow-hidden rounded-[3.5vh] p-[4vh] text-center text-on-brand"
+      style={{ viewTransitionName: `call-${call.call_key}` } as CSSProperties}>
+      <div className="tv-stripes absolute inset-x-0 top-0 h-[1.2vh]" aria-hidden />
+      <div className="tv-stripes absolute inset-x-0 bottom-0 h-[1.2vh]" aria-hidden />
+      {call.second_call && <p className="tv-blink mb-[2vh] rounded-full bg-white px-[1.6vw] py-[0.6vh] text-[2.4vh] font-bold uppercase tracking-wider text-brand">2ª chamada</p>}
+      <div className="relative grid place-items-center">
+        <span className="tv-ring absolute size-[14vh] rounded-full" aria-hidden />
+        <span className="tv-ring tv-ring-2 absolute size-[14vh] rounded-full" aria-hidden />
+        <span className="relative grid size-[12vh] place-items-center rounded-full bg-white/15 text-[5vh] font-bold ring-[0.6vh] ring-white/70">
+          {card?.initials ?? initials(call.professional)}
+        </span>
+      </div>
+      <p className="max-w-full break-words text-[12vh] font-bold leading-[1.05]">{call.name}</p>
+      {call.professional && (
+        <p className="inline-flex items-center gap-[0.8vw] text-[3.6vh] font-medium opacity-95">
+          <Scissors className="size-[3.4vh]" aria-hidden /> com <strong className="font-bold">{call.professional}</strong>
+        </p>
+      )}
+      {(call.location ?? call.station) && (
+        <p className="inline-flex items-center gap-[1vw] rounded-full bg-white/15 px-[2.4vw] py-[1.2vh] text-[4.6vh] font-semibold">
+          <Armchair className="size-[4.6vh]" aria-hidden /> {call.location ?? call.station}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Idle({ waiting }: { waiting: number }) {
+  return (
+    <section className="flex min-h-0 flex-col items-center justify-center gap-[2vh] rounded-[3.5vh] bg-surface p-[4vh] text-center">
+      <span className="tv-idle grid size-[12vh] place-items-center rounded-full bg-brand/15 text-brand"><Scissors className="size-[6vh]" aria-hidden /></span>
+      <p className="text-[5vh] font-bold leading-tight text-ink">Aguarde, você será chamado</p>
+      <p className="text-[2.8vh] text-muted">{waiting === 0 ? 'Ninguém aguardando agora.' : waiting === 1 ? '1 pessoa aguardando' : `${waiting} pessoas aguardando`}</p>
+    </section>
+  )
+}
+
+function Called({ history }: { history: TvCall[] }) {
+  return (
+    <section aria-label="Chamados" className="flex min-h-0 flex-col gap-[1.2vh] overflow-hidden">
+      <h2 className="text-[2vh] font-semibold uppercase tracking-[0.2em] text-muted">Chamados</h2>
+      {history.length === 0 && <p className="rounded-[2vh] bg-surface p-[2.5vh] text-[2.2vh] text-muted">As chamadas aparecem aqui.</p>}
+      <ul className="flex min-h-0 flex-col gap-[1vh]">
+        {history.map((h, i) => (
+          <li key={h.call_key} style={{ viewTransitionName: `call-${h.call_key}` } as CSSProperties}
+            className={cx('flex items-center gap-[1vw] rounded-[2vh] bg-surface px-[1.2vw] py-[1.3vh]', i === 0 && 'ring-1 ring-brand/40')}>
+            <span className="grid size-[5vh] shrink-0 place-items-center rounded-full bg-white/10 text-[1.9vh] font-bold text-ink">{initials(h.professional)}</span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[2.8vh] font-bold leading-tight text-ink">{h.name}</p>
+              <p className="truncate text-[1.8vh] text-muted">
+                {h.professional ?? 'Profissional'}{(h.location ?? h.station) ? ` · ${h.location ?? h.station}` : ''}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-[0.4vh]">
+              <span className="text-[2vh] font-semibold tabular-nums text-ink">{h.time}</span>
+              <span className={cx('rounded-full px-[0.6vw] py-[0.1vh] text-[1.4vh] font-semibold',
+                h.second_call && h.status === 'called' ? 'bg-amber-500/20 text-amber-300' : h.status === 'in_service' ? 'bg-sky-500/20 text-sky-300' : 'bg-white/10 text-muted')}>
+                {h.second_call && h.status === 'called' ? '2ª chamada' : h.status_label}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

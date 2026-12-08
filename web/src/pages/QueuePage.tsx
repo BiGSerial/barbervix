@@ -117,6 +117,7 @@ export function QueuePage() {
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">{v.name}
                       <Badge tone={v.kind === 'appointment' ? 'brand' : 'neutral'}>{v.kind_label}</Badge>
                       {v.late && <Badge tone="warn">Atrasado</Badge>}
+                      {v.second_call && <Badge tone="warn">2ª chamada</Badge>}
                     </p>
                     <p className="text-sm text-muted">
                       {v.preferred_professional ? `Com ${v.preferred_professional.name}` : 'Qualquer profissional'}
@@ -139,6 +140,7 @@ export function QueuePage() {
                         <p className="font-semibold text-ink">{v.name}</p>
                         <p className="text-sm text-muted">{v.professional?.name}{v.station ? ` · ${v.station.name}` : ''} · {v.status === 'called' ? `chamado às ${v.called_time}${v.call_count > 1 ? ` (${v.call_count}×)` : ''}` : 'em atendimento'}</p>
                       </div>
+                      {v.second_call && v.status === 'called' && <Badge tone="danger">2ª chamada</Badge>}
                       <Badge tone={v.status === 'called' ? 'warn' : 'success'}>{v.status_label}</Badge>
                     </div>
                     <VisitActions visit={v} />
@@ -241,8 +243,9 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
   const [client, setClient] = useState<{ id: string; name: string; phone_label: string | null } | null>(null)
   const [name, setName] = useState('')
   const [professionalId, setProfessionalId] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const save = useMutation({
-    mutationFn: () => api.post(`/organizations/${orgId}/visits`, { unit_id: unitId, client_id: client?.id ?? null, name: client ? null : name, professional_id: professionalId || null }),
+    mutationFn: () => api.post(`/organizations/${orgId}/visits`, { unit_id: unitId, client_id: client?.id ?? null, name: client ? null : name, display_name: displayName.trim() || null, professional_id: professionalId || null }),
     onSuccess: onSaved,
   })
   return (
@@ -254,7 +257,9 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
           <h3 className="font-semibold text-ink">Cliente cadastrado</h3>
           <ClientPicker orgId={orgId} value={client} onChange={setClient} />
         </section>
-        {!client && <TextField label="Ou só o nome" maxLength={40} placeholder="Ex.: Marcos" value={name} onChange={(e) => setName(e.target.value)} hint="Aparece no painel como primeiro nome + inicial." />}
+        {!client && <TextField label="Ou só o nome" maxLength={40} placeholder="Ex.: Marcos" value={name} onChange={(e) => setName(e.target.value)} />}
+        <TextField label="Nome de exibição (opcional)" maxLength={20} placeholder="Como quer ser chamado na TV?" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
+          hint={client ? 'Vazio: usa o do cadastro ou o primeiro nome + inicial.' : 'Vazio: aparece como primeiro nome + inicial.'} />
         <SelectField label="Profissional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
           <option value="">Qualquer um</option>
           {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

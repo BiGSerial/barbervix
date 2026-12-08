@@ -89,8 +89,10 @@ it('rechama até 3 vezes, marca ausente, volta para a fila e finaliza', function
     $go('recall')->assertOk()->assertJsonPath('data.call_count', 2);
     expect($go('recall')->assertOk()->assertJsonPath('data.call_count', 3)->json('data.allowed_actions'))->not->toContain('recall');
     $go('recall')->assertStatus(409)->assertJsonPath('error.code', 'invalid_transition');
-    $go('missed')->assertOk()->assertJsonPath('data.status', 'missed');
-    $go('requeue')->assertOk()->assertJsonPath('data.status', 'waiting');
+    $go('missed')->assertOk()->assertJsonPath('data.status', 'waiting')->assertJsonPath('data.second_call', true); // N4
+    callNext($s['org'], $s['unit']->id, $s['joao'])->assertJsonPath('data.id', $id);
+    $go('missed')->assertOk()->assertJsonPath('data.status', 'missed'); // N5
+    $go('requeue')->assertOk()->assertJsonPath('data.status', 'waiting')->assertJsonPath('data.second_call', false);
 
     callNext($s['org'], $s['unit']->id, $s['joao'])->assertJsonPath('data.id', $id);
     $go('finish')->assertStatus(409);

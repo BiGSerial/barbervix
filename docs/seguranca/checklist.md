@@ -102,6 +102,15 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.12 — revisão
+- Nome de exibição validado no servidor por lista fechada de caracteres (2–20; letras, números, espaço,
+  ponto, hífen, apóstrofo): impede HTML/marcação e textos longos na TV. React escapa o texto de toda forma.
+- No link público, o cliente só altera o próprio nome de exibição, junto com um check-in válido (token
+  assinado + distância); a mudança é auditada como "Link do cliente". Continua sem guardar coordenadas.
+- A TV recebe só o nome de exibição ou o nome reduzido (T2), profissional, cadeira/setor e situação da
+  chamada; nunca nomes de quem espera (testado na 1.11).
+- Regra da 2ª chamada e cadeira padrão calculadas no servidor; a tela só envia "ausente".
+
 ## Entrega 1.11 — revisão
 - O estado da TV continua só pelo token do aparelho (T4); os cards acrescentam apenas nome de
   exibição do profissional, situação, horários do expediente e **contagens** da fila. Nomes de quem

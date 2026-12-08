@@ -4,6 +4,7 @@ namespace App\Actions\Queue;
 
 use App\Actions\Tabs\ManageTab;
 use App\Audit\AuditLogger;
+use App\Domain\Queue\DisplayName;
 use App\Domain\Queue\QueueAccess;
 use App\Domain\Queue\QueueOrder;
 use App\Exceptions\BusinessRuleException;
@@ -28,10 +29,12 @@ final class ManageQueue
     ) {}
 
     /** Check-in de agendamento (recepção ou link). Idempotente (P1). */
-    public function checkIn(Appointment $appointment, string $method, ?string $actorId, ?string $visitId = null): Visit
+    public function checkIn(Appointment $appointment, string $method, ?string $actorId, ?string $visitId = null, ?string $displayName = null): Visit
     {
-        return DB::transaction(function () use ($appointment, $method, $actorId, $visitId) {
-            $locked = Appointment::query()->with(['unit', 'visit'])->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+        $displayName = DisplayName::clean($displayName); // 1.12, N2
+
+        return DB::transaction(function () use ($appointment, $method, $actorId, $visitId, $displayName) {
+            $locked = Appointment::query()->with(['unit', 'visit', 'client'])->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
             if ($locked->visit !== null) {
                 return $locked->visit;
             }
@@ -50,6 +53,7 @@ final class ManageQueue
                 'unit_id' => $locked->unit_id,
                 'appointment_id' => $locked->id,
                 'client_id' => $locked->client_id,
+                'display_name' => $displayName,
                 'preferred_professional_id' => $locked->professional_id,
                 'check_in_method' => $method,
                 'late' => $now->greaterThan($start->addMinutes($locked->unit->late_tolerance_min)),
@@ -60,6 +64,12 @@ final class ManageQueue
                 $visit->id = $visitId; // id gerado no aparelho de contingência (1.9)
             }
             $visit->save();
+            if ($method === 'link' && $displayName !== null && $locked->client->display_name !== $displayName) {
+                // O cliente escolheu pelo link: fica salvo no cadastro para as próximas vezes (1.12, N2).
+                $old = $locked->client->display_name;
+                $locked->client->forceFill(['display_name' => $displayName])->save();
+                $this->audit->record('client.updated', $locked->client, ['display_name' => $old], ['display_name' => $displayName, 'method' => 'Link do cliente'], $locked->unit_id, null, $actorId);
+            }
             // Sem coordenadas: só método, horário e atraso (P3).
             Realtime::changed($locked->unit_id, 'queue');
             Realtime::changed($locked->unit_id, 'agenda');
@@ -87,16 +97,18 @@ final class ManageQueue
         if ($client === null && $name === '') {
             throw new BusinessRuleException('name_required', 'Informe o cliente ou ao menos um nome.', 422, ['name' => ['Informe o nome.']]);
         }
+        $displayName = DisplayName::clean(isset($data['display_name']) ? (string) $data['display_name'] : null); // 1.12, N2
         $professional = null;
         if (! empty($data['professional_id'])) {
             $professional = $this->professionalOf($unit, (string) $data['professional_id']);
         }
 
-        return DB::transaction(function () use ($unit, $client, $name, $professional, $data, $actorId) {
+        return DB::transaction(function () use ($unit, $client, $name, $professional, $data, $actorId, $displayName) {
             $visit = new Visit([
                 'unit_id' => $unit->id,
                 'client_id' => $client?->id,
                 'walk_in_name' => $client ? null : $name,
+                'display_name' => $displayName,
                 'service_ids' => array_values(array_map('strval', (array) ($data['service_ids'] ?? []))) ?: null,
                 'preferred_professional_id' => $professional?->id,
                 'check_in_method' => 'walk_in',
@@ -122,7 +134,7 @@ final class ManageQueue
             return $repeat;
         }
         $professional = $this->professionalOf($unit, $professionalId);
-        $station = $stationId === null ? null : $this->stationOf($unit, $stationId);
+        $station = $stationId === null ? $this->lastStationOf($unit, $professional->id) : $this->stationOf($unit, $stationId);
 
         try {
             return DB::transaction(function () use ($unit, $professional, $station, $requestId) {
@@ -191,11 +203,17 @@ final class ManageQueue
             $before = Visit::statusLabel($visit->status);
             match ($action) {
                 'recall' => $visit->forceFill(['call_count' => $visit->call_count + 1, 'called_at' => now()]),
-                'missed' => $visit->forceFill(['status' => Visit::MISSED]),
+                // 1ª ausência: volta para a fila na mesma posição; 2ª: sai da fila (1.12, N4–N5).
+                'missed' => $visit->missed_count === 0
+                    ? $visit->forceFill([
+                        'status' => Visit::WAITING, 'professional_id' => null, 'station_id' => null, 'called_at' => null,
+                        'call_count' => 0, 'call_request_id' => null, 'missed_count' => 1,
+                    ])
+                    : $visit->forceFill(['status' => Visit::MISSED]),
                 'left' => $visit->forceFill(['status' => Visit::LEFT]),
                 'requeue' => $visit->forceFill([
                     'status' => Visit::WAITING, 'checked_in_at' => now(), 'professional_id' => null, 'station_id' => null,
-                    'called_at' => null, 'call_count' => 0, 'call_request_id' => null,
+                    'called_at' => null, 'call_count' => 0, 'call_request_id' => null, 'missed_count' => 0,
                 ]),
                 'start' => $visit->forceFill(['status' => Visit::IN_SERVICE, 'started_at' => now()]),
                 'finish' => $visit->forceFill(['status' => Visit::DONE, 'finished_at' => now()]),
@@ -215,7 +233,7 @@ final class ManageQueue
             if ($action === 'finish') {
                 Realtime::changed($visit->unit_id, 'agenda');
             }
-            $event = ['recall' => 'visit.recalled', 'missed' => 'visit.missed', 'left' => 'visit.left', 'requeue' => 'visit.requeued', 'start' => 'visit.started', 'finish' => 'visit.finished'][$action];
+            $event = ['recall' => 'visit.recalled', 'missed' => $visit->status === Visit::WAITING ? 'visit.missed_requeued' : 'visit.missed', 'left' => 'visit.left', 'requeue' => 'visit.requeued', 'start' => 'visit.started', 'finish' => 'visit.finished'][$action];
             $this->audit->record($event, $visit, ['status' => $before], ['status' => Visit::statusLabel($visit->status)] + ($action === 'recall' ? ['calls' => $visit->call_count] : []), $visit->unit_id);
 
             return $visit;
@@ -244,6 +262,16 @@ final class ManageQueue
         return Professional::query()->whereKey($id)->where('status', Professional::STATUS_ACTIVE)
             ->whereHas('units', fn ($q) => $q->where('units.id', $unit->id))->first()
             ?? throw new BusinessRuleException('professional_not_found', 'Profissional não encontrado nesta unidade.');
+    }
+
+    /** Sem cadeira informada: a última usada pelo profissional hoje, se ainda estiver em uso (1.12, N7). */
+    private function lastStationOf(Unit $unit, string $professionalId): ?Station
+    {
+        $dayStart = CarbonImmutable::now()->setTimezone($unit->timezone)->startOfDay();
+        $id = Visit::query()->where('unit_id', $unit->id)->where('professional_id', $professionalId)
+            ->whereNotNull('station_id')->where('called_at', '>=', $dayStart)->orderByDesc('called_at')->value('station_id');
+
+        return $id === null ? null : Station::query()->whereKey($id)->where('unit_id', $unit->id)->where('status', 'active')->first();
     }
 
     private function stationOf(Unit $unit, string $id): Station

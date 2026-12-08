@@ -3,6 +3,7 @@
 namespace App\Actions\Agenda;
 
 use App\Audit\AuditLogger;
+use App\Domain\Queue\DisplayName;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Client;
 use App\Support\Contact\Phone;
@@ -21,6 +22,9 @@ final class SaveClient
         $fields = [];
         if (array_key_exists('name', $data)) {
             $fields['name'] = trim(preg_replace('/\s+/', ' ', (string) $data['name']) ?? '');
+        }
+        if (array_key_exists('display_name', $data)) {
+            $fields['display_name'] = DisplayName::clean(is_string($data['display_name']) ? $data['display_name'] : null); // 1.12, N1
         }
         if (array_key_exists('phone', $data)) {
             $raw = trim((string) ($data['phone'] ?? ''));
@@ -48,9 +52,9 @@ final class SaveClient
 
                     return $client;
                 }
-                $before = ['name' => $client->name, 'status' => $client->status];
+                $before = ['name' => $client->name, 'display_name' => $client->display_name, 'status' => $client->status];
                 $client->fill($fields)->save();
-                $after = ['name' => $client->name, 'status' => $client->status];
+                $after = ['name' => $client->name, 'display_name' => $client->display_name, 'status' => $client->status];
                 $old = array_diff_assoc($before, $after);
                 $new = array_intersect_key($after, $old);
                 foreach (['phone' => 'phone_hash', 'email' => 'email_hash'] as $field => $hash) {

@@ -46,6 +46,8 @@ final class VisitResource extends JsonResource
             'waiting_min' => $this->status === Visit::WAITING ? (int) $checkedIn->diffInMinutes($now) : null,
             'called_time' => $this->called_at ? CarbonImmutable::instance($this->called_at)->setTimezone($tz)->format('H:i') : null,
             'call_count' => $this->call_count,
+            'display_name' => $this->display_name,
+            'second_call' => $this->missed_count > 0, // 1.12, N6
             'tab' => $this->relationLoaded('tab') && $this->tab
                 ? ['id' => $this->tab->id, 'label' => '#'.$this->tab->number, 'status' => $this->tab->status]
                 : null,

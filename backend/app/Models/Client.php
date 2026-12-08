@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $id
  * @property string $organization_id
  * @property string $name
+ * @property string|null $display_name
  * @property string|null $phone E.164
  * @property string|null $phone_hash
  * @property string|null $email
@@ -26,7 +27,7 @@ class Client extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    protected $fillable = ['name', 'phone', 'email', 'status', 'created_by'];
+    protected $fillable = ['name', 'display_name', 'phone', 'email', 'status', 'created_by'];
 
     protected $hidden = ['phone_hash', 'email_hash'];
 

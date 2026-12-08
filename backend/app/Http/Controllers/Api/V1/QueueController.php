@@ -48,6 +48,7 @@ final class QueueController extends Controller
             'unit_id' => ['required', 'uuid'],
             'client_id' => ['nullable', 'uuid'],
             'name' => ['nullable', 'string', 'max:40'],
+            'display_name' => ['nullable', 'string', 'max:40'],
             'professional_id' => ['nullable', 'uuid'],
             'service_ids' => ['nullable', 'array', 'max:5'],
             'service_ids.*' => ['uuid'],
