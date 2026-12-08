@@ -102,6 +102,13 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.11 — revisão
+- O estado da TV continua só pelo token do aparelho (T4); os cards acrescentam apenas nome de
+  exibição do profissional, situação, horários do expediente e **contagens** da fila. Nomes de quem
+  espera nunca vão para a TV (testado); o cliente chamado segue o formato reduzido da unidade (T2).
+- Situação calculada no servidor a partir da fila, expediente, pausas e bloqueios; a TV só desenha.
+- `layout` validado por lista fechada; só `displays.manage` altera (testado) e a mudança é auditada.
+
 ## Entrega 1.10 — revisão
 - Rotas novas sob `auth:sanctum` + organização, com `whereUuid`. Produto de outra barbearia → 404
   (testado); unidade checada com `canAccessUnit` nas movimentações e na busca da comanda.

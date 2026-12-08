@@ -31,6 +31,7 @@ final class DisplayResource extends JsonResource
             'sound' => $this->sound,
             'highlight_sec' => $this->highlight_sec,
             'history_count' => $this->history_count,
+            'layout' => $this->layout,
             'status' => $this->status,
             'connection' => $connection,
             'connection_label' => ['inactive' => 'Desativada', 'paired' => 'Conectada', 'pairing' => 'Aguardando a TV', 'unpaired' => 'Sem TV conectada'][$connection],

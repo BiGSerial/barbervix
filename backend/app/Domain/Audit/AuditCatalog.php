@@ -166,6 +166,7 @@ final class AuditCatalog
         'courtesy' => 'Cortesia',
         'automatic' => 'Automático',
         'show_professional' => 'Mostrar profissional',
+        'layout' => 'Modelo da tela',
         'sound' => 'Som',
         'highlight_sec' => 'Destaque (s)',
         'history_count' => 'Chamadas anteriores',
@@ -197,6 +198,8 @@ final class AuditCatalog
         'active' => 'Ativo',
         'inactive' => 'Inativo',
         'disabled' => 'Desativado',
+        'professionals' => 'Profissionais',
+        'calls' => 'Chamadas',
     ];
 
     public static function title(string $action): string

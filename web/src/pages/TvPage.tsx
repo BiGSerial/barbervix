@@ -1,8 +1,10 @@
 import { Maximize, Volume2, Wifi, WifiOff } from 'lucide-react'
 import type Pusher from 'pusher-js'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { TvState } from '../api/types'
 import { BarberVixIcon } from '../components/shell/BarberVixLogo'
+import { ProfessionalsBoard } from '../components/tv/ProfessionalsBoard'
 import { applyPalette } from '../lib/appearance'
 import { cx } from '../lib/cx'
 import { connectRealtime } from '../lib/realtime'
@@ -115,11 +117,18 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
   const [audio, setAudio] = useState<AudioContext | null>(null)
   const lastKey = useRef<string | null | undefined>(undefined)
   const pusherRef = useRef<Pusher | null>(null)
+  const shownKey = useRef<string | null>(null)
 
   const load = useCallback(async () => {
     try {
       const res = await tvFetch<{ data: TvState }>('/tv/state', { token })
-      setState(res.data)
+      // Nova chamada ou fim do destaque: o card do profissional se expande (ou volta) com animação.
+      const nextKey = res.data.current?.call_key ?? null
+      const morph = nextKey !== shownKey.current && res.data.display.layout === 'professionals'
+        && typeof document.startViewTransition === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      shownKey.current = nextKey
+      if (morph) document.startViewTransition(() => flushSync(() => setState(res.data)))
+      else setState(res.data)
       setOffline(false)
     } catch (e) {
       if (e instanceof TvError && e.status === 401) onUnpaired()
@@ -204,39 +213,41 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
       </header>
       <div className="barber-stripes h-[0.8vh]" aria-hidden />
 
+      {state.display.layout === 'professionals' ? <ProfessionalsBoard state={state} /> : (
       <main className="grid flex-1 gap-[3vw] p-[3vw] lg:grid-cols-[1.6fr_1fr]">
-        <section aria-live="assertive" className={cx('flex flex-col items-center justify-center rounded-[3vh] p-[4vh] text-center transition-colors',
-          state.current ? 'bg-brand text-on-brand' : 'bg-surface')}>
-          {state.current ? (
-            <div key={state.current.call_key} className="tv-call flex flex-col items-center gap-[2vh]">
-              <p className="text-[3vh] font-medium uppercase tracking-[0.2em] opacity-80">Chamando</p>
-              <p className="text-[12vh] font-bold leading-none">{state.current.name}</p>
-              {state.current.station && <p className="text-[6vh] font-semibold">{state.current.station}</p>}
-              {state.current.professional && <p className="text-[3.5vh] opacity-90">com {state.current.professional}</p>}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-[2vh] text-muted">
-              <BarberVixIcon className="size-[8vh] rounded-2xl opacity-60" />
-              <p className="text-[3.5vh]">Aguarde ser chamado</p>
-            </div>
-          )}
-        </section>
-
-        <section className="flex flex-col gap-[1.5vh]">
-          <h2 className="text-[2.6vh] font-semibold uppercase tracking-wider text-muted">Últimas chamadas</h2>
-          {state.history.length === 0 ? <p className="text-[2.4vh] text-muted">Nenhuma chamada ainda hoje.</p> : (
-            <ul className="flex flex-col gap-[1.2vh]">
-              {state.history.map((c) => (
-                <li key={c.call_key} className="flex items-center gap-[1.5vw] rounded-[2vh] bg-surface px-[1.5vw] py-[1.6vh]">
-                  <span className="min-w-0 flex-1 truncate text-[3.6vh] font-semibold">{c.name}</span>
-                  {c.station && <span className="text-[2.8vh] text-brand-text">{c.station}</span>}
-                  <span className="text-[2.2vh] tabular-nums text-muted">{c.time}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </main>
+          <section aria-live="assertive" className={cx('flex flex-col items-center justify-center rounded-[3vh] p-[4vh] text-center transition-colors',
+            state.current ? 'bg-brand text-on-brand' : 'bg-surface')}>
+            {state.current ? (
+              <div key={state.current.call_key} className="tv-call flex flex-col items-center gap-[2vh]">
+                <p className="text-[3vh] font-medium uppercase tracking-[0.2em] opacity-80">Chamando</p>
+                <p className="text-[12vh] font-bold leading-none">{state.current.name}</p>
+                {state.current.station && <p className="text-[6vh] font-semibold">{state.current.station}</p>}
+                {state.current.professional && <p className="text-[3.5vh] opacity-90">com {state.current.professional}</p>}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-[2vh] text-muted">
+                <BarberVixIcon className="size-[8vh] rounded-2xl opacity-60" />
+                <p className="text-[3.5vh]">Aguarde ser chamado</p>
+              </div>
+            )}
+          </section>
+  
+          <section className="flex flex-col gap-[1.5vh]">
+            <h2 className="text-[2.6vh] font-semibold uppercase tracking-wider text-muted">Últimas chamadas</h2>
+            {state.history.length === 0 ? <p className="text-[2.4vh] text-muted">Nenhuma chamada ainda hoje.</p> : (
+              <ul className="flex flex-col gap-[1.2vh]">
+                {state.history.map((c) => (
+                  <li key={c.call_key} className="flex items-center gap-[1.5vw] rounded-[2vh] bg-surface px-[1.5vw] py-[1.6vh]">
+                    <span className="min-w-0 flex-1 truncate text-[3.6vh] font-semibold">{c.name}</span>
+                    {c.station && <span className="text-[2.8vh] text-brand-text">{c.station}</span>}
+                    <span className="text-[2.2vh] tabular-nums text-muted">{c.time}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </main>
+      )}
 
       <footer className="flex items-center gap-4 px-[3vw] pb-[2vh] text-[1.8vh] text-muted">
         <span className="inline-flex items-center gap-2">

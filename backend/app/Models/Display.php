@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property bool $sound
  * @property int $highlight_sec
  * @property int $history_count
+ * @property string $layout
  * @property string|null $token_hash
  * @property string|null $pairing_code_hash
  * @property Carbon|null $pairing_expires_at
@@ -32,13 +33,13 @@ class Display extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    public const EDITABLE = ['unit_id', 'name', 'sectors', 'show_professional', 'sound', 'highlight_sec', 'history_count', 'status'];
+    public const EDITABLE = ['unit_id', 'name', 'sectors', 'show_professional', 'sound', 'highlight_sec', 'history_count', 'layout', 'status'];
 
     protected $fillable = self::EDITABLE;
 
     protected $hidden = ['token_hash', 'pairing_code_hash'];
 
-    protected $attributes = ['show_professional' => true, 'sound' => true, 'highlight_sec' => 20, 'history_count' => 6, 'status' => 'active'];
+    protected $attributes = ['show_professional' => true, 'sound' => true, 'highlight_sec' => 20, 'history_count' => 6, 'layout' => 'professionals', 'status' => 'active'];
 
     protected function casts(): array
     {

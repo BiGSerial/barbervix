@@ -147,3 +147,33 @@ h1, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 }
 .tv-call { animation: tv-call-in 600ms cubic-bezier(0.32, 0.72, 0, 1); }
 [data-motion='reduce'] .tv-call { animation: none; }
+
+/* Painel da TV, modelo Profissionais (1.11). Cores por situação. */
+.tv-card { --tone: var(--color-muted); background: var(--color-surface); border: 0.3vh solid color-mix(in oklab, var(--tone) 55%, transparent); transition: border-color 600ms, background-color 600ms, box-shadow 600ms; }
+.tv-available { --tone: #22c55e; }
+.tv-serving { --tone: #38bdf8; }
+.tv-break { --tone: #f59e0b; }
+.tv-away { --tone: #71717a; opacity: 0.72; }
+.tv-calling { --tone: var(--color-brand); background: color-mix(in oklab, var(--color-brand) 22%, var(--color-surface)); animation: tv-glow 1.6s ease-in-out infinite; }
+.tv-general { --tone: var(--color-bvx-copper, #b87333); background: color-mix(in oklab, var(--tone) 14%, var(--color-surface)); border-style: dashed; }
+.tv-card-bar { background: var(--tone); }
+.tv-avatar { color: white; background: color-mix(in oklab, var(--tone) 70%, black); box-shadow: 0 0 0 0.25em color-mix(in oklab, var(--tone) 45%, transparent); }
+.tv-pill { color: color-mix(in oklab, var(--tone) 60%, white); background: color-mix(in oklab, var(--tone) 16%, transparent); }
+.tv-dot { background: var(--tone); }
+.tv-available .tv-dot, .tv-calling .tv-dot { animation: tv-dot 1.4s ease-in-out infinite; }
+.tv-ring { border: 0.5vh solid currentColor; color: color-mix(in oklab, var(--tone, white) 80%, white); animation: tv-ring 1.8s ease-out infinite; }
+.tv-expanded .tv-ring { color: white; }
+.tv-ring-2 { animation-delay: 0.9s; }
+.tv-expanded { background: radial-gradient(120% 120% at 50% 0%, color-mix(in oklab, var(--color-brand) 85%, white), var(--color-brand) 55%, color-mix(in oklab, var(--color-brand) 70%, black)); box-shadow: 0 4vh 12vh rgba(0, 0, 0, 0.55); }
+.tv-stripes { background: repeating-linear-gradient(-45deg, #fff 0 1.2vh, transparent 1.2vh 2.4vh); opacity: 0.35; background-size: 200% 100%; animation: tv-stripes 1.2s linear infinite; }
+.tv-backdrop { animation: fade-in 400ms ease-out; }
+.tv-bump { animation: tv-bump 500ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tv-pop { animation: pop-in 500ms ease-out; }
+@keyframes tv-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tone) 0%, transparent); } 50% { box-shadow: 0 0 3vh 0.6vh color-mix(in oklab, var(--tone) 60%, transparent); } }
+@keyframes tv-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes tv-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.6; } }
+@keyframes tv-bump { 0% { transform: scale(0.6); opacity: 0.3; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
+@keyframes tv-stripes { from { background-position: 0 0; } to { background-position: 3.4vh 0; } }
+/* Expansão do card (View Transitions): o card voa do lugar dele para o centro e volta. */
+::view-transition-group(*) { animation-duration: 700ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+[data-motion='reduce'] .tv-calling, [data-motion='reduce'] .tv-ring, [data-motion='reduce'] .tv-stripes, [data-motion='reduce'] .tv-dot { animation: none; }

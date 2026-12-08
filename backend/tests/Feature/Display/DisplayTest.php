@@ -95,7 +95,7 @@ it('respeita o formato de nome da unidade e esconde o profissional quando config
     $s = agendaScenario();
     at('09:00');
     $this->patchJson(api($s['org'], "/units/{$s['unit']->id}"), ['panel_name_format' => 'initials'])->assertOk();
-    [, $token] = pairDisplay($s, newDisplay($s, ['show_professional' => false]));
+    [, $token] = pairDisplay($s, newDisplay($s, ['show_professional' => false, 'layout' => 'calls']));
     walkIn($s['org'], $s['unit']->id, 'Marcos Paulo');
     callNext($s['org'], $s['unit']->id, $s['joao'])->assertOk();
 
@@ -179,4 +179,46 @@ it('falha do servidor de tempo real não quebra a chamada', function () {
     at('09:00');
     walkIn($s['org'], $s['unit']->id, 'Marcos Paulo');
     callNext($s['org'], $s['unit']->id, $s['joao'])->assertOk()->assertJsonPath('data.status', 'called');
+});
+
+it('mostra um card por profissional com situação e fila, sem nomes de quem espera', function () {
+    $s = agendaScenario();
+    $pedro = professionalWith($s['org'], 'Pedro A.', [$s['unit']->id], [$s['corte']]); // sem expediente hoje
+    [, $token] = pairDisplay($s, newDisplay($s));
+    $cards = fn () => collect(tv($token)->assertOk()->json('data.cards'))->keyBy('name')->map(fn ($c) => [$c['status'], $c['detail'], $c['queue']])->all();
+
+    expect(tv($token)->json('data.display.layout'))->toBe('professionals')
+        ->and($cards())->toBe(['João S.' => ['away', 'chega às 09:00', 0]]); // Pedro de folga e sem fila: não aparece
+
+    at('09:00');
+    $ana = walkIn($s['org'], $s['unit']->id, 'Ana Clara', $s['joao']);
+    walkIn($s['org'], $s['unit']->id, 'Bia Souza');
+    walkIn($s['org'], $s['unit']->id, 'Caio Lima', $pedro);
+    expect($cards())->toBe(['João S.' => ['available', null, 1], 'Pedro A.' => ['away', 'folga hoje', 1]])
+        ->and(tv($token)->json('data.general_queue'))->toBe(1);
+
+    callNext($s['org'], $s['unit']->id, $s['joao'])->assertOk()->assertJsonPath('data.id', $ana);
+    $state = tv($token)->json('data');
+    expect($cards()['João S.'])->toBe(['calling', 'Ana C.', 0])
+        ->and($state['current'])->toMatchArray(['name' => 'Ana C.', 'professional_id' => $s['joao'], 'professional' => 'João S.'])
+        ->and(json_encode($state, JSON_UNESCAPED_UNICODE))->not->toContain('Bia')->not->toContain('Caio')->not->toContain('Souza');
+
+    $this->postJson(api($s['org'], "/visits/{$ana}/transition"), ['action' => 'start'])->assertOk();
+    expect($cards()['João S.'])->toBe(['in_service', 'desde 09:00', 0]);
+    $this->postJson(api($s['org'], "/visits/{$ana}/transition"), ['action' => 'finish'])->assertOk();
+
+    at('12:30');
+    expect($cards()['João S.'])->toBe(['break', 'volta às 13:00', 0]);
+    at('18:30');
+    expect($cards()['João S.'])->toBe(['away', 'encerrou o dia', 0]);
+});
+
+it('só a gerência muda o modelo da tela e a mudança fica no histórico', function () {
+    $s = agendaScenario();
+    $display = newDisplay($s);
+    $this->actingAs(makeMember($s['org'], SystemRole::Cashier))->patchJson(api($s['org'], "/displays/{$display}"), ['layout' => 'calls'])->assertForbidden();
+    $this->actingAs($s['owner'])->patchJson(api($s['org'], "/displays/{$display}"), ['layout' => 'grade'])->assertStatus(422);
+    $this->patchJson(api($s['org'], "/displays/{$display}"), ['layout' => 'calls'])->assertOk()->assertJsonPath('data.layout', 'calls');
+    $change = collect($this->getJson(api($s['org'], '/audit-logs?category=displays'))->json('data.0.changes'))->firstWhere('field', 'layout');
+    expect($change)->toMatchArray(['label' => 'Modelo da tela', 'from' => 'Profissionais', 'to' => 'Chamadas']);
 });

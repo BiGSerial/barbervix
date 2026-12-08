@@ -17,7 +17,7 @@ final class ManageDisplay
 {
     public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
-    /** @param  array{unit_id?: string, name?: string, sectors?: list<string>|null, show_professional?: bool, sound?: bool, highlight_sec?: int, history_count?: int, status?: string}  $data */
+    /** @param  array{unit_id?: string, name?: string, sectors?: list<string>|null, show_professional?: bool, sound?: bool, highlight_sec?: int, history_count?: int, layout?: string, status?: string}  $data */
     public function save(?Display $display, array $data, ?Unit $unit = null): Display
     {
         return DB::transaction(function () use ($display, $data, $unit) {

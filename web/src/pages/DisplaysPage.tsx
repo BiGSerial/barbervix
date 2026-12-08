@@ -7,7 +7,7 @@ import type { DisplayScreen, Option } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ChipSelect } from '../components/forms'
 import { ConfirmDialog, Menu, MenuItem, Modal, Sheet } from '../components/overlay'
-import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, Switch, TextField } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, Switch, TextField, Segmented } from '../components/ui'
 import { useDocumentTitle } from '../lib/hooks'
 
 type ListResponse = { data: DisplayScreen[]; meta: { sectors_by_unit: Record<string, string[]>; allowed_actions: string[] } }
@@ -131,13 +131,14 @@ function DisplaySheet({ orgId, display, units, sectorsByUnit, onClose, onSaved }
     sound: display?.sound ?? true,
     highlight_sec: String(display?.highlight_sec ?? 20),
     history_count: String(display?.history_count ?? 6),
+    layout: display?.layout ?? 'professionals',
     status: display?.status ?? 'active',
   })
   const save = useMutation({
     mutationFn: () => {
       const body = {
         name: form.name, sectors: form.sectors, show_professional: form.show_professional, sound: form.sound,
-        highlight_sec: Number(form.highlight_sec), history_count: Number(form.history_count),
+        highlight_sec: Number(form.highlight_sec), history_count: Number(form.history_count), layout: form.layout,
       }
       return display
         ? api.patch(`/organizations/${orgId}/displays/${display.id}`, { ...body, status: form.status })
@@ -166,7 +167,14 @@ function DisplaySheet({ orgId, display, units, sectorsByUnit, onClose, onSaved }
             <p className="mt-1 text-sm text-muted">Nenhum marcado = todos. Chamada sem cadeira aparece em todas as telas.</p>
           </div>
         )}
-        <Switch label="Mostrar o profissional" checked={form.show_professional} onChange={(v) => setForm({ ...form, show_professional: v })} />
+        <div>
+          <Segmented label="Modelo da tela" value={form.layout} onChange={(v) => setForm({ ...form, layout: v })}
+            options={[{ value: 'professionals', label: 'Profissionais' }, { value: 'calls', label: 'Chamadas' }]} />
+          <p className="mt-1 text-sm text-muted">{form.layout === 'professionals'
+            ? 'Um card por profissional com a situação (disponível, em atendimento, pausa) e quantos esperam por ele. Ao chamar, o card se expande com o nome do cliente.'
+            : 'Chamada atual em destaque e lista das últimas chamadas.'}</p>
+        </div>
+        {form.layout === 'calls' && <Switch label="Mostrar o profissional" checked={form.show_professional} onChange={(v) => setForm({ ...form, show_professional: v })} />}
         <Switch label="Tocar som a cada chamada" description="A TV precisa de um toque na tela depois de ligada para liberar o som." checked={form.sound} onChange={(v) => setForm({ ...form, sound: v })} />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField label="Destaque da chamada" value={form.highlight_sec} error={errors.highlight_sec} onChange={(e) => setForm({ ...form, highlight_sec: e.target.value })}>

@@ -28,6 +28,7 @@ final class DisplayRequest extends FormRequest
             'sound' => ['sometimes', 'boolean'],
             'highlight_sec' => ['sometimes', 'integer', 'between:5,120'],
             'history_count' => ['sometimes', 'integer', 'between:0,10'],
+            'layout' => ['sometimes', Rule::in(['professionals', 'calls'])],
             'status' => [$creating ? 'prohibited' : 'sometimes', Rule::in(['active', 'inactive'])],
         ];
     }

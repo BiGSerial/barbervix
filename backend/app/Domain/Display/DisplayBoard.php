@@ -33,7 +33,8 @@ final class DisplayBoard
             'call_key' => $v->id.':'.$v->call_count,
             'name' => $v->publicName($unit->panel_name_format),
             'station' => $v->station?->name,
-            'professional' => $display->show_professional ? $v->professional?->display_name : null,
+            'professional' => $display->show_professional || $display->layout === 'professionals' ? $v->professional?->display_name : null,
+            'professional_id' => $display->layout === 'professionals' ? $v->professional_id : null,
             'time' => CarbonImmutable::instance($v->called_at)->setTimezone($unit->timezone)->format('H:i'),
         ];
 
@@ -44,12 +45,12 @@ final class DisplayBoard
         return [
             'display' => [
                 'name' => $display->name, 'sound' => $display->sound, 'highlight_sec' => $display->highlight_sec,
-                'show_professional' => $display->show_professional,
+                'show_professional' => $display->show_professional, 'layout' => $display->layout,
             ],
             'unit' => ['id' => $unit->id, 'name' => $unit->name, 'timezone' => $unit->timezone],
             'current' => $highlight ? $item($first) : null,
             'history' => $calls->slice($highlight ? 1 : 0, $display->history_count)->map($item)->values()->all(),
             'server_time' => $now->toIso8601String(),
-        ];
+        ] + ($display->layout === 'professionals' ? ProfessionalCards::build($unit, $calls, $now) : ['cards' => null, 'general_queue' => null]);
     }
 }

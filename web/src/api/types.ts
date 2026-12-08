@@ -315,6 +315,7 @@ export type DisplayScreen = {
   sound: boolean
   highlight_sec: number
   history_count: number
+  layout: 'professionals' | 'calls'
   status: 'active' | 'inactive'
   connection: 'paired' | 'pairing' | 'unpaired' | 'inactive'
   connection_label: string
@@ -322,11 +323,15 @@ export type DisplayScreen = {
   allowed_actions: string[]
 }
 
-export type TvCall = { call_key: string; name: string; station: string | null; professional: string | null; time: string }
+export type TvCall = { call_key: string; name: string; station: string | null; professional: string | null; professional_id?: string | null; time: string }
+
+export type TvCard = { id: string; name: string; initials: string; status: 'calling' | 'in_service' | 'break' | 'away' | 'available'; status_label: string; detail: string | null; queue: number }
 
 export type TvState = {
-  display: { name: string; sound: boolean; highlight_sec: number; show_professional: boolean }
+  display: { name: string; sound: boolean; highlight_sec: number; show_professional: boolean; layout: 'professionals' | 'calls' }
   unit: { id: string; name: string; timezone: string }
+  cards: TvCard[] | null
+  general_queue: number | null
   current: TvCall | null
   history: TvCall[]
   server_time: string
