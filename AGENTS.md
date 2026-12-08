@@ -48,4 +48,6 @@ cd web && npm run typecheck && npm run lint && npm run build
 ```
 
 Definição de pronto de cada entrega: testes, Larastan, Pint, build do web, checklist de segurança e
-LGPD revisados, `docs/` atualizado (incluindo limitações e decisões pendentes).
+LGPD revisados, `docs/` atualizado (incluindo limitações e decisões pendentes) e o **manual de uso**
+(`docs/manual/`) com o capítulo e as fotos da entrega. As fotos saem de
+`cd web && npm run manual:capturas`, **só** com o banco local de demonstração (dados fictícios).

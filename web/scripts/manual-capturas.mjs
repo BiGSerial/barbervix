@@ -1,0 +1,349 @@
+/**
+ * Fotos do manual de uso (docs/manual/img).
+ *
+ * Percorre o sistema com os dados de DEMONSTRAÇÃO (fictícios) e salva uma foto de cada tela descrita
+ * no manual. Nunca rode contra um ambiente com dados reais: as fotos vão para o repositório público.
+ *
+ * Pré-requisitos (ver docs/manual/README.md, "Como atualizar as fotos"):
+ *   cd backend && php artisan migrate:fresh --seed     # banco local de demonstração, do zero
+ *   php artisan serve · php artisan reverb:start · cd web && npm run dev
+ *   cd web && npm run manual:capturas                  # ou: node scripts/manual-capturas.mjs [prefixo...]
+ *
+ * Argumentos opcionais filtram as fotos pelo início do nome (ex.: "13-" só refaz a 1.16).
+ */
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const WEB = process.env.MANUAL_WEB_URL ?? 'http://localhost:5173'
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/manual/img')
+const ONLY = process.argv.slice(2)
+const PASSWORD = 'demo12345'
+
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB)) {
+  console.error('As fotos do manual só podem ser tiradas do ambiente local de demonstração.')
+  process.exit(1)
+}
+fs.mkdirSync(OUT, { recursive: true })
+
+// LANG faz os campos de data do navegador saírem no formato brasileiro (dd/mm/aaaa).
+const browser = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } })
+const failures = []
+const saved = []
+const DESKTOP = { viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' }
+const PHONE = { viewport: { width: 390, height: 844 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+
+const settle = async (p, ms = 500) => {
+  await p.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
+  await p.waitForTimeout(ms)
+}
+const shot = async (p, name, opts = {}) => {
+  if (ONLY.length && !ONLY.some((o) => name.startsWith(o))) return
+  await settle(p, 300)
+  // Avisos passageiros (toasts) não entram na foto.
+  await p.addStyleTag({ content: '[data-sonner-toaster]{display:none!important}' }).catch(() => {})
+  await p.screenshot({ path: path.join(OUT, `${name}.png`), ...opts })
+  saved.push(name)
+}
+const step = async (label, fn) => {
+  try { await fn() } catch (e) { failures.push(`${label}: ${String(e.message ?? e).split('\n')[0]}`) }
+}
+const newPage = async (opts) => {
+  const ctx = await browser.newContext(opts)
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => failures.push(`erro na página: ${e.message}`))
+  return p
+}
+const login = async (p, email) => {
+  await p.goto(`${WEB}/entrar`)
+  await p.fill('input[type=email]', email)
+  await p.fill('input[autocomplete=current-password]', PASSWORD)
+  await p.click('button[type=submit]')
+  await p.waitForURL(/\/o\//)
+  await settle(p)
+  await dismiss(p)
+  return p.url().replace(/(\/o\/[^/]+).*/, '$1')
+}
+/** Fecha convites de instalação/notificação que aparecem no primeiro acesso. */
+const dismiss = async (p) => {
+  for (const name of ['Agora não', 'Entendi']) {
+    await p.getByRole('button', { name, exact: true }).first().click({ timeout: 800 }).catch(() => {})
+  }
+}
+const api = (p) => async (method, url, body) => {
+  const r = await p.evaluate(async ([method, url, body]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '')
+    const res = await fetch('/api/v1' + url, { method, credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: body ? JSON.stringify(body) : undefined })
+    return { status: res.status, body: await res.json().catch(() => null) }
+  }, [method, url, body])
+  if (r.status >= 300) throw new Error(`${method} ${url} → ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`)
+  return r.body?.data
+}
+
+// ---------------------------------------------------------------- 1.1 / 1.1b — entrar, início, preferências
+const owner = await newPage(DESKTOP)
+await owner.goto(`${WEB}/entrar`)
+await shot(owner, '01-entrar')
+const base = await login(owner, 'dono@demo.barbervix.local')
+const call = api(owner)
+const org = (await call('GET', '/me')).organizations[0].id
+const O = `/organizations/${org}`
+const unit = (await call('GET', `${O}/units`))[0].id
+const pros = Object.fromEntries((await call('GET', `${O}/professionals`)).map((p) => [p.display_name, p.id]))
+const services = Object.fromEntries((await call('GET', `${O}/services`)).map((s) => [s.name, s.id]))
+const clients = (await call('GET', `${O}/clients`)) ?? []
+const methods = await call('GET', `${O}/units/${unit}/payment-methods`)
+const method = (kind) => methods.find((m) => m.kind === kind)?.id ?? methods[0].id
+
+await step('início', async () => { await owner.goto(`${base}/inicio`); await shot(owner, '01-inicio') })
+await step('busca rápida', async () => {
+  await owner.keyboard.press('Control+k'); await owner.waitForTimeout(400)
+  await owner.keyboard.type('caixa'); await owner.waitForTimeout(400)
+  await shot(owner, '01-busca-rapida')
+  await owner.keyboard.press('Escape')
+})
+await step('preferências', async () => { await owner.goto(`${base}/preferencias`); await shot(owner, '01-preferencias') })
+
+// ---------------------------------------------------------------- 1.1 — unidades, equipe, marca
+await step('unidades', async () => { await owner.goto(`${base}/unidades`); await shot(owner, '02-unidades') })
+await step('equipe', async () => {
+  await owner.goto(`${base}/equipe`); await shot(owner, '02-equipe')
+  await owner.getByRole('button', { name: 'Adicionar pessoa' }).click(); await owner.waitForTimeout(500)
+  await owner.getByLabel('Nome', { exact: true }).fill('Carla Recepção')
+  await owner.getByLabel('E-mail de acesso').fill('carla@demo.barbervix.local')
+  await shot(owner, '02-equipe-adicionar')
+  await owner.keyboard.press('Escape')
+})
+await step('marca', async () => { await owner.goto(`${base}/configuracoes/marca`); await shot(owner, '02-marca') })
+
+// ---------------------------------------------------------------- 1.2 — cadastros
+await step('profissionais', async () => { await owner.goto(`${base}/profissionais`); await shot(owner, '03-profissionais') })
+await step('serviços', async () => { await owner.goto(`${base}/servicos`); await shot(owner, '03-servicos') })
+await step('folgas', async () => { await owner.goto(`${base}/folgas-e-bloqueios`); await shot(owner, '03-folgas') })
+await step('clientes', async () => { await owner.goto(`${base}/clientes`); await shot(owner, '03-clientes') })
+
+// ---------------------------------------------------------------- 1.3 — agenda (horários livres de verdade, calculados pelo servidor)
+let appointmentId = null
+await step('agendamentos', async () => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  let booked = 0
+  for (const [i, svc] of ['Corte masculino', 'Corte + Barba'].entries()) {
+    const av = await call('GET', `${O}/availability?unit_id=${unit}&date=${today}&service_ids[]=${services[svc]}`)
+    const time = av.times[Math.min(av.times.length - 1, 1 + i * 2)]
+    if (!time || !clients[i]) continue
+    const a = await call('POST', `${O}/appointments`, { unit_id: unit, client_id: clients[i].id, service_ids: [services[svc]], professional_id: time.professional_ids[0], date: today, time: time.time })
+    if (i === 0) appointmentId = a.id
+    booked++
+  }
+  if (booked === 0) failures.push('agenda: sem horários livres hoje (rode durante o expediente da unidade de demonstração)')
+})
+await step('agenda', async () => {
+  await owner.goto(`${base}/agenda`); await shot(owner, '04-agenda', { fullPage: true })
+  await owner.getByRole('button', { name: 'Agendar' }).first().click(); await owner.waitForTimeout(600)
+  await shot(owner, '04-agenda-novo')
+  await owner.keyboard.press('Escape')
+})
+
+// ---------------------------------------------------------------- 1.4 — presença, check-in por link e fila
+const visits = {}
+await step('encaixes', async () => {
+  for (const [name, display, pro] of [['Ana Clara', null, 'João S.'], ['Bruno Dias', 'Brunão', 'Pedro A.'], ['Diego Reis', null, null]]) {
+    const v = await call('POST', `${O}/visits`, { unit_id: unit, name, display_name: display, ...(pro ? { professional_id: pros[pro] } : {}) })
+    visits[name] = v.id
+  }
+})
+await step('fila', async () => {
+  await owner.goto(`${base}/fila`); await shot(owner, '05-fila', { fullPage: true })
+  await owner.getByRole('button', { name: 'Encaixe' }).click(); await owner.waitForTimeout(500)
+  await shot(owner, '05-encaixe')
+  await owner.keyboard.press('Escape')
+})
+await step('check-in por link', async () => {
+  if (!appointmentId) return
+  const link = await call('GET', `${O}/appointments/${appointmentId}/check-in-link`)
+  const phone = await newPage(PHONE)
+  await phone.goto(WEB + link.path)
+  await shot(phone, '05-checkin-link')
+  await phone.context().close()
+})
+
+// ---------------------------------------------------------------- 1.13 — cadeira do dia (profissional no celular)
+const pro = await newPage(PHONE)
+let proBase = null
+await step('cadeira do dia', async () => {
+  proBase = await login(pro, 'joao@demo.barbervix.local')
+  await pro.goto(`${proBase}/fila`); await settle(pro, 800)
+  await shot(pro, '07-cadeira-do-dia')
+  await pro.getByRole('radio', { name: /Cadeira 2/ }).click()
+  await pro.getByRole('button', { name: 'Confirmar' }).click(); await settle(pro)
+  await shot(pro, '07-fila-profissional')
+})
+
+// ---------------------------------------------------------------- 1.5 / 1.11 / 1.12 — painel da TV
+const tv = await newPage({ viewport: { width: 1920, height: 1080 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
+await step('painel da TV', async () => {
+  const display = await call('POST', `${O}/displays`, { unit_id: unit, name: 'TV da recepção', highlight_sec: 8 })
+  await owner.goto(`${base}/configuracoes/painel`); await shot(owner, '06-painel-config')
+  const { code } = await call('POST', `${O}/displays/${display.id}/pairing`)
+  await tv.goto(`${WEB}/tv`); await shot(tv, '06-tv-codigo')
+  await tv.fill('#tv-code', code); await tv.click('button[type=submit]'); await settle(tv, 2000)
+  await tv.mouse.click(5, 5)
+  await shot(tv, '06-tv-cards')
+  await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
+  await tv.waitForTimeout(1500)
+  await shot(tv, '06-tv-chamada')
+})
+
+// ---------------------------------------------------------------- 1.6 — atendimento e comanda
+let tabId = null
+await step('comanda', async () => {
+  await call('POST', `${O}/visits/${visits['Ana Clara']}/transition`, { action: 'start' })
+  const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open')
+  tabId = open.id
+  let tab = await call('GET', `${O}/tabs/${tabId}`)
+  tab = await call('POST', `${O}/tabs/${tabId}/items`, { version: tab.version, id: crypto.randomUUID(), service_id: services['Corte + Barba'], quantity: 1 })
+  await owner.goto(`${base}/comandas`); await shot(owner, '08-comandas')
+  await owner.getByRole('button', { name: /Ana/ }).first().click(); await settle(owner, 800)
+  await shot(owner, '08-comanda')
+  await owner.keyboard.press('Escape')
+  await call('POST', `${O}/visits/${visits['Ana Clara']}/transition`, { action: 'finish' })
+})
+
+// ---------------------------------------------------------------- 1.7 — caixa, pagamento registrado e recibo
+await step('caixa', async () => {
+  await owner.goto(`${base}/caixa`); await shot(owner, '09-caixa-fechado')
+  await owner.getByLabel('Fundo de troco').fill('100,00')
+  await owner.getByRole('button', { name: 'Abrir caixa' }).click(); await settle(owner, 800)
+  await shot(owner, '09-caixa-aberto')
+  await owner.getByRole('button', { name: /Receber/ }).first().click(); await settle(owner, 800)
+  await owner.getByRole('button', { name: /^Receber R\$/ }).click(); await settle(owner, 800)
+  await owner.getByRole('button', { name: 'Pix' }).first().click().catch(() => {})
+  await shot(owner, '09-receber')
+  await owner.getByRole('button', { name: 'Confirmar recebimento' }).click(); await settle(owner, 1000)
+  const [receipt] = await Promise.all([owner.context().waitForEvent('page'), owner.getByRole('link', { name: 'Recibo' }).click()])
+  await settle(receipt, 1000); await shot(receipt, '09-recibo', { fullPage: true }); await receipt.close()
+  await owner.keyboard.press('Escape')
+})
+// Mais dois atendimentos pagos, para comissão e margem terem números.
+await step('atendimentos pagos', async () => {
+  for (const name of ['Marcos Lima', 'Paulo Reis']) {
+    await call('POST', `${O}/visits`, { unit_id: unit, name, professional_id: pros['João S.'] })
+    const v = await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
+    await call('POST', `${O}/visits/${v.id}/transition`, { action: 'start' })
+    const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open')
+    let tab = await call('GET', `${O}/tabs/${open.id}`)
+    tab = await call('POST', `${O}/tabs/${tab.id}/items`, { version: tab.version, id: crypto.randomUUID(), service_id: services['Corte masculino'], quantity: 1 })
+    await call('POST', `${O}/visits/${v.id}/transition`, { action: 'finish' })
+    tab = await call('GET', `${O}/tabs/${tab.id}`)
+    await call('POST', `${O}/tabs/${tab.id}/pay`, { version: tab.version, request_id: crypto.randomUUID(), parts: [{ method_id: method('pix'), amount_cents: tab.totals.total_cents }] })
+  }
+})
+
+// Fechamento com conferência cega: a comissão só é liberada com o caixa fechado (1.8).
+await step('fechar caixa', async () => {
+  await owner.goto(`${base}/caixa`); await settle(owner)
+  await owner.getByRole('button', { name: 'Fechar caixa' }).click(); await owner.waitForTimeout(600)
+  await shot(owner, '09-fechar-caixa')
+  await owner.keyboard.press('Escape')
+  const { session } = await call('GET', `${O}/cash?unit_id=${unit}`)
+  const { expected } = await call('GET', `${O}/cash-sessions/${session.id}`)
+  await call('POST', `${O}/cash-sessions/${session.id}/close`, { request_id: crypto.randomUUID(), counts: expected.map((r) => ({ method_id: r.method_id, informed_cents: r.expected_cents })) })
+  await owner.reload(); await shot(owner, '09-caixa-historico', { fullPage: true })
+})
+
+// ---------------------------------------------------------------- 1.8 / 1.14 / 1.15 — comissão, conta do profissional e acerto
+const rec = await newPage(DESKTOP)
+await step('consumo da equipe', async () => {
+  const rbase = await login(rec, 'recepcao@demo.barbervix.local')
+  await rec.goto(`${rbase}/produtos`); await settle(rec)
+  await rec.getByRole('button', { name: 'Consumo da equipe' }).click(); await settle(rec)
+  await rec.getByRole('button', { name: 'Lançar consumo' }).click(); await settle(rec)
+  const dlg = rec.getByRole('dialog').last()
+  await dlg.getByLabel('Profissional').selectOption(pros['João S.'])
+  await dlg.getByRole('button', { name: /Refrigerante/ }).click(); await rec.waitForTimeout(300)
+  await dlg.getByLabel('Quantidade').selectOption('2')
+  await shot(rec, '12-consumo')
+  await dlg.getByRole('button', { name: 'Lançar na conta' }).click(); await settle(rec)
+})
+await step('regras de comissão', async () => { await owner.goto(`${base}/configuracoes/comissao`); await shot(owner, '10-regras') })
+await step('comissões e acerto', async () => {
+  await owner.goto(`${base}/comissoes`); await settle(owner)
+  await owner.getByRole('button', { name: 'Registrar vale ou bônus' }).click(); await owner.waitForTimeout(500)
+  const d = owner.getByRole('dialog').last()
+  await d.getByLabel('Profissional').selectOption(pros['João S.'])
+  await d.getByLabel('Valor').fill('1000'); await d.getByLabel('Descrição').fill('Vale para o almoço')
+  await shot(owner, '10-vale')
+  await d.getByRole('button', { name: 'Registrar' }).click(); await settle(owner)
+  await shot(owner, '10-comissoes', { fullPage: true })
+  await owner.getByRole('button', { name: 'Novo acerto' }).click(); await owner.waitForTimeout(500)
+  await owner.getByRole('dialog').last().getByLabel('Profissional').selectOption(pros['João S.']); await settle(owner, 1200)
+  await shot(owner, '10-acerto')
+  await owner.getByRole('dialog').last().getByRole('button', { name: 'Emitir recibo' }).click(); await settle(owner, 1000)
+})
+await step('meus ganhos e assinatura', async () => {
+  await pro.goto(`${proBase}/meus-ganhos`); await settle(pro, 1000); await dismiss(pro)
+  await shot(pro, '10-meus-ganhos')
+  await pro.getByRole('button', { name: /R-000001/ }).click(); await settle(pro)
+  await pro.getByRole('button', { name: 'Assinar', exact: true }).click(); await pro.waitForTimeout(500)
+  await pro.getByRole('checkbox').check()
+  const box = await pro.locator('canvas').boundingBox()
+  await pro.mouse.move(box.x + 30, box.y + 110); await pro.mouse.down()
+  for (let i = 0; i <= 40; i++) await pro.mouse.move(box.x + 30 + i * 7, box.y + 95 - Math.sin(i / 4) * 35)
+  await pro.mouse.up()
+  await shot(pro, '10-assinar')
+  await pro.getByLabel('Sua senha do BarberVix').fill(PASSWORD)
+  await pro.getByRole('button', { name: 'Assinar recibo' }).click(); await settle(pro, 1000)
+  await shot(pro, '10-assinado')
+})
+
+// ---------------------------------------------------------------- 1.10 — produtos e estoque
+await step('produtos', async () => {
+  await owner.goto(`${base}/produtos`); await shot(owner, '12-produtos')
+  const search = owner.getByRole('searchbox', { name: 'Buscar por nome ou código' })
+  await search.fill('7891000000014'); await search.press('Enter'); await settle(owner, 800)
+  await shot(owner, '12-produto')
+  await owner.keyboard.press('Escape')
+})
+
+// ---------------------------------------------------------------- 1.16 — ficha técnica e margem
+await step('ficha técnica', async () => {
+  await owner.goto(`${base}/servicos`); await settle(owner)
+  await owner.getByRole('button', { name: 'Opções de Barba' }).click()
+  await owner.getByText('Ficha técnica e margem').click(); await settle(owner, 800)
+  await shot(owner, '13-ficha')
+  await owner.keyboard.press('Escape')
+})
+await step('margens', async () => { await owner.goto(`${base}/margens`); await shot(owner, '13-margens', { fullPage: true }) })
+
+// ---------------------------------------------------------------- 1.9 — contingência offline
+await step('contingência', async () => {
+  await owner.goto(`${base}/configuracoes/offline`); await settle(owner)
+  await owner.getByLabel('PIN', { exact: true }).fill('2580'); await owner.getByRole('button', { name: 'Salvar' }).click(); await settle(owner)
+  await owner.getByRole('button', { name: 'Usar este aparelho como contingência' }).click(); await settle(owner, 1500)
+  await shot(owner, '11-offline-config')
+  await owner.goto(`${WEB}/contingencia`); await settle(owner, 1200)
+  await owner.context().setOffline(true)
+  await owner.getByLabel('PIN offline').fill('2580'); await owner.getByRole('button', { name: 'Entrar' }).click(); await owner.waitForTimeout(1200)
+  await shot(owner, '11-contingencia')
+  await owner.context().setOffline(false)
+})
+
+// ---------------------------------------------------------------- histórico (com tudo o que foi feito acima)
+await step('histórico', async () => {
+  await owner.goto(`${base}/auditoria`); await settle(owner)
+  await owner.locator('li button[aria-expanded]').first().click().catch(() => {})
+  await shot(owner, '02-historico')
+})
+await step('início no celular', async () => {
+  const m = await newPage(PHONE)
+  const mbase = await login(m, 'dono@demo.barbervix.local')
+  await m.goto(`${mbase}/inicio`); await shot(m, '01-inicio-celular')
+})
+
+await browser.close()
+console.log(`${saved.length} fotos em ${path.relative(process.cwd(), OUT)}`)
+if (failures.length) {
+  console.error('Falhas:\n- ' + failures.join('\n- '))
+  process.exit(1)
+}

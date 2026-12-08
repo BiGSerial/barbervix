@@ -1,5 +1,7 @@
 # Documentação do BarberVix
 
+- **[Manual de uso](manual/README.md)**: passo a passo com fotos de cada tela, para a equipe da barbearia
+
 - [Arquitetura](arquitetura.md)
 - Decisões (ADRs): [0001 Stack](adr/0001-stack.md) · [0002 Multiorganização](adr/0002-multiorganizacao.md) ·
   [0003 Regras só no backend](adr/0003-regras-no-backend.md) · [0004 Autenticação e segurança](adr/0004-autenticacao-e-seguranca.md) ·

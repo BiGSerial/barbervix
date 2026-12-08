@@ -102,6 +102,23 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Manual de uso (`docs/manual/`) — revisão
+- As fotos vão para o repositório **público**. O roteiro `web/scripts/manual-capturas.mjs`:
+  - só aceita endereço local (`localhost`/`127.0.0.1`);
+  - entra só com os acessos de demonstração;
+  - deve rodar sobre o banco recriado pelo seed (`migrate:fresh --seed`), com pessoas, telefones,
+    códigos e valores fictícios.
+- Nenhum segredo nas fotos:
+  - a senha de demonstração (`demo12345`) já é pública no seed e no README;
+  - o código de pareamento da TV não aparece (a foto é tirada antes de ele ser digitado);
+  - o código de verificação do recibo é de um recibo de demonstração.
+- Avisos passageiros (toasts) ficam fora das fotos.
+- `playwright` entrou só como dependência de desenvolvimento do web (não vai para o build).
+  `npm audit` sem vulnerabilidades.
+- Bug encontrado ao fotografar e corrigido: a agenda do dia dava erro 500 quando um profissional
+  tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
+  (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
+
 ## Entrega 1.16 — revisão
 - Custo do material, margem e relatório calculados só no servidor, em inteiros (milésimos de unidade e
   de centavo, sem ponto flutuante gravado); a tela recebe valores prontos (`*_label`).

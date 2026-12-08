@@ -36,6 +36,10 @@
 > 1.16 (ficha técnica e margem): não cria tratamento novo de dado pessoal. O relatório de margem é
 > agregado por serviço e produto; a comissão aparece somada por serviço, sem nome de profissional.
 
+> Manual de uso (`docs/manual/`): as fotos são públicas e usam **só** a barbearia de demonstração.
+> Pessoas, telefones e valores são fictícios. Não há tratamento de dado pessoal real. Nunca tirar
+> fotos do manual de um ambiente com dados de clientes ou da equipe.
+
 > T21: a câmera só é ligada quando a pessoa toca em "Ler código"; a imagem é processada no aparelho
 > e **não é enviada nem guardada** (só o texto do código vai ao servidor). Motivo de perda/contagem é
 > texto livre: a tela pede para não registrar dado pessoal.

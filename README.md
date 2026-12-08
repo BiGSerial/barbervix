@@ -38,6 +38,8 @@ Nova organização (onboarding, sem cadastro público na Etapa 1):
 php artisan barbervix:create-organization "Barbearia X" --owner-name="Fulano" --owner-email=fulano@exemplo.com
 ```
 
+**Manual de uso** (com fotos de cada tela): [`docs/manual/`](docs/manual/README.md).
+
 Documentação: [`docs/`](docs/README.md) · Regras do repositório: [`AGENTS.md`](AGENTS.md).
 
 ## Contribuir e segurança
