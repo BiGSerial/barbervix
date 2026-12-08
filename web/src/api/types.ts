@@ -287,13 +287,22 @@ export type Visit = {
   allowed_actions: string[]
 }
 
+export type DayStation = {
+  professional_id: string
+  station: { id: string; name: string; sector: string | null } | null
+  suggested_station_id: string | null
+  needs_choice: boolean
+  shared_with: string[]
+  stations: { id: string; name: string; sector: string | null }[]
+}
+
 export type QueueBoard = {
   unit: Option
   waiting: Visit[]
   active: Visit[]
   finished: Visit[]
   expected: Appointment[]
-  professionals: { id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number }[]
+  professionals: { id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number; day_station_id: string | null }[]
   stations: Option[]
   allowed_actions: string[]
 }

@@ -54,6 +54,7 @@ final class QueueBoard
                 'is_me' => $p->id === $own,
                 'can_call' => $this->access->canCallFor($unit, $p->id),
                 'busy' => $current !== null,
+                'day_station_id' => DayStation::current($unit, $p->id)?->id, // 1.13
                 'waiting_for' => $waiting->filter(fn (Visit $v) => $v->preferred_professional_id === null || $v->preferred_professional_id === $p->id)->count(),
             ];
         }

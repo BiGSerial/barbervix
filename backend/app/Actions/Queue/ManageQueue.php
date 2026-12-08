@@ -4,6 +4,7 @@ namespace App\Actions\Queue;
 
 use App\Actions\Tabs\ManageTab;
 use App\Audit\AuditLogger;
+use App\Domain\Queue\DayStation;
 use App\Domain\Queue\DisplayName;
 use App\Domain\Queue\QueueAccess;
 use App\Domain\Queue\QueueOrder;
@@ -26,6 +27,7 @@ final class ManageQueue
         private readonly AuditLogger $audit,
         private readonly QueueAccess $access,
         private readonly ManageTab $tabs,
+        private readonly SetDayStation $dayStation,
     ) {}
 
     /** Check-in de agendamento (recepção ou link). Idempotente (P1). */
@@ -134,7 +136,10 @@ final class ManageQueue
             return $repeat;
         }
         $professional = $this->professionalOf($unit, $professionalId);
-        $station = $stationId === null ? $this->lastStationOf($unit, $professional->id) : $this->stationOf($unit, $stationId);
+        // Com cadeira: ela vira a cadeira do dia. Sem: a do dia ou a última de hoje (1.13, D5).
+        $station = $stationId === null
+            ? (DayStation::current($unit, $professional->id) ?? $this->lastStationOf($unit, $professional->id))
+            : $this->dayStation->handle($unit, $professional->id, $stationId, auth()->id() === null ? null : (string) auth()->id());
 
         try {
             return DB::transaction(function () use ($unit, $professional, $station, $requestId) {
@@ -272,11 +277,5 @@ final class ManageQueue
             ->whereNotNull('station_id')->where('called_at', '>=', $dayStart)->orderByDesc('called_at')->value('station_id');
 
         return $id === null ? null : Station::query()->whereKey($id)->where('unit_id', $unit->id)->where('status', 'active')->first();
-    }
-
-    private function stationOf(Unit $unit, string $id): Station
-    {
-        return Station::query()->whereKey($id)->where('unit_id', $unit->id)->where('status', 'active')->first()
-            ?? throw new BusinessRuleException('station_not_found', 'Cadeira não encontrada ou fora de uso.');
     }
 }

@@ -8,6 +8,7 @@ import { useCurrentOrg } from '../auth/session'
 import { ClientPicker } from '../components/agenda/ClientPicker'
 import { TabSheet } from '../components/tabs/TabSheet'
 import { Sheet } from '../components/overlay'
+import { DayStationPrompt } from '../components/queue/DayStationPrompt'
 import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/errors'
@@ -87,6 +88,7 @@ export function QueuePage() {
 
   return (
     <>
+      {data && <DayStationPrompt orgId={org.id} unitId={data.unit.id} />}
       <PageHeader title="Fila" description={<>Só quem está presente entra na fila. Quem não chegou não trava ninguém. <LiveBadge live={live} /></>}
         action={data?.allowed_actions.includes('walk_in') && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setWalkIn(true)}>Encaixe</Button>} />
       {(board.data?.meta.units.length ?? 0) > 1 && (
@@ -202,7 +204,8 @@ function Column({ title, count, empty, children }: { title: string; count: numbe
 function CallCard({ orgId, unitId, pro, stations, current, onDone }: {
   orgId: string; unitId: string; pro: QueueBoard['professionals'][number]; stations: Option[]; current?: Visit; onDone: () => void
 }) {
-  const [stationId, setStationId] = useState('')
+  const [picked, setStationId] = useState<string | null>(null)
+  const stationId = picked ?? pro.day_station_id ?? '' // cadeira do dia já marcada (1.13)
   const call = useMutation({
     // request_id novo por clique: repetir por falha de rede não chama duas pessoas.
     mutationFn: (requestId: string) => api.post<{ data: Visit }>(`/organizations/${orgId}/queue/call-next`, {

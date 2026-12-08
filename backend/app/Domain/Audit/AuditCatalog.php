@@ -53,6 +53,7 @@ final class AuditCatalog
         'professional.created' => 'Profissional cadastrado',
         'professional.updated' => 'Profissional alterado',
         'professional.schedule_updated' => 'Expediente alterado',
+        'professional.day_station_set' => 'Cadeira do dia definida',
         'time_block.created' => 'Folga ou bloqueio lançado',
         'time_block.deleted' => 'Folga ou bloqueio removido',
         'appointment.created' => 'Agendamento criado',

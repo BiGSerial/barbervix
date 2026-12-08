@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Queue\ManageQueue;
+use App\Actions\Queue\SetDayStation;
+use App\Domain\Queue\DayStation;
 use App\Domain\Queue\QueueAccess;
 use App\Domain\Queue\QueueBoard;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VisitResource;
+use App\Models\Station;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Visit;
@@ -90,6 +93,48 @@ final class QueueController extends Controller
         }
 
         return new VisitResource($this->queue->transition($model, (string) $data['action'])->load(self::WITH));
+    }
+
+    /** Cadeira do dia, sugestão e se é preciso perguntar (1.13, D3–D4). */
+    public function dayStation(Request $request): JsonResponse
+    {
+        $data = $request->validate(['unit_id' => ['required', 'uuid'], 'professional_id' => ['nullable', 'uuid']]);
+        $unit = $this->unit((string) $data['unit_id']);
+        $professionalId = $data['professional_id'] ?? $this->access->ownProfessionalId();
+        if ($professionalId === null || ! $this->access->canCallFor($unit, (string) $professionalId)) {
+            return response()->json(['data' => null]); // quem não chama não precisa de cadeira
+        }
+
+        return response()->json(['data' => $this->describeDayStation($unit, (string) $professionalId)]);
+    }
+
+    public function setDayStation(Request $request, SetDayStation $set): JsonResponse
+    {
+        $data = $request->validate(['unit_id' => ['required', 'uuid'], 'professional_id' => ['nullable', 'uuid'], 'station_id' => ['required', 'uuid']]);
+        $unit = $this->unit((string) $data['unit_id']);
+        $professionalId = $data['professional_id'] ?? $this->access->ownProfessionalId();
+        if ($professionalId === null || ! $this->access->canCallFor($unit, (string) $professionalId)) {
+            throw new AuthorizationException('Você não pode definir a cadeira deste profissional.');
+        }
+        $set->handle($unit, (string) $professionalId, (string) $data['station_id'], $this->actor($request));
+
+        return response()->json(['data' => $this->describeDayStation($unit, (string) $professionalId)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function describeDayStation(Unit $unit, string $professionalId): array
+    {
+        $current = DayStation::current($unit, $professionalId);
+        $stations = Station::query()->where('unit_id', $unit->id)->where('status', Station::STATUS_ACTIVE)->orderBy('name')->get();
+
+        return [
+            'professional_id' => $professionalId,
+            'station' => $current ? ['id' => $current->id, 'name' => $current->name, 'sector' => $current->sector] : null,
+            'suggested_station_id' => $current !== null ? $current->id : DayStation::suggested($unit, $professionalId)?->id,
+            'needs_choice' => $current === null && $stations->isNotEmpty(),
+            'shared_with' => $current ? DayStation::sharedWith($unit, $current->id, $professionalId) : [],
+            'stations' => $stations->map(fn (Station $s) => ['id' => $s->id, 'name' => $s->name, 'sector' => $s->sector])->values(),
+        ];
     }
 
     private function unit(string $id): Unit

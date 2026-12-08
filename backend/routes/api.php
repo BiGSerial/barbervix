@@ -165,6 +165,8 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('queue', [QueueController::class, 'show']);
                 Route::post('queue/call-next', [QueueController::class, 'callNext']);
+                Route::get('queue/day-station', [QueueController::class, 'dayStation']);
+                Route::put('queue/day-station', [QueueController::class, 'setDayStation']);
                 Route::post('visits', [QueueController::class, 'walkIn']);
                 Route::post('visits/{visit}/transition', [QueueController::class, 'transition'])->whereUuid('visit');
 

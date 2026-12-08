@@ -102,6 +102,12 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.13 — revisão
+- Cadeira do dia: o profissional só define a própria; com `queue.manage`, a de qualquer um da unidade
+  (testado). Cadeira validada no servidor (mesma unidade e em uso). Mudança auditada.
+- Nenhum dado de cliente novo. O registro diz em que cadeira o profissional trabalhou no dia (dado
+  operacional da equipe, já coberto pelo T-registro de agenda/fila da equipe).
+
 ## Entrega 1.12 — revisão
 - Nome de exibição validado no servidor por lista fechada de caracteres (2–20; letras, números, espaço,
   ponto, hífen, apóstrofo): impede HTML/marcação e textos longos na TV. React escapa o texto de toda forma.

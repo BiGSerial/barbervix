@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { DayStationPrompt } from '../components/queue/DayStationPrompt'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -53,6 +54,7 @@ export function AgendaPage() {
 
   return (
     <>
+      {day?.scope === 'own' && <DayStationPrompt orgId={org.id} unitId={day.unit.id} />}
       <PageHeader title="Agenda" description={day?.scope === 'own' ? 'Seus horários do dia.' : undefined}
         action={canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => day && setCreating({ date: day.date })}>Agendar</Button>} />
 

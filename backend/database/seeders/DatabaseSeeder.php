@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Role;
 use App\Models\Service;
+use App\Models\Station;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\UnitHour;
@@ -60,6 +61,9 @@ class DatabaseSeeder extends Seeder
             'checkin_radius_m' => 150,
         ]);
         $this->catalog($unit);
+        foreach ([['Cadeira 1', 'Salão'], ['Cadeira 2', 'Salão'], ['Cadeira 3', 'Mezanino']] as [$name, $sector]) {
+            Station::create(['unit_id' => $unit->id, 'name' => $name, 'sector' => $sector]);
+        }
         // Regra geral de comissão para a demonstração (1.8).
         CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => now('America/Sao_Paulo')->startOfMonth()->toDateString()]);
         // Produtos de exemplo com estoque (1.10). Códigos fictícios com dígito verificador válido.
