@@ -208,6 +208,7 @@ Route::prefix('v1')->group(function () {
                 Route::put('queue/day-station', [QueueController::class, 'setDayStation']);
                 Route::post('visits', [QueueController::class, 'walkIn']);
                 Route::post('visits/{visit}/transition', [QueueController::class, 'transition'])->whereUuid('visit');
+                Route::post('visits/{visit}/reassign', [QueueController::class, 'reassign'])->whereUuid('visit');
 
                 Route::get('clients', [ClientController::class, 'index']);
                 Route::post('clients', [ClientController::class, 'store']);

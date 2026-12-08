@@ -173,6 +173,12 @@ await step('fila', async () => {
   await shot(owner, '05-encaixe')
   await owner.keyboard.press('Escape')
 })
+await step('remanejar (1.18b)', async () => {
+  await owner.goto(`${base}/fila`); await settle(owner)
+  await owner.getByRole('button', { name: 'Remanejar' }).first().click(); await owner.waitForTimeout(500)
+  await shot(owner, '05-remanejar')
+  await owner.keyboard.press('Escape')
+})
 await step('encerrar fila (1.18)', async () => {
   // Encerra e reabre a fila da unidade só para a foto; o restante do roteiro segue com a fila aberta.
   await call('POST', `${O}/queue/close`, { unit_id: unit })

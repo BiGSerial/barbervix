@@ -63,6 +63,7 @@ export function PublicCheckInPage() {
             ) : data.state === 'open' ? (
               <div className="flex flex-col gap-3">
                 <ErrorAlert error={arrive.error} />
+                <p className="rounded-2xl bg-brand-soft p-4 text-sm font-medium text-ink">{data.deadline_label}</p>
                 <TextField label="Como quer ser chamado no painel?" maxLength={20} placeholder={data.first_name}
                   value={displayName ?? data.display_name ?? ''} onChange={(e) => setDisplayName(e.target.value)}
                   hint="Opcional. Aparece na TV da barbearia e fica salvo para as próximas vezes." />
@@ -75,7 +76,7 @@ export function PublicCheckInPage() {
               </div>
             ) : (
               <p className="rounded-2xl bg-surface-2 p-4 text-ink">
-                {data.state === 'too_early' && `O check-in abre às ${data.opens_at}. Volte um pouco mais perto do horário.`}
+                {data.state === 'too_early' && `O check-in abre às ${data.opens_at}. Volte um pouco mais perto do horário. ${data.deadline_label}`}
                 {data.state === 'reception_only' && 'Ao chegar, avise a recepção. Esta unidade faz o check-in no balcão.'}
                 {data.state === 'closed' && 'Este horário não está mais ativo. Fale com a recepção.'}
               </p>

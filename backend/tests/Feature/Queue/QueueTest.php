@@ -34,8 +34,9 @@ it('agendado que não chegou não trava: o encaixe presente é chamado', functio
         ->assertJsonPath('data.id', $marcos)->assertJsonPath('data.status', 'called')->assertJsonPath('data.public_name', 'Marcos P.');
 });
 
-it('ordena agendados cujo horário chegou antes dos demais, depois por chegada', function () {
+it('com prioridade a partir do horário: agendados cujo horário chegou antes dos demais, depois por chegada (1.18b, from_start)', function () {
     $s = agendaScenario();
+    $this->patchJson(api($s['org'], "/units/{$s['unit']->id}"), ['appointment_priority' => 'from_start'])->assertOk();
     $ten = book($s['org'], $s, '10:00', [$s['corte']])->json('data.id');
     $noon = book($s['org'], $s, '13:00', [$s['corte']])->json('data.id');
     at('09:00');

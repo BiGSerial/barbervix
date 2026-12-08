@@ -1,6 +1,6 @@
 # 5. Presença, check-in e fila
 
-[← Manual](README.md) · Entregas 1.4, 1.12 e 1.18
+[← Manual](README.md) · Entregas 1.4, 1.12, 1.18 e 1.18b
 
 **Regra de ouro:** só entra na fila quem está **presente**. Um cliente agendado que ainda não chegou
 **não trava** a fila.
@@ -70,10 +70,41 @@ Nos dois casos, **quem já está na fila e os agendados de hoje continuam** send
 
 <!-- Foto 05-fila-encerrada e nova 05-encaixe: tirar com `npm run manual:capturas` no horário de expediente da demonstração. -->
 
-## Ordem da fila e chamada
+## Ordem da fila: o agendamento garante a prioridade, não o horário
 
-1. Primeiro vêm os **agendados cujo horário já chegou**, pelo horário marcado.
-2. Depois vêm os demais (encaixes e agendados adiantados), por ordem de chegada.
+O cliente agendado precisa fazer o **check-in dentro do prazo** do salão. O padrão é **até 15 minutos
+antes** do horário.
+- **No prazo:** entra na fila com a **prioridade** do agendamento (selo ⭐ **Prioridade**). Isso vale
+  mesmo que a barbearia esteja atrasada e ele seja atendido depois do horário.
+- **Depois do prazo:** entra no **fim da fila**, como um encaixe. A tela mostra "Chegou depois do
+  prazo · fim da fila", e o link de check-in avisa o cliente.
+
+A ordem fica assim:
+1. primeiro, quem tem prioridade, pela ordem do horário marcado;
+2. depois, todos os outros, por ordem de chegada.
+
+Exemplos:
+- O cliente das 10:00 chegou às 09:40 e o das 09:30 faltou. Se o barbeiro está livre, já atende o das
+  10:00.
+- O barbeiro ficou livre e o próximo agendado ainda não chegou: ele chama o encaixe. Isso vale para o
+  horário de quem cancelou, faltou ou passou do prazo.
+
+O prazo e a partir de quando vale a prioridade ("desde o check-in" ou "a partir do horário marcado")
+são escolhidos pelo salão em **Unidades → Editar dados** ([cap. 2](02-administracao.md)).
+
+## Remanejar
+
+Em quem está aguardando, a recepção e a gerência tocam em **Remanejar** para:
+- trocar o barbeiro, ou deixar **Sem preferência** para o sistema escolher a melhor fila;
+- dar ou tirar a **prioridade**. O agendado volta para a ordem do horário marcado; o encaixe passa à
+  frente a partir de agora.
+
+Tudo fica registrado no histórico. Use, por exemplo, quando o check-in feito sem internet só
+sincronizou depois do prazo.
+
+<!-- Foto 05-remanejar: tirar com `npm run manual:capturas` no horário de expediente da demonstração. -->
+
+## Chamada
 
 Ao tocar em **Chamar próximo**, o servidor reserva a pessoa com trava: dois profissionais nunca
 chamam o mesmo cliente.

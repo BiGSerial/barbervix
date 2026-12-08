@@ -100,7 +100,13 @@ final class PublicCheckInController extends Controller
             'display_name' => $a->client->display_name,
             'when_label' => ucfirst($start->translatedFormat('l, d/m')).' às '.$start->format('H:i'),
             'state' => $state,
-            'presence_label' => $a->visit ? ($a->visit->status === Visit::WAITING ? 'Você está na fila. Aguarde ser chamado.' : Visit::statusLabel($a->visit->status)) : null,
+            'presence_label' => $a->visit ? ($a->visit->status === Visit::WAITING
+                ? ($a->visit->priority_at !== null
+                    ? 'Você está na fila, com a prioridade do seu horário. Aguarde ser chamado.'
+                    : 'Você está na fila. Como o check-in foi depois do prazo, você entrou no fim da fila.')
+                : Visit::statusLabel($a->visit->status)) : null,
+            // 1.18b: até quando o check-in mantém a prioridade do horário.
+            'deadline_label' => 'Faça o check-in até as '.$start->addMinutes($unit->checkin_deadline_min)->format('H:i').' para manter a prioridade do seu horário.',
             'opens_at' => $start->subMinutes(QueueAccess::EARLY_CHECKIN_MIN)->format('H:i'),
             'radius_m' => $unit->checkin_radius_m,
         ];

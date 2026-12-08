@@ -46,6 +46,14 @@ final class VisitResource extends JsonResource
             'kind_label' => $appointment ? 'Agendado '.CarbonImmutable::instance($appointment->starts_at)->setTimezone($tz)->format('H:i') : 'Encaixe',
             'method_label' => ['reception' => 'Check-in na recepção', 'link' => 'Check-in pelo link', 'walk_in' => 'Encaixe'][$this->check_in_method] ?? null,
             'late' => $this->late,
+            // 1.18b, R6: situação da prioridade, para a tela só exibir.
+            'priority' => $this->priority_at !== null,
+            'priority_label' => match (true) {
+                $this->priority_at !== null && $appointment !== null => 'Prioridade do agendamento',
+                $this->priority_at !== null => 'Prioridade dada pela recepção',
+                $appointment !== null => 'Chegou depois do prazo · fim da fila',
+                default => null,
+            },
             'services' => $services,
             'preferred_professional' => $this->preferredProfessional ? ['id' => $this->preferredProfessional->id, 'name' => $this->preferredProfessional->display_name] : null,
             'professional' => $this->professional ? ['id' => $this->professional->id, 'name' => $this->professional->display_name] : null,

@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $slot_interval_min
  * @property int $late_tolerance_min
  * @property string $panel_name_format
+ * @property int $checkin_deadline_min
+ * @property string $appointment_priority
  * @property string $status
  */
 class Unit extends Model
@@ -36,6 +38,7 @@ class Unit extends Model
     /** Campos aceitos pelas Actions; organization_id nunca vem do cliente. */
     public const EDITABLE = [
         'name', 'timezone', 'phone', 'address_line', 'city', 'state', 'slot_interval_min', 'late_tolerance_min', 'panel_name_format',
+        'checkin_deadline_min', 'appointment_priority',
         'latitude', 'longitude', 'checkin_radius_m', 'status',
     ];
 
@@ -46,6 +49,8 @@ class Unit extends Model
         'checkin_radius_m' => 150,
         'slot_interval_min' => 15,
         'late_tolerance_min' => 15,
+        'checkin_deadline_min' => -15,
+        'appointment_priority' => 'from_check_in',
         'panel_name_format' => 'first_initial',
         'status' => self::STATUS_ACTIVE,
     ];
@@ -54,6 +59,7 @@ class Unit extends Model
     {
         return [
             'checkin_radius_m' => 'integer',
+            'checkin_deadline_min' => 'integer',
         ];
     }
 

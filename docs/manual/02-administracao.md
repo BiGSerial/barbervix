@@ -11,7 +11,12 @@ localização (com o raio em metros) libera o **check-in pelo celular** do clien
 ![Unidades](img/02-unidades.png)
 
 Na mesma tela ficam o horário de funcionamento, as cadeiras (com setor, como "Salão" ou "Mezanino"),
-as formas de pagamento e a tolerância de atraso.
+as formas de pagamento e a tolerância de atraso. Em **Editar dados** ficam também:
+- **Prazo do check-in do agendado:** até quando o agendado precisa chegar para manter a prioridade na
+  fila. O padrão é até 15 min antes do horário.
+- **Prioridade do agendado vale:** *desde o check-in* (padrão) ou *a partir do horário marcado*.
+
+Veja como isso muda a fila no [cap. 5](05-presenca-e-fila.md).
 
 ## Equipe
 

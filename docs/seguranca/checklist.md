@@ -119,6 +119,15 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.18b — revisão (prioridade do agendamento e remanejar)
+- Prioridade decidida no servidor no check-in, pela hora do servidor (nunca pela do aparelho de
+  contingência). A configuração da unidade é validada na API e no banco (`CHECK`).
+- Remanejar só com `queue.manage`, só para quem aguarda, com trava da linha; barbeiro de destino
+  validado na unidade e com fila aberta. Barbeiro sem `queue.manage` recebe 409; outra organização
+  recebe 404 (testados).
+- Auditoria `visit.reassigned` (barbeiro e prioridade antes/depois) na mesma transação.
+- LGPD: nenhum dado pessoal novo. A página pública de check-in mostra só o prazo do próprio horário.
+
 ## Entrega 1.18 — revisão (fila inteligente)
 - Plano da fila calculado só no servidor (`QueuePlanner`); a tela recebe rótulos prontos. Não é gravado,
   então não há estado para adulterar; a chamada refaz o plano dentro da transação e trava o cliente

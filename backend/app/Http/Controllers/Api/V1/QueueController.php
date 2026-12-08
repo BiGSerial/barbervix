@@ -88,6 +88,21 @@ final class QueueController extends Controller
         return new VisitResource($visit->load(self::WITH));
     }
 
+    /** Remanejar (1.18b, R7–R10). */
+    public function reassign(Request $request, string $visit): VisitResource
+    {
+        $data = $request->validate([
+            'professional_id' => ['present', 'nullable', 'uuid'],
+            'priority' => ['required', 'boolean'],
+        ]);
+        $model = Visit::query()->with(self::WITH)->find($visit);
+        if (! $model || ! $this->access->canView($model->unit)) {
+            throw new NotFoundHttpException;
+        }
+
+        return new VisitResource($this->queue->reassign($model, $data['professional_id'] ?? null, (bool) $data['priority'])->load(self::WITH));
+    }
+
     public function transition(Request $request, string $visit): VisitResource
     {
         $data = $request->validate(['action' => ['required', Rule::in(['recall', 'missed', 'requeue', 'left', 'start', 'finish'])]]);

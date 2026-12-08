@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Check, Clock, DoorClosed, DoorOpen, Link2, LogIn, Megaphone, Play, Plus, ReceiptText, RotateCcw, Sparkles, UserX, X } from 'lucide-react'
+import { ArrowRightLeft, BellRing, Check, Clock, DoorClosed, DoorOpen, Link2, LogIn, Megaphone, Play, Plus, ReceiptText, RotateCcw, Sparkles, Star, UserX, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
@@ -33,6 +33,7 @@ export function QueuePage() {
   const [unitId, setUnitId] = useState('')
   const [walkIn, setWalkIn] = useState(false)
   const [tabId, setTabId] = useState<string | null>(null)
+  const [moving, setMoving] = useState<Visit | null>(null)
   // Encerrar fila (1.18): da unidade (professional null) ou de um barbeiro.
   const [closing, setClosing] = useState<{ professional: QueueBoard['professionals'][number] | null } | null>(null)
   useDocumentTitle('Fila')
@@ -92,6 +93,9 @@ export function QueuePage() {
       {visit.tab && <Button size="sm" variant="secondary" icon={<ReceiptText className="size-4" aria-hidden />} onClick={() => setTabId(visit.tab!.id)}>Comanda {visit.tab.label}</Button>}
       {visit.can_open_tab && <Button size="sm" variant="ghost" icon={<ReceiptText className="size-4" aria-hidden />}
         loading={openTab.isPending && openTab.variables?.id === visit.id} onClick={() => openTab.mutate(visit)}>Abrir comanda</Button>}
+      {visit.allowed_actions.includes('reassign') && (
+        <Button size="sm" variant="ghost" icon={<ArrowRightLeft className="size-4" aria-hidden />} onClick={() => setMoving(visit)}>Remanejar</Button>
+      )}
       {visit.allowed_actions.map((a) => ACTION_LABEL[a] && (
         <Button key={a} size="sm" variant={ACTION_LABEL[a].tone ?? 'ghost'} icon={ACTION_LABEL[a].icon}
           loading={act.isPending && act.variables?.visit.id === visit.id && act.variables.action === a}
@@ -149,15 +153,17 @@ export function QueuePage() {
           <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
             <Column title="Aguardando" count={data.waiting.length} empty="Ninguém aguardando.">
               {data.waiting.map((v) => (
-                <li key={v.id} className="flex items-start gap-3 p-3 sm:px-4">
+                <li key={v.id} className="flex flex-wrap items-start gap-3 p-3 sm:px-4">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold tabular-nums text-on-brand">{v.position}</span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-56">
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">{v.name}
                       <Badge tone={v.kind === 'appointment' ? 'brand' : 'neutral'}>{v.kind_label}</Badge>
+                      {v.priority && <Badge tone="success"><Star className="size-3" aria-hidden /> Prioridade</Badge>}
                       {v.late && <Badge tone="warn">Atrasado</Badge>}
                       {v.second_call && <Badge tone="warn">2ª chamada</Badge>}
                     </p>
                     {v.plan && <PlanLine plan={v.plan} />}
+                    {v.priority_label && !v.priority && <p className="text-sm text-warn">{v.priority_label}</p>}
                     {v.services.length > 0 && <p className="text-sm text-muted">{v.services.join(' + ')}</p>}
                     <p className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3" aria-hidden /> chegou {v.checked_in_time} · {v.waiting_min} min esperando</p>
                   </div>
@@ -230,6 +236,8 @@ export function QueuePage() {
         loading={closure.isPending}
         onConfirm={() => closing && closure.mutate({ action: 'close', professionalId: closing.professional?.id ?? null })}
       />
+      {moving && data && <ReassignSheet orgId={org.id} visit={moving} professionals={data.professionals}
+        onClose={() => setMoving(null)} onSaved={(v) => { setMoving(null); refresh(); toast.success(`${v.name} remanejado.`) }} />}
       {walkIn && data && <WalkInSheet orgId={org.id} unitId={data.unit.id} professionals={data.professionals.filter((p) => !p.queue_closed)}
         onClose={() => setWalkIn(false)} onSaved={() => { setWalkIn(false); refresh(); toast.success('Encaixe na fila.') }} />}
     </>
@@ -379,6 +387,45 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
             <p className="font-medium text-ink">{sentence}</p>
           </div>
         )}
+      </div>
+    </Sheet>
+  )
+}
+
+/** Remanejar quem aguarda (1.18b): outro barbeiro ou sem preferência; dar ou tirar a prioridade. */
+function ReassignSheet({ orgId, visit, professionals, onClose, onSaved }: {
+  orgId: string; visit: Visit; professionals: QueueBoard['professionals']; onClose: () => void; onSaved: (v: Visit) => void
+}) {
+  const [professionalId, setProfessionalId] = useState(visit.preferred_professional?.id ?? '')
+  const [priority, setPriority] = useState(visit.priority)
+  const save = useMutation({
+    mutationFn: () => api.post<{ data: Visit }>(`/organizations/${orgId}/visits/${visit.id}/reassign`, { professional_id: professionalId || null, priority }),
+    onSuccess: (res) => onSaved(res.data),
+  })
+  const options = professionals.filter((p) => !p.queue_closed || p.id === visit.preferred_professional?.id)
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={`Remanejar ${visit.name}`} description="Mude o barbeiro ou a prioridade de quem está aguardando."
+      footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={save.isPending} onClick={() => save.mutate()}>Salvar</Button></>}>
+      <div className="flex flex-col gap-5">
+        <ErrorAlert error={save.error} />
+        <SelectField label="Barbeiro" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
+          <option value="">Sem preferência (o sistema escolhe a melhor fila)</option>
+          {options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </SelectField>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium text-ink">Prioridade</legend>
+          {[
+            { value: true, title: 'Com prioridade', text: visit.kind === 'appointment' ? 'Volta para a ordem do horário marcado, à frente dos encaixes.' : 'Passa à frente de quem não tem prioridade, a partir de agora.' },
+            { value: false, title: 'Ordem de chegada', text: 'Entra na ordem de chegada, depois de quem tem prioridade.' },
+          ].map((o) => (
+            <label key={String(o.value)} className={cx('flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition',
+              priority === o.value ? 'border-brand-text bg-brand-soft' : 'border-line hover:bg-surface-2')}>
+              <input type="radio" name="priority" className="mt-1 accent-[var(--brand)]" checked={priority === o.value} onChange={() => setPriority(o.value)} />
+              <span><span className="block font-medium text-ink">{o.title}</span><span className="text-sm text-muted">{o.text}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="text-xs text-muted">Fica registrado no histórico da unidade.</p>
       </div>
     </Sheet>
   )

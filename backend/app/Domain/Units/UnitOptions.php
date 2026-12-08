@@ -36,6 +36,24 @@ final class UnitOptions
         'initials' => 'Só as iniciais (J. S.)',
     ];
 
+    /** Prazo do check-in do agendado para manter a prioridade (1.18b, R1), em relação ao horário. */
+    public const CHECKIN_DEADLINES = [-60, -30, -20, -15, -10, -5, 0, 5, 10, 15, 20, 30];
+
+    /** A partir de quando vale a prioridade do agendado (1.18b). */
+    public const APPOINTMENT_PRIORITIES = [
+        'from_check_in' => 'Desde o check-in',
+        'from_start' => 'A partir do horário marcado',
+    ];
+
+    public static function deadlineLabel(int $min): string
+    {
+        return match (true) {
+            $min < 0 => 'Até '.abs($min).' min antes do horário',
+            $min === 0 => 'Até o horário marcado',
+            default => "Até {$min} min depois do horário",
+        };
+    }
+
     /** Intervalos possíveis da grade da agenda (minutos). */
     public const SLOT_INTERVALS = [5, 10, 15, 20, 30, 60];
 
@@ -54,6 +72,9 @@ final class UnitOptions
             'slot_interval_default' => 15,
             'late_tolerances' => array_map(fn (int $m) => ['value' => $m, 'label' => $m === 0 ? 'Sem tolerância' : "{$m} minutos"], [0, 5, 10, 15, 20, 30, 45, 60]),
             'late_tolerance_default' => 15,
+            'checkin_deadlines' => array_map(fn (int $m) => ['value' => $m, 'label' => self::deadlineLabel($m)], self::CHECKIN_DEADLINES),
+            'checkin_deadline_default' => -15,
+            'appointment_priorities' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(self::APPOINTMENT_PRIORITIES), self::APPOINTMENT_PRIORITIES),
             'panel_name_formats' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(self::PANEL_NAME_FORMATS), self::PANEL_NAME_FORMATS),
         ];
     }

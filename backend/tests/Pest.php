@@ -91,3 +91,4 @@ require_once __DIR__.'/Helpers/agenda.php';
 require_once __DIR__.'/Helpers/cash.php';
 require_once __DIR__.'/Helpers/offline.php';
 require_once __DIR__.'/Helpers/commission.php';
+require_once __DIR__.'/Helpers/queue.php';

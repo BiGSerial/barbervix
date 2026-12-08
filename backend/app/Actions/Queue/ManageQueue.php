@@ -64,6 +64,8 @@ final class ManageQueue
                 'check_in_method' => $method,
                 'late' => $now->greaterThan($start->addMinutes($locked->unit->late_tolerance_min)),
                 'checked_in_at' => $now,
+                // Prioridade decidida uma vez, no check-in (1.18b, R1): no prazo vale o horário marcado.
+                'priority_at' => $now->lessThanOrEqualTo($start->addMinutes($locked->unit->checkin_deadline_min)) ? $start : null,
                 'created_by' => $actorId,
             ]);
             if ($visitId !== null) {
@@ -79,7 +81,7 @@ final class ManageQueue
             // Sem coordenadas: só método, horário e atraso (P3).
             Realtime::changed($locked->unit_id, 'queue');
             Realtime::changed($locked->unit_id, 'agenda');
-            $this->audit->record('visit.checked_in', $visit, null, ['method' => $method === 'link' ? 'Link do cliente' : 'Recepção', 'late' => $visit->late ? 'Sim' : 'Não'], $locked->unit_id, null, $actorId);
+            $this->audit->record('visit.checked_in', $visit, null, ['method' => $method === 'link' ? 'Link do cliente' : 'Recepção', 'late' => $visit->late ? 'Sim' : 'Não', 'priority' => $visit->priority_at !== null ? 'Sim' : 'Não'], $locked->unit_id, null, $actorId);
 
             return $visit;
         });
@@ -223,7 +225,7 @@ final class ManageQueue
                     : $visit->forceFill(['status' => Visit::MISSED]),
                 'left' => $visit->forceFill(['status' => Visit::LEFT]),
                 'requeue' => $visit->forceFill([
-                    'status' => Visit::WAITING, 'checked_in_at' => now(), 'professional_id' => null, 'station_id' => null,
+                    'status' => Visit::WAITING, 'checked_in_at' => now(), 'priority_at' => null, 'professional_id' => null, 'station_id' => null,
                     'called_at' => null, 'call_count' => 0, 'call_request_id' => null, 'missed_count' => 0,
                 ]),
                 'start' => $visit->forceFill(['status' => Visit::IN_SERVICE, 'started_at' => now()]),
@@ -248,6 +250,43 @@ final class ManageQueue
             $this->audit->record($event, $visit, ['status' => $before], ['status' => Visit::statusLabel($visit->status)] + ($action === 'recall' ? ['calls' => $visit->call_count] : []), $visit->unit_id);
 
             return $visit;
+        });
+    }
+
+    /**
+     * Remanejar quem aguarda (1.18b, R7–R10): outro barbeiro ou sem preferência, e dar ou tirar a prioridade.
+     */
+    public function reassign(Visit $visit, ?string $professionalId, bool $priority): Visit
+    {
+        if (! in_array('reassign', $this->access->visitActions($visit), true)) {
+            throw new BusinessRuleException('invalid_transition', 'Só dá para remanejar quem está aguardando.', 409);
+        }
+        $unit = $visit->unit;
+        $target = $professionalId === null ? null : $this->professionalOf($unit, $professionalId);
+        if ($target !== null && $target->id !== $visit->preferred_professional_id && QueueClosures::today($unit)->professionalClosed($target->id)) {
+            throw new BusinessRuleException('professional_queue_closed', "{$target->display_name} encerrou a fila por hoje. Escolha outro barbeiro ou sem preferência.", 409);
+        }
+
+        return DB::transaction(function () use ($visit, $target, $priority) {
+            $locked = Visit::query()->with(['preferredProfessional', 'appointment'])->whereKey($visit->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== Visit::WAITING) {
+                throw new BusinessRuleException('invalid_transition', 'Só dá para remanejar quem está aguardando.', 409);
+            }
+            $before = ['professional' => $locked->preferredProfessional->display_name ?? 'Sem preferência', 'priority' => $locked->priority_at !== null ? 'Sim' : 'Não'];
+            $priorityAt = match (true) {
+                ! $priority => null,
+                $locked->priority_at !== null => $locked->priority_at,
+                $locked->appointment !== null => $locked->appointment->starts_at, // R9: volta ao horário marcado
+                default => now(),
+            };
+            $locked->forceFill(['preferred_professional_id' => $target?->id, 'priority_at' => $priorityAt])->save();
+            $after = ['professional' => $target->display_name ?? 'Sem preferência', 'priority' => $priorityAt !== null ? 'Sim' : 'Não'];
+            if ($before !== $after) {
+                Realtime::changed($locked->unit_id, 'queue');
+                $this->audit->record('visit.reassigned', $locked, $before, $after, $locked->unit_id);
+            }
+
+            return $locked;
         });
     }
 

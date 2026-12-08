@@ -100,6 +100,8 @@ export type Unit = {
   checkin_radius_m: number
   slot_interval_min: number
   late_tolerance_min: number
+  checkin_deadline_min: number
+  appointment_priority: 'from_check_in' | 'from_start'
   panel_name_format: string
   status: 'active' | 'inactive'
   allowed_actions: string[]
@@ -114,6 +116,9 @@ export type UnitFormOptions = {
   late_tolerances: { value: number; label: string }[]
   panel_name_formats: { value: string; label: string }[]
   late_tolerance_default: number
+  checkin_deadlines: { value: number; label: string }[]
+  checkin_deadline_default: number
+  appointment_priorities: { value: string; label: string }[]
 }
 
 export type Role = {
@@ -307,6 +312,9 @@ export type Visit = {
   kind_label: string
   method_label: string | null
   late: boolean
+  /** 1.18b: prioridade do agendamento ou dada pela recepção. */
+  priority: boolean
+  priority_label: string | null
   services: string[]
   preferred_professional: Option | null
   professional: Option | null
@@ -369,6 +377,7 @@ export type PublicCheckIn = {
   when_label: string
   state: 'open' | 'checked_in' | 'closed' | 'too_early' | 'reception_only'
   presence_label: string | null
+  deadline_label: string
   opens_at: string
   radius_m: number
 }

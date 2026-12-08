@@ -44,6 +44,13 @@ final class QueuePlanner
     public array $professionals = [];
 
     /**
+     * Quem está no grupo da prioridade agora (1.18b, R3): vem antes dos encaixes na chamada.
+     *
+     * @var array<string, true>
+     */
+    private array $priority = [];
+
+    /**
      * Ordem da fila (posição) de cada cliente, para desempate.
      *
      * @var array<string, int>
@@ -110,8 +117,9 @@ final class QueuePlanner
     }
 
     /**
-     * IDs para o barbeiro chamar, na ordem (F13): primeiro os planejados para ele, pela previsão;
-     * depois os "aguardando um barbeiro livre" que ele pode atender.
+     * IDs para o barbeiro chamar, na ordem (F13): primeiro os planejados para ele (os com prioridade
+     * antes, pela ordem da fila — 1.18b, R3; os demais pela previsão); depois os "aguardando um barbeiro
+     * livre" que ele pode atender.
      *
      * @return list<string>
      */
@@ -129,8 +137,10 @@ final class QueuePlanner
                 $loose[] = $id;
             }
         }
-        usort($mine, fn ($a, $b) => [$this->entries[$a]['start'] ?? PHP_INT_MAX, $this->order[$a]]
-            <=> [$this->entries[$b]['start'] ?? PHP_INT_MAX, $this->order[$b]]);
+        $key = fn (string $id) => isset($this->priority[$id])
+            ? [0, $this->order[$id], 0]
+            : [1, $this->entries[$id]['start'] ?? PHP_INT_MAX, $this->order[$id]];
+        usort($mine, fn ($a, $b) => $key($a) <=> $key($b));
 
         return [...$mine, ...$loose];
     }
@@ -186,10 +196,11 @@ final class QueuePlanner
             $day = ProfessionalDay::load($pro, $unit, $dayStart);
             $isCaller = $id === $this->caller;
             $this->bookable[$id] = $isCaller ? [[$this->now, 1440]] : $day->bookable();
-            // Horário marcado de quem ainda não chegou fica reservado (F9).
+            // Horário marcado de quem ainda não chegou fica reservado até o fim do prazo do check-in (F9; 1.18b, R4).
             $this->busy[$id] = array_values($day->appointments
                 ->filter(fn (Appointment $a) => $a->status === Appointment::SCHEDULED && $a->visit === null
-                    && CarbonImmutable::instance($a->blocked_until)->greaterThan($now))
+                    && CarbonImmutable::instance($a->blocked_until)->greaterThan($now)
+                    && CarbonImmutable::instance($a->starts_at)->addMinutes($unit->checkin_deadline_min)->greaterThanOrEqualTo($now))
                 ->map(fn (Appointment $a) => [
                     ProfessionalDay::minute($dayStart, CarbonImmutable::instance($a->starts_at)),
                     ProfessionalDay::minute($dayStart, CarbonImmutable::instance($a->blocked_until)),
@@ -215,6 +226,9 @@ final class QueuePlanner
         $position = 0;
         foreach ($waiting as $visit) {
             $this->order[$visit->id] = ++$position;
+            if (QueueOrder::hasPriority($unit, $visit, $now)) {
+                $this->priority[$visit->id] = true;
+            }
             $this->plan($visit->id, $visit->preferred_professional_id, $this->servicesOf($visit), $this->fixedDurationOf($visit));
         }
         if ($hypothetical !== null) {

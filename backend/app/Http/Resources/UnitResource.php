@@ -29,6 +29,8 @@ final class UnitResource extends JsonResource
             'checkin_radius_m' => $this->checkin_radius_m,
             'slot_interval_min' => $this->slot_interval_min,
             'late_tolerance_min' => $this->late_tolerance_min,
+            'checkin_deadline_min' => $this->checkin_deadline_min,
+            'appointment_priority' => $this->appointment_priority,
             'panel_name_format' => $this->panel_name_format,
             'status' => $this->status,
             'allowed_actions' => $context->can(Permission::UnitsManage) ? ['update'] : [],

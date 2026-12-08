@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $check_in_method
  * @property bool $late
  * @property Carbon $checked_in_at
+ * @property Carbon|null $priority_at
  * @property Carbon|null $called_at
  * @property int $call_count
  * @property string|null $display_name
@@ -61,7 +62,7 @@ class Visit extends Model
 
     protected $fillable = [
         'unit_id', 'appointment_id', 'client_id', 'walk_in_name', 'display_name', 'service_ids', 'preferred_professional_id',
-        'status', 'check_in_method', 'late', 'checked_in_at', 'created_by',
+        'status', 'check_in_method', 'late', 'checked_in_at', 'priority_at', 'created_by',
     ];
 
     protected $attributes = ['status' => self::WAITING, 'call_count' => 0, 'missed_count' => 0, 'late' => false];
@@ -70,7 +71,7 @@ class Visit extends Model
     {
         return [
             'service_ids' => 'array', 'late' => 'boolean', 'call_count' => 'integer', 'missed_count' => 'integer',
-            'checked_in_at' => 'datetime', 'called_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime',
+            'checked_in_at' => 'datetime', 'priority_at' => 'datetime', 'called_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime',
         ];
     }
 

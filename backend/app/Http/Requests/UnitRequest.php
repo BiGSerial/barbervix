@@ -34,6 +34,8 @@ final class UnitRequest extends FormRequest
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'panel_name_format' => ['sometimes', Rule::in(array_keys(UnitOptions::PANEL_NAME_FORMATS))],
             'late_tolerance_min' => ['sometimes', 'integer', 'between:0,60'],
+            'checkin_deadline_min' => ['sometimes', 'integer', 'between:-60,30'],
+            'appointment_priority' => ['sometimes', Rule::in(array_keys(UnitOptions::APPOINTMENT_PRIORITIES))],
             'slot_interval_min' => ['sometimes', 'integer', Rule::in(UnitOptions::SLOT_INTERVALS)],
             'checkin_radius_m' => ['sometimes', 'integer', 'between:'.UnitOptions::RADIUS_MIN.','.UnitOptions::RADIUS_MAX],
             'status' => [$creating ? 'prohibited' : 'sometimes', Rule::in(['active', 'inactive'])],

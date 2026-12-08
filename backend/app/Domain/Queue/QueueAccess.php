@@ -56,6 +56,7 @@ final class QueueAccess
         switch ($visit->status) {
             case Visit::WAITING:
                 if ($manage) {
+                    $actions[] = 'reassign'; // 1.18b, R7
                     $actions[] = 'left';
                 }
                 break;

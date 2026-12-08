@@ -17,6 +17,7 @@ type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: Unit
 type FormState = {
   name: string; timezone: string; phone: string; address_line: string; city: string; state: string
   latitude: string; longitude: string; checkin_radius_m: string; slot_interval_min: string; late_tolerance_min: string; panel_name_format: string
+  checkin_deadline_min: string; appointment_priority: string
 }
 
 const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
@@ -27,6 +28,8 @@ const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
   slot_interval_min: String(u?.slot_interval_min ?? o.slot_interval_default),
   late_tolerance_min: String(u?.late_tolerance_min ?? o.late_tolerance_default),
   panel_name_format: u?.panel_name_format ?? 'first_initial',
+  checkin_deadline_min: String(u?.checkin_deadline_min ?? o.checkin_deadline_default),
+  appointment_priority: u?.appointment_priority ?? 'from_check_in',
 })
 
 /** Converte o formulário para o corpo da requisição (sem validar: quem valida é o servidor). */
@@ -39,6 +42,8 @@ const toPayload = (f: FormState) => ({
   slot_interval_min: Number(f.slot_interval_min),
   late_tolerance_min: Number(f.late_tolerance_min),
   panel_name_format: f.panel_name_format,
+  checkin_deadline_min: Number(f.checkin_deadline_min),
+  appointment_priority: f.appointment_priority,
 })
 
 export function UnitsPage() {
@@ -264,6 +269,16 @@ function UnitSheet({ orgId, unit, options, onClose, onSaved }: {
           <SelectField label="Tolerância de atraso" hint="Depois disso, a recepção pode marcar “não compareceu” e liberar o horário." value={form.late_tolerance_min}
             onChange={set('late_tolerance_min')} error={errors.late_tolerance_min}>
             {options.late_tolerances.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </SelectField>
+          <SelectField label="Prazo do check-in do agendado" hint="Fez o check-in no prazo: entra na fila com a prioridade do horário. Depois do prazo: entra no fim da fila."
+            value={form.checkin_deadline_min} onChange={set('checkin_deadline_min')} error={errors.checkin_deadline_min}>
+            {options.checkin_deadlines.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </SelectField>
+          <SelectField label="Prioridade do agendado vale" hint={form.appointment_priority === 'from_start'
+              ? 'Antes do horário, o agendado espera pela ordem de chegada. A partir do horário, passa à frente dos encaixes.'
+              : 'O agendado no prazo passa à frente dos encaixes assim que chega. Se o barbeiro estiver livre, pode ser atendido antes do horário.'} value={form.appointment_priority}
+            onChange={set('appointment_priority')} error={errors.appointment_priority}>
+            {options.appointment_priorities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </SelectField>
           <SelectField label="Nome no painel da TV" hint="Telefone e serviço nunca aparecem na TV." value={form.panel_name_format}
             onChange={set('panel_name_format')} error={errors.panel_name_format}>

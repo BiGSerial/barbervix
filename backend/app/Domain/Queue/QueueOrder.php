@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ordem da fila (P8): agendados cujo horário chegou, pelo horário; depois os demais por chegada.
+ * Ordem da fila (1.18b, R2): primeiro quem tem prioridade (agendado no prazo ou dada pela recepção),
+ * por `priority_at`; com `from_start`, só depois que o horário chegou. Depois os demais por chegada.
  * Única fonte da ordem: a interface só exibe a posição que vem daqui.
  */
 final class QueueOrder
@@ -31,11 +32,27 @@ final class QueueOrder
             ->where('visits.checked_in_at', '>=', $dayStart)
             ->when($professionalId !== null, fn ($q) => $q->where(fn ($w) => $w
                 ->where('visits.preferred_professional_id', $professionalId)->orWhereNull('visits.preferred_professional_id')))
-            ->orderByRaw('CASE WHEN appointments.starts_at IS NOT NULL AND appointments.starts_at <= ? THEN 0 ELSE 1 END', [$due])
-            ->orderByRaw('CASE WHEN appointments.starts_at IS NOT NULL AND appointments.starts_at <= ? THEN appointments.starts_at END', [$due])
+            ->when($unit->appointment_priority === 'from_start',
+                fn ($q) => $q
+                    ->orderByRaw('CASE WHEN visits.priority_at IS NOT NULL AND visits.priority_at <= ? THEN 0 ELSE 1 END', [$due])
+                    ->orderByRaw('CASE WHEN visits.priority_at IS NOT NULL AND visits.priority_at <= ? THEN visits.priority_at END', [$due]),
+                fn ($q) => $q
+                    ->orderByRaw('CASE WHEN visits.priority_at IS NOT NULL THEN 0 ELSE 1 END')
+                    ->orderBy('visits.priority_at'))
             ->orderBy('visits.checked_in_at')
             ->orderBy('visits.id') // desempate estável: UUID v7 segue a ordem de criação
             ->select('visits.*');
+    }
+
+    /** A passagem está no grupo da prioridade agora? (mesma regra do SQL acima) */
+    public static function hasPriority(Unit $unit, Visit $visit, CarbonImmutable $now): bool
+    {
+        if ($visit->priority_at === null) {
+            return false;
+        }
+
+        return $unit->appointment_priority !== 'from_start'
+            || CarbonImmutable::instance($visit->priority_at)->lessThanOrEqualTo($now->addMinutes(self::ARRIVED_MARGIN_MIN));
     }
 
     /**
