@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, CashPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, CashPage, CommissionRulesPage, CommissionsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -47,6 +47,8 @@ const router = createBrowserRouter([
           { path: 'fila', element: <QueuePage /> },
           { path: 'comandas', element: <TabsPage /> },
           { path: 'caixa', element: <CashPage /> },
+          { path: 'comissoes', element: <CommissionsPage /> },
+          { path: 'configuracoes/comissao', element: <CommissionRulesPage /> },
           { path: 'clientes', element: <ClientsPage /> },
           { path: 'servicos', element: <ServicesPage /> },
           { path: 'profissionais', element: <ProfessionalsPage /> },

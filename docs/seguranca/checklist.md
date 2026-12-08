@@ -102,6 +102,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.8 — revisão
+- Cálculo, escolha da regra, rateio e arredondamento só no servidor, na mesma transação do
+  pagamento, do estorno e do fechamento do caixa. A tela recebe valores prontos.
+- Regras imutáveis com vigência; sobreposição barrada sob trava (advisory lock por organização);
+  `CHECK` no banco para tipo/valor e período; lançamento negativo só como estorno, um por original.
+- Remuneração é dado pessoal do profissional: quem tem só `commissions.own` recebe apenas os próprios
+  lançamentos (filtro no servidor, ignorando `professional_id` enviado; testado). Recepção não tem
+  acesso (403, testado).
+- Período do demonstrativo limitado a 62 dias.
+
 ## Entrega 1.7 — revisão
 - Sem integração de pagamento: nenhum dado de cartão trafega ou é guardado. A referência aceita só
   letras/números (≤ 20) e recusa sequências de 12+ dígitos (`reference_looks_like_card`, testado).

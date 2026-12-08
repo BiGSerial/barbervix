@@ -41,6 +41,7 @@ enum SystemRole: string
                 Permission::QueueView, Permission::QueueManage, Permission::QueueCall, Permission::DisplaysManage,
                 Permission::TabsView, Permission::TabsOwn, Permission::TabsManage, Permission::TabsDiscount, Permission::TabsCancel,
                 Permission::CashOperate, Permission::CashManage,
+                Permission::CommissionsOwn, Permission::CommissionsView, Permission::CommissionsManage,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
@@ -49,7 +50,7 @@ enum SystemRole: string
                 Permission::QueueView, Permission::QueueManage,
                 Permission::TabsView, Permission::TabsOwn, Permission::TabsManage, Permission::CashOperate,
             ],
-            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall, Permission::TabsOwn],
+            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall, Permission::TabsOwn, Permission::CommissionsOwn],
             self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView, Permission::TabsView],
         };
     }

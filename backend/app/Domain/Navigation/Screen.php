@@ -16,6 +16,8 @@ enum Screen: string
     case Queue = 'queue';
     case Tabs = 'tabs';
     case Cash = 'cash';
+    case Commissions = 'commissions';
+    case CommissionRules = 'commission_rules';
     case Clients = 'clients';
     case Services = 'services';
     case Professionals = 'professionals';
@@ -34,6 +36,8 @@ enum Screen: string
             self::Queue => 'Fila',
             self::Tabs => 'Comandas',
             self::Cash => 'Caixa',
+            self::Commissions => 'Comissões',
+            self::CommissionRules => 'Regras de comissão',
             self::Clients => 'Clientes',
             self::Services => 'Serviços',
             self::Professionals => 'Profissionais',
@@ -54,6 +58,8 @@ enum Screen: string
             self::Queue => 'fila',
             self::Tabs => 'comandas',
             self::Cash => 'caixa',
+            self::Commissions => 'comissoes',
+            self::CommissionRules => 'configuracoes/comissao',
             self::Clients => 'clientes',
             self::Services => 'servicos',
             self::Professionals => 'profissionais',
@@ -70,7 +76,7 @@ enum Screen: string
     public function section(): string
     {
         return match ($this) {
-            self::Branding, self::Displays, self::Units, self::Members, self::Audit => 'settings',
+            self::Branding, self::Displays, self::CommissionRules, self::Units, self::Members, self::Audit => 'settings',
             default => 'main',
         };
     }
@@ -84,6 +90,8 @@ enum Screen: string
             self::Queue => Permission::QueueView,
             self::Tabs => Permission::TabsOwn,
             self::Cash => Permission::CashOperate,
+            self::Commissions => Permission::CommissionsOwn,
+            self::CommissionRules => Permission::CommissionsManage,
             self::Clients => Permission::ClientsView,
             self::Services => Permission::ServicesView,
             self::Professionals => Permission::ProfessionalsView,
@@ -99,7 +107,7 @@ enum Screen: string
     /** Pode ser escolhida como tela inicial? */
     public function canBeStartPage(): bool
     {
-        return ! in_array($this, [self::Branding, self::Displays], true);
+        return ! in_array($this, [self::Branding, self::Displays, self::CommissionRules], true);
     }
 
     /** @return list<self> */

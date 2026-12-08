@@ -22,6 +22,7 @@ final class AuditCatalog
         'displays' => ['Painel da TV', ['display.']],
         'tabs' => ['Comandas', ['tab.']],
         'cash' => ['Caixa', ['cash.', 'payment_method.']],
+        'commission' => ['Comissão', ['commission_rule.']],
         'clients' => ['Clientes', ['client.']],
         'organization' => ['Barbearia', ['organization.']],
     ];
@@ -66,6 +67,9 @@ final class AuditCatalog
         'cash.closed' => 'Caixa fechado',
         'payment_method.created' => 'Forma de pagamento criada',
         'payment_method.updated' => 'Forma de pagamento alterada',
+        'commission_rule.created' => 'Regra de comissão criada',
+        'commission_rule.ended' => 'Regra de comissão encerrada',
+        'commission_rule.deleted' => 'Regra de comissão excluída',
         'tab.opened' => 'Comanda aberta',
         'tab.item_added' => 'Serviço lançado na comanda',
         'tab.item_removed' => 'Serviço removido da comanda',
@@ -157,6 +161,9 @@ final class AuditCatalog
         'methods' => 'Formas',
         'change' => 'Troco',
         'active' => 'Ativa',
+        'rule' => 'Regra',
+        'valid_from' => 'Início',
+        'valid_until' => 'Fim',
     ];
 
     private const VALUES = [

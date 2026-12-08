@@ -39,6 +39,9 @@ enum Permission: string
     case TabsCancel = 'tabs.cancel';
     case CashOperate = 'cash.operate';
     case CashManage = 'cash.manage';
+    case CommissionsOwn = 'commissions.own';
+    case CommissionsView = 'commissions.view';
+    case CommissionsManage = 'commissions.manage';
 
     public function label(): string
     {
@@ -71,6 +74,9 @@ enum Permission: string
             self::TabsCancel => 'Cancelar comandas',
             self::CashOperate => 'Abrir e fechar o caixa e registrar pagamentos',
             self::CashManage => 'Ver o esperado do caixa, estornar e fechar caixa de outra pessoa',
+            self::CommissionsOwn => 'Ver a própria comissão',
+            self::CommissionsView => 'Ver a comissão de todos',
+            self::CommissionsManage => 'Definir regras de comissão',
         };
     }
 

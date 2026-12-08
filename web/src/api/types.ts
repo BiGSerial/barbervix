@@ -439,3 +439,26 @@ export type Receipt = {
   payments: { method: string; amount_label: string; received_label: string | null; change_label: string | null; reference: string | null }[]
   notice: string
 }
+
+export type CommissionEntryView = {
+  id: string; date_label: string; tab_label: string; item: string; rule: string; without_rule: boolean
+  base_label: string; amount_cents: number; amount_label: string; status: 'expected' | 'released' | 'cancelled'; status_label: string
+}
+
+export type CommissionStatement = {
+  period: { from: string; to: string; label: string }
+  totals: { expected_label: string; released_label: string }
+  professionals: {
+    professional: Option; expected_cents: number; expected_label: string; released_cents: number; released_label: string
+    base_label: string; without_rule: number; entries: CommissionEntryView[]
+  }[]
+  notice: string | null
+  explanation: string
+}
+
+export type CommissionRuleView = {
+  id: string; value_label: string; label: string
+  scope: { unit: string; professional: string; service: string }
+  specificity: number; pays_courtesy: boolean; period_label: string
+  state: 'current' | 'future' | 'ended'; state_label: string; allowed_actions: string[]
+}

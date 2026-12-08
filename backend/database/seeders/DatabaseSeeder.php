@@ -6,6 +6,7 @@ use App\Actions\Organizations\CreateOrganization;
 use App\Actions\Units\SaveUnit;
 use App\Domain\Access\SystemRole;
 use App\Models\Client;
+use App\Models\CommissionRule;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Professional;
@@ -55,6 +56,8 @@ class DatabaseSeeder extends Seeder
             'checkin_radius_m' => 150,
         ]);
         $this->catalog($unit);
+        // Regra geral de comissão para a demonstração (1.8).
+        CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => now('America/Sao_Paulo')->startOfMonth()->toDateString()]);
         $context->clear();
     }
 

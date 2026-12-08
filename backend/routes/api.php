@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -133,6 +134,12 @@ Route::prefix('v1')->group(function () {
                 Route::get('cash-sessions/{session}', [CashController::class, 'session'])->whereUuid('session');
                 Route::post('cash-sessions/{session}/movements', [CashController::class, 'movement'])->whereUuid('session');
                 Route::post('cash-sessions/{session}/close', [CashController::class, 'close'])->whereUuid('session');
+
+                Route::get('commissions', [CommissionController::class, 'statement']);
+                Route::get('commission-rules', [CommissionController::class, 'rules']);
+                Route::post('commission-rules', [CommissionController::class, 'store']);
+                Route::post('commission-rules/{rule}/end', [CommissionController::class, 'end'])->whereUuid('rule');
+                Route::delete('commission-rules/{rule}', [CommissionController::class, 'destroy'])->whereUuid('rule');
 
                 Route::get('units/{unit}/payment-methods', [PaymentMethodController::class, 'index'])->whereUuid('unit');
                 Route::post('units/{unit}/payment-methods', [PaymentMethodController::class, 'store'])->whereUuid('unit');

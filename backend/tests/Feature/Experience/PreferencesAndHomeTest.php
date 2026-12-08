@@ -31,7 +31,7 @@ it('menu e tela inicial respeitam as permissões de cada perfil', function () {
 
     $res = $this->actingAs($pro)->withHeaders(SPA)->getJson('/api/v1/me')->assertOk();
 
-    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'agenda', 'queue', 'tabs', 'services', 'professionals', 'time_blocks', 'units'])
+    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'agenda', 'queue', 'tabs', 'commissions', 'services', 'professionals', 'time_blocks', 'units'])
         // Preferiu uma tela que não pode ver: cai na primeira disponível.
         ->and($res->json('data.organizations.0.start_path'))->toBe('inicio');
 });

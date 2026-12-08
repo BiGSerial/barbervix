@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Domain\Cash\CashAccess;
 use App\Domain\Cash\CashLedger;
 use App\Domain\Cash\PaymentPlan;
+use App\Domain\Commission\CommissionLedger;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CashMovement;
 use App\Models\CashSession;
@@ -110,6 +111,7 @@ final class ManageCash
             // Total zero (F7) não gera linha de pagamento; o pedido fica na comanda para a repetição ser reconhecida.
             $locked->forceFill(['status' => Tab::PAID, 'paid_at' => now(), 'paid_by' => auth()->id(), 'paid_total_cents' => $plan->total,
                 'paid_request_id' => $requestId, 'version' => $locked->version + 1])->save();
+            CommissionLedger::recordPayment($locked, $session); // C10
             $this->audit->record('tab.paid', $locked, null, [
                 'total' => Money::format($plan->total),
                 'methods' => implode(', ', array_map(fn ($p) => $p['method']->name.' '.Money::format($p['amount_cents']), $plan->parts)) ?: 'Sem valor',
@@ -144,6 +146,7 @@ final class ManageCash
                     'request_id' => $requestId, 'reason' => $reason, 'created_by' => auth()->id(), 'created_at' => now(),
                 ]);
             }
+            CommissionLedger::reversePayment($locked, $session); // C12
             $total = (int) $locked->paid_total_cents;
             $locked->forceFill(['status' => Tab::CLOSED, 'paid_at' => null, 'paid_by' => null, 'paid_total_cents' => null, 'paid_request_id' => null, 'version' => $locked->version + 1])->save();
             $this->audit->record('tab.refunded', $locked, ['status' => Tab::statusLabel(Tab::PAID), 'total' => Money::format($total)],
@@ -205,6 +208,7 @@ final class ManageCash
                 $summary[$row['method']->name] = $difference === 0 ? 'sem diferença' : 'diferença '.Money::format($difference);
             }
             $locked->forceFill(['status' => CashSession::CLOSED, 'closed_by' => auth()->id(), 'closed_at' => now(), 'close_request_id' => $requestId])->save();
+            CommissionLedger::release($locked); // C11
             $this->audit->record('cash.closed', $locked, null, $summary, $locked->unit_id);
 
             return $locked;
