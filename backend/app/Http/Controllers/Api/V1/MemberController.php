@@ -10,7 +10,6 @@ use App\Http\Resources\MemberResource;
 use App\Models\Membership;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -52,20 +51,6 @@ final class MemberController extends Controller
         $this->authorizePermission(Permission::MembersView);
 
         return new MemberResource($this->find($member));
-    }
-
-    public function store(MemberRequest $request, SaveMember $save): JsonResponse
-    {
-        $this->authorizePermission(Permission::MembersManage);
-        $result = $save->create($request->forCreate());
-
-        return (new MemberResource($result['membership']))
-            ->additional(['meta' => [
-                // Exibida uma única vez; não é recuperável depois.
-                'temporary_password' => $result['temporary_password'],
-                'existing_user' => $result['temporary_password'] === null,
-            ]])
-            ->response()->setStatusCode(201);
     }
 
     public function update(MemberRequest $request, string $member, SaveMember $save): MemberResource

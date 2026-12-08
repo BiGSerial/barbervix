@@ -12,7 +12,7 @@ final class AuditCatalog
 {
     /** Categorias para filtro rápido: chave => [rótulo, prefixos de ação]. */
     public const CATEGORIES = [
-        'access' => ['Acessos', ['auth.']],
+        'access' => ['Acessos', ['auth.', 'user.']],
         'team' => ['Equipe', ['member.']],
         'units' => ['Unidades', ['unit.', 'station.']],
         'catalog' => ['Serviços e profissionais', ['service.', 'professional.']],
@@ -35,6 +35,7 @@ final class AuditCatalog
         'auth.password_changed' => 'Trocou a senha',
         'auth.logout' => 'Saiu do sistema',
         'auth.password_reset_by_support' => 'Senha redefinida pelo suporte',
+        'user.registered_by_invite' => 'Conta criada pelo convite',
         'organization.created' => 'Barbearia criada',
         'organization.branding_updated' => 'Marca atualizada',
         'organization.logo_updated' => 'Logo atualizado',
@@ -45,6 +46,11 @@ final class AuditCatalog
         'member.updated' => 'Acesso alterado',
         'member.disabled' => 'Acesso desativado',
         'member.active' => 'Acesso reativado',
+        'member.invited' => 'Convite de equipe enviado',
+        'member.invite_resent' => 'Convite de equipe reenviado',
+        'member.invite_revoked' => 'Convite de equipe cancelado',
+        'member.invite_declined' => 'Convite de equipe recusado',
+        'member.invite_accepted' => 'Convite de equipe aceito',
         'unit.hours_updated' => 'Horário de funcionamento alterado',
         'station.created' => 'Cadeira criada',
         'station.updated' => 'Cadeira alterada',

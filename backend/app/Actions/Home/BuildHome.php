@@ -116,7 +116,7 @@ final class BuildHome
             $actions[] = ['key' => 'add_professional', 'label' => 'Novo profissional', 'path' => 'profissionais?novo=1'];
         }
         if ($this->context->can(Permission::MembersManage)) {
-            $actions[] = ['key' => 'add_member', 'label' => 'Adicionar pessoa', 'path' => 'equipe?novo=1'];
+            $actions[] = ['key' => 'add_member', 'label' => 'Convidar pessoa', 'path' => 'equipe?novo=1'];
         }
         if ($this->context->can(Permission::UnitsManage)) {
             $actions[] = ['key' => 'add_unit', 'label' => 'Nova unidade', 'path' => 'unidades?novo=1'];

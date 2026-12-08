@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\InvitationController;
+use App\Http\Controllers\Api\V1\InvitationResponseController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OfflineController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
+use App\Http\Controllers\Api\V1\PublicInvitationController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -43,6 +46,13 @@ Route::prefix('v1')->group(function () {
     Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
     Route::post('public/check-in/{token}', [PublicCheckInController::class, 'store'])->middleware('throttle:checkin');
 
+    // Convite de equipe pelo link do e-mail (1.1c): o código do link é a credencial.
+    Route::middleware('throttle:invite')->group(function () {
+        Route::get('public/invitations/{token}', [PublicInvitationController::class, 'show']);
+        Route::post('public/invitations/{token}/register', [PublicInvitationController::class, 'register']);
+        Route::post('public/invitations/{token}/decline', [PublicInvitationController::class, 'decline']);
+    });
+
     // TV do painel: pareamento por código e token de aparelho (sem sessão de pessoa).
     Route::post('tv/pair', [TvController::class, 'pair'])->middleware('throttle:tv-pair');
     Route::middleware('throttle:tv')->group(function () {
@@ -57,6 +67,9 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:sensitive');
         Route::get('me', MeController::class);
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
+        Route::post('invitations/{token}/accept', [InvitationResponseController::class, 'acceptByToken'])->middleware('throttle:invite');
+        Route::post('me/invitations/{invitation}/accept', [InvitationResponseController::class, 'accept'])->whereUuid('invitation');
+        Route::post('me/invitations/{invitation}/decline', [InvitationResponseController::class, 'decline'])->whereUuid('invitation');
 
         Route::prefix('organizations/{organization}')
             ->whereUuid('organization')
@@ -201,7 +214,10 @@ Route::prefix('v1')->group(function () {
                 Route::get('roles', [RoleController::class, 'index']);
 
                 Route::get('members', [MemberController::class, 'index']);
-                Route::post('members', [MemberController::class, 'store']);
+                Route::get('invitations', [InvitationController::class, 'index']);
+                Route::post('invitations', [InvitationController::class, 'store'])->middleware('throttle:sensitive');
+                Route::post('invitations/{invitation}/resend', [InvitationController::class, 'resend'])->whereUuid('invitation')->middleware('throttle:sensitive');
+                Route::post('invitations/{invitation}/revoke', [InvitationController::class, 'revoke'])->whereUuid('invitation');
                 Route::get('members/{member}', [MemberController::class, 'show'])->whereUuid('member');
                 Route::patch('members/{member}', [MemberController::class, 'update'])->whereUuid('member');
 

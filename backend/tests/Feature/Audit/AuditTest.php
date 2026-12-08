@@ -5,6 +5,7 @@ use App\Models\AuditLog;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     ['org' => $this->org, 'owner' => $this->owner] = makeOrganization();
@@ -31,7 +32,8 @@ it('audita criação e alteração de unidade com valores anteriores e novos', f
 });
 
 it('não grava e-mail nem senha na auditoria', function () {
-    $this->actingAs($this->owner)->postJson(api($this->org, '/members'), [
+    Mail::fake();
+    $this->actingAs($this->owner)->postJson(api($this->org, '/invitations'), [
         'name' => 'Ana', 'email' => 'ana@exemplo.com',
         'role_id' => roleId($this->org, SystemRole::Viewer), 'all_units' => true,
     ])->assertCreated();

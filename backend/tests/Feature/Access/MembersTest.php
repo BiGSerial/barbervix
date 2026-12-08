@@ -4,50 +4,11 @@ use App\Domain\Access\Permission;
 use App\Domain\Access\SystemRole;
 use App\Models\Membership;
 use App\Models\Role;
-use App\Models\User;
 
 beforeEach(function () {
     ['org' => $this->org, 'owner' => $this->owner] = makeOrganization();
     $this->centro = makeUnit($this->org, 'Centro');
     $this->praia = makeUnit($this->org, 'Praia');
-});
-
-it('cadastra membro com senha provisória exibida uma única vez', function () {
-    $response = $this->actingAs($this->owner)->postJson(api($this->org, '/members'), [
-        'name' => 'Ana Barbeira', 'email' => 'ana@exemplo.com',
-        'role_id' => roleId($this->org, SystemRole::Professional),
-        'all_units' => false, 'unit_ids' => [$this->centro->id],
-    ])->assertCreated()
-        ->assertJsonPath('data.role.key', 'professional')
-        ->assertJsonPath('data.units.0.id', $this->centro->id)
-        ->assertJsonPath('meta.existing_user', false);
-
-    $password = $response->json('meta.temporary_password');
-    expect($password)->toBeString()->toHaveLength(12);
-
-    $user = User::findByEmail('ana@exemplo.com');
-    expect($user->must_change_password)->toBeTrue();
-
-    $this->actingAs($this->owner)->getJson(api($this->org, '/members/'.$response->json('data.id')))
-        ->assertOk()->assertJsonMissingPath('meta.temporary_password');
-});
-
-it('vincula usuário já existente sem trocar a senha dele', function () {
-    ['owner' => $other] = makeOrganization('Outra', 'existente@exemplo.com');
-
-    $this->actingAs($this->owner)->postJson(api($this->org, '/members'), [
-        'name' => 'Ignorado', 'email' => 'existente@exemplo.com',
-        'role_id' => roleId($this->org, SystemRole::Viewer), 'all_units' => true,
-    ])->assertCreated()->assertJsonPath('meta.temporary_password', null)->assertJsonPath('meta.existing_user', true);
-
-    expect(password_verify('Senha12345', $other->fresh()->password))->toBeTrue();
-});
-
-it('recusa membro duplicado', function () {
-    $payload = ['name' => 'Bia', 'email' => 'bia@exemplo.com', 'role_id' => roleId($this->org, SystemRole::Viewer), 'all_units' => true];
-    $this->actingAs($this->owner)->postJson(api($this->org, '/members'), $payload)->assertCreated();
-    $this->actingAs($this->owner)->postJson(api($this->org, '/members'), $payload)
-        ->assertStatus(409)->assertJsonPath('error.code', 'member_exists');
 });
 
 it('profissional não administra equipe nem unidades', function () {
@@ -70,7 +31,7 @@ it('caixa vê a equipe sem e-mails (minimização)', function () {
 it('gerente não concede perfil de proprietário', function () {
     $manager = makeMember($this->org, SystemRole::Manager);
 
-    $this->actingAs($manager)->postJson(api($this->org, '/members'), [
+    $this->actingAs($manager)->postJson(api($this->org, '/invitations'), [
         'name' => 'Sócio', 'email' => 'socio@exemplo.com',
         'role_id' => roleId($this->org, SystemRole::Owner), 'all_units' => true,
     ])->assertForbidden()->assertJsonPath('error.code', 'role_escalation');
@@ -131,11 +92,11 @@ it('gerente restrito a uma unidade só vê e concede essa unidade', function () 
 
     $base = ['name' => 'Caixa', 'email' => 'caixa@exemplo.com', 'role_id' => roleId($this->org, SystemRole::Cashier)];
 
-    $this->actingAs($manager)->postJson(api($this->org, '/members'), $base + ['all_units' => true])
+    $this->actingAs($manager)->postJson(api($this->org, '/invitations'), $base + ['all_units' => true])
         ->assertForbidden()->assertJsonPath('error.code', 'unit_escalation');
-    $this->actingAs($manager)->postJson(api($this->org, '/members'), $base + ['all_units' => false, 'unit_ids' => [$this->praia->id]])
+    $this->actingAs($manager)->postJson(api($this->org, '/invitations'), $base + ['all_units' => false, 'unit_ids' => [$this->praia->id]])
         ->assertForbidden()->assertJsonPath('error.code', 'unit_escalation');
-    $this->actingAs($manager)->postJson(api($this->org, '/members'), $base + ['all_units' => false, 'unit_ids' => [$this->centro->id]])
+    $this->actingAs($manager)->postJson(api($this->org, '/invitations'), $base + ['all_units' => false, 'unit_ids' => [$this->centro->id]])
         ->assertCreated();
 });
 

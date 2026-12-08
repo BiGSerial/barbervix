@@ -119,6 +119,26 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.1c — revisão (convite de equipe)
+- **Corrigido:** incluir pessoa ligava uma conta existente sem consentimento e a resposta
+  (`existing_user`, `temporary_password`) revelava se o e-mail tinha conta em outra barbearia. Agora o
+  convite responde igual nos dois casos (testado) e o vínculo só nasce com o aceite da própria pessoa.
+- Código do link: 48 caracteres aleatórios, só o hash SHA-256 no banco, novo a cada reenvio, validade de
+  7 dias; vencido → 410, encerrado → 409 (testado). Aceite com trava do convite (`lockForUpdate`).
+- Rotas públicas fora do `ResolveOrganization` por desenho (o link é a credencial, como no check-in):
+  limite 10/min por código e 30/min por IP; código inválido → 404 genérico; organização inativa = não
+  encontrado. Convidar e reenviar: 5/min.
+- Aceitar logado exige a conta do e-mail convidado (índice cego, `invite_other_account`, testado);
+  aceitar por id em `/me/invitations` só acha convites do próprio e-mail (testado).
+- Criar conta pelo link: só com sessão da SPA (mesma regra do login), política de senha da troca de
+  senha, e-mail marcado como verificado, sessão regenerada.
+- Travas de concessão mantidas (perfil e unidades, `GrantCheck`); gerente não reenvia nem cancela convite
+  de perfil maior (testado). Convite de outra barbearia → 404 (testado).
+- E-mail do convite: só barbearia, perfil, validade e link. Falha de envio registrada sem endereço.
+- Auditoria sem e-mail nem código (testado).
+- LGPD: e-mail do convite cifrado + índice cego; convites encerrados apagados após 30 dias
+  (`barbervix:prune-invitations`, testado; precisa do agendador em produção).
+
 ## Entrega 1.16 — revisão
 - Custo do material, margem e relatório calculados só no servidor, em inteiros (milésimos de unidade e
   de centavo, sem ponto flutuante gravado); a tela recebe valores prontos (`*_label`).

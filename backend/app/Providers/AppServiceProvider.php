@@ -46,6 +46,12 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // TV: 5 tentativas de código por minuto por IP (T3); estado do painel com folga para a consulta de 5 s.
+        // Link do convite de equipe (1.1c): 10 por minuto por código e 30 por IP.
+        RateLimiter::for('invite', fn (Request $request) => [
+            Limit::perMinute(10)->by('invite:'.sha1((string) $request->route('token'))),
+            Limit::perMinute(30)->by('invite-ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('tv-pair', fn (Request $request) => Limit::perMinute(5)->by('tv-pair:'.$request->ip()));
         RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(60)->by('tv:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));
 

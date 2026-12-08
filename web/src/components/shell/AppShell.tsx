@@ -69,7 +69,7 @@ export function OrgLayout() {
 
   const main = org.navigation.filter((n) => n.section === 'main')
   const settings = org.navigation.filter((n) => n.section === 'settings')
-  const multiOrg = me.data.organizations.length > 1
+  const multiOrg = me.data.organizations.length > 1 || me.data.invitations.length > 0
   const base = `/o/${org.id}`
 
   const userMenu = (side: 'top' | 'bottom', align: 'start' | 'end') => (

@@ -1,12 +1,12 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, MoreHorizontal, Pencil, Plus, Power, Search, UserPlus, Users } from 'lucide-react'
+import { Mail, MoreHorizontal, Pencil, Power, RotateCw, Search, Send, UserPlus, Users, X } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { Member, Paginated, Role, Unit } from '../api/types'
+import type { Invitation, Member, Paginated, Role, Unit } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { ConfirmDialog, Menu, MenuItem, Modal, Sheet } from '../components/overlay'
+import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, Kbd, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
@@ -15,7 +15,6 @@ import { useDebounced, useDocumentTitle, useShortcut } from '../lib/hooks'
 type MembersResponse = Paginated<Member> & {
   meta: Paginated<Member>['meta'] & { allowed_actions: string[]; can_grant_all_units: boolean }
 }
-type Created = { name: string; password: string | null }
 
 export function MembersPage() {
   const org = useCurrentOrg()!
@@ -24,7 +23,7 @@ export function MembersPage() {
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim(), 250)
   const [editing, setEditing] = useState<Member | 'new' | null>(null)
-  const [created, setCreated] = useState<Created | null>(null)
+  const [revoking, setRevoking] = useState<Invitation | null>(null)
   const [confirming, setConfirming] = useState<Member | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   useDocumentTitle('Equipe')
@@ -41,6 +40,30 @@ export function MembersPage() {
   const first = members.data?.pages[0]
   const list = members.data?.pages.flatMap((p) => p.data) ?? []
   const canCreate = first?.meta.allowed_actions.includes('create')
+
+  // Convites pendentes e vencidos (1.1c): só quem administra a equipe.
+  const invitations = useQuery({
+    queryKey: ['invitations', org.id],
+    queryFn: () => api.get<{ data: Invitation[] }>(`/organizations/${org.id}/invitations`),
+    enabled: !!canCreate,
+  })
+  const resend = useMutation({
+    mutationFn: (i: Invitation) => api.post(`/organizations/${org.id}/invitations/${i.id}/resend`),
+    onSuccess: (_r, i) => {
+      void client.invalidateQueries({ queryKey: ['invitations', org.id] })
+      toast.success(`Convite reenviado para ${i.email}. O link anterior deixou de valer.`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const revoke = useMutation({
+    mutationFn: (i: Invitation) => api.post(`/organizations/${org.id}/invitations/${i.id}/revoke`),
+    onSuccess: (_r, i) => {
+      setRevoking(null)
+      void client.invalidateQueries({ queryKey: ['invitations', org.id] })
+      toast.success(`Convite de ${i.name} cancelado.`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
 
   // Atalho vindo do Início / busca rápida: ?novo=1 abre o cadastro.
   const target = editing ?? (params.get('novo') && canCreate ? 'new' : null)
@@ -76,7 +99,7 @@ export function MembersPage() {
       <PageHeader
         title="Equipe"
         description="Quem trabalha com você e o que cada pessoa pode fazer."
-        action={canCreate && <Button icon={<UserPlus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>Adicionar pessoa</Button>}
+        action={canCreate && <Button icon={<UserPlus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>Convidar pessoa</Button>}
       />
 
       <div className="relative mb-5 max-w-md">
@@ -93,11 +116,52 @@ export function MembersPage() {
         <span className="absolute right-3 top-1/2 hidden -translate-y-1/2 sm:block"><Kbd>/</Kbd></span>
       </div>
 
+      {(invitations.data?.data.length ?? 0) > 0 && (
+        <section aria-labelledby="convites" className="mb-6">
+          <h2 id="convites" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Convites</h2>
+          <Card>
+            <ul className="divide-y divide-line">
+              {invitations.data!.data.map((i) => (
+                <li key={i.id} className="flex items-center gap-4 p-4 sm:px-5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Mail className="size-5" aria-hidden /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                      <span className="truncate">{i.name}</span>
+                      {i.status === 'expired' ? <Badge tone="warn">Vencido</Badge> : <Badge>Aguardando aceite</Badge>}
+                    </p>
+                    <p className="truncate text-sm text-muted">
+                      {i.role.name} · {i.all_units ? 'Todas as unidades' : i.units.map((u) => u.name).join(', ')}
+                    </p>
+                    <p className="truncate text-sm text-muted">
+                      {i.email}{i.status === 'pending' && ` · vale até ${new Date(i.expires_at).toLocaleDateString('pt-BR')}`}
+                    </p>
+                  </div>
+                  {i.allowed_actions.length > 0 && (
+                    <Menu label={`Opções do convite de ${i.name}`} trigger={(p) => <Button {...p} variant="ghost" size="icon"><MoreHorizontal className="size-5" /></Button>}>
+                      {(close) => (
+                        <>
+                          {i.allowed_actions.includes('resend') && (
+                            <MenuItem icon={<RotateCw className="size-4" />} onSelect={() => { close(); resend.mutate(i) }}>Reenviar convite</MenuItem>
+                          )}
+                          {i.allowed_actions.includes('revoke') && (
+                            <MenuItem icon={<X className="size-4" />} tone="danger" onSelect={() => { close(); setRevoking(i) }}>Cancelar convite</MenuItem>
+                          )}
+                        </>
+                      )}
+                    </Menu>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      )}
+
       {members.isPending ? <ListSkeleton rows={4} /> : members.error ? <ErrorAlert error={members.error} /> : list.length === 0 ? (
         q ? (
           <EmptyState icon={<Search className="size-6" />} title={`Ninguém encontrado para "${q}"`} description="Confira a grafia ou busque pelo e-mail completo." />
         ) : (
-          <EmptyState icon={<Users className="size-6" />} title="Sua equipe aparece aqui" action={canCreate && <Button onClick={() => setEditing('new')}>Adicionar pessoa</Button>} />
+          <EmptyState icon={<Users className="size-6" />} title="Sua equipe aparece aqui" action={canCreate && <Button onClick={() => setEditing('new')}>Convidar pessoa</Button>} />
         )
       ) : (
         <Card className={cx('divide-y divide-line', members.isFetching && !members.isFetchingNextPage && 'opacity-70 transition')}>
@@ -150,16 +214,26 @@ export function MembersPage() {
           member={target === 'new' ? null : target}
           canGrantAllUnits={first.meta.can_grant_all_units}
           onClose={closeSheet}
-          onSaved={(result) => {
+          onSaved={(invitedEmail) => {
             closeSheet()
             refresh()
-            if (result) setCreated(result)
-            else toast.success('Acesso atualizado.')
+            if (invitedEmail) {
+              void client.invalidateQueries({ queryKey: ['invitations', org.id] })
+              toast.success(`Convite enviado para ${invitedEmail}.`)
+            } else toast.success('Acesso atualizado.')
           }}
         />
       )}
 
-      <CreatedDialog created={created} onClose={() => setCreated(null)} />
+      <ConfirmDialog
+        open={!!revoking}
+        onOpenChange={(o) => !o && setRevoking(null)}
+        title={`Cancelar o convite de ${revoking?.name ?? ''}?`}
+        description="O link enviado deixa de funcionar. Você pode convidar de novo depois."
+        confirmLabel="Cancelar convite"
+        loading={revoke.isPending}
+        onConfirm={() => revoking && revoke.mutate(revoking)}
+      />
 
       <ConfirmDialog
         open={!!confirming}
@@ -174,44 +248,12 @@ export function MembersPage() {
   )
 }
 
-function CreatedDialog({ created, onClose }: { created: Created | null; onClose: () => void }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    if (!created?.password) return
-    await navigator.clipboard.writeText(created.password)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-  return (
-    <Modal
-      open={!!created}
-      onOpenChange={(o) => !o && onClose()}
-      title={created?.password ? `${created.name} já está na equipe` : `${created?.name ?? ''} foi incluído(a)`}
-      description={created?.password
-        ? 'Entregue esta senha provisória pessoalmente. Ela aparece só agora e precisa ser trocada no primeiro acesso.'
-        : 'Essa pessoa já usava o BarberVix e entra com a senha que já tem.'}
-    >
-      {created?.password && (
-        <div className="mb-5 flex items-center gap-2 rounded-2xl bg-surface-2 p-2 pl-4">
-          <code className="flex-1 select-all font-mono text-xl tracking-wider text-ink">{created.password}</code>
-          <Button variant="secondary" size="sm" onClick={copy} icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}>
-            {copied ? 'Copiada' : 'Copiar'}
-          </Button>
-        </div>
-      )}
-      <Button className="w-full" onClick={onClose}>Entendi</Button>
-    </Modal>
-  )
-}
-
-type CreateResult = { data: Member; meta: { temporary_password: string | null } }
-
 function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
   orgId: string
   member: Member | null
   canGrantAllUnits: boolean
   onClose: () => void
-  onSaved: (created?: Created) => void
+  onSaved: (invitedEmail?: string) => void
 }) {
   const roles = useQuery({ queryKey: ['roles', orgId], queryFn: () => api.get<{ data: Role[] }>(`/organizations/${orgId}/roles`) })
   const units = useQuery({ queryKey: ['units', orgId], queryFn: () => api.get<{ data: Unit[] }>(`/organizations/${orgId}/units`) })
@@ -225,14 +267,14 @@ function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
   })
 
   const save = useMutation({
-    mutationFn: async (): Promise<Created | undefined> => {
+    mutationFn: async (): Promise<string | undefined> => {
       if (member) {
         await api.patch(`/organizations/${orgId}/members/${member.id}`, { role_id: form.role_id, all_units: form.all_units, unit_ids: unitIds })
         return undefined
       }
       const { name, email, role_id, all_units } = form
-      const res = await api.post<CreateResult>(`/organizations/${orgId}/members`, { name, email, role_id, all_units, unit_ids: unitIds })
-      return { name: res.data.user.name, password: res.meta.temporary_password }
+      await api.post(`/organizations/${orgId}/invitations`, { name, email, role_id, all_units, unit_ids: unitIds })
+      return email.trim()
     },
     onSuccess: (result) => onSaved(result),
   })
@@ -255,13 +297,13 @@ function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={member ? `Acesso de ${member.user.name}` : 'Adicionar pessoa'}
-      description={member ? undefined : 'Ela recebe uma senha provisória para o primeiro acesso.'}
+      title={member ? `Acesso de ${member.user.name}` : 'Convidar pessoa'}
+      description={member ? undefined : 'Ela recebe um convite por e-mail, aceita e cria a própria senha. Só entra na equipe depois de aceitar.'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button type="submit" form="member-form" loading={save.isPending} icon={member ? undefined : <Plus className="size-4" aria-hidden />}>
-            {member ? 'Salvar' : 'Adicionar'}
+          <Button type="submit" form="member-form" loading={save.isPending} icon={member ? undefined : <Send className="size-4" aria-hidden />}>
+            {member ? 'Salvar' : 'Enviar convite'}
           </Button>
         </>
       }
@@ -271,7 +313,7 @@ function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
         {!member && (
           <section className="flex flex-col gap-[var(--gap)]">
             <TextField label="Nome" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-            <TextField label="E-mail de acesso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint="Usado só para entrar no sistema." />
+            <TextField label="E-mail de acesso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint="O convite vai para este e-mail, que passa a ser o de acesso." />
           </section>
         )}
 

@@ -1,30 +1,91 @@
-import { ChevronRight, Store } from 'lucide-react'
-import { Link, Navigate } from 'react-router'
-import { useAppearanceSync, useMe } from '../auth/session'
+import { useMutation } from '@tanstack/react-query'
+import { ChevronRight, Mail, Store } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { toast } from 'sonner'
+import { api } from '../api/client'
+import type { MyInvitation } from '../api/types'
+import { useAppearanceSync, useMe, useRefreshMe } from '../auth/session'
 import { Credit } from '../components/shell/Credit'
-import { BrandMark, Card, EmptyState } from '../components/ui'
+import { BrandMark, Button, Card, EmptyState } from '../components/ui'
+import { errorMessage } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
 
 const startOf = (o: { id: string; start_path: string | null }) => `/o/${o.id}/${o.start_path ?? 'preferencias'}`
 
 export function OrgPicker() {
   const me = useMe()
+  const refreshMe = useRefreshMe()
+  const navigate = useNavigate()
   const orgs = me.data?.organizations ?? []
+  const invitations = me.data?.invitations ?? []
   useDocumentTitle('Escolha a barbearia')
   useAppearanceSync()
 
-  if (orgs.length === 1) return <Navigate to={startOf(orgs[0])} replace />
+  const respond = useMutation({
+    mutationFn: ({ invitation, action }: { invitation: MyInvitation; action: 'accept' | 'decline' }) =>
+      api.post<{ data: { organization_id?: string } }>(`/me/invitations/${invitation.id}/${action}`),
+    onSuccess: async (res, { invitation, action }) => {
+      await refreshMe()
+      if (action === 'accept' && res.data.organization_id) {
+        toast.success(`Bem-vindo(a) à equipe da ${invitation.organization.name}!`)
+        navigate(`/o/${res.data.organization_id}`)
+      } else {
+        toast.success('Convite recusado.')
+      }
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+
+  // Com uma barbearia só e nenhum convite, vai direto para ela.
+  if (orgs.length === 1 && invitations.length === 0) return <Navigate to={startOf(orgs[0])} replace />
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center p-6">
       <h1 className="text-2xl font-semibold tracking-tight text-ink">Olá, {me.data?.user.name.split(' ')[0]}!</h1>
-      <p className="mb-6 mt-1 text-muted">Em qual barbearia você vai trabalhar agora?</p>
+      <p className="mb-6 mt-1 text-muted">
+        {orgs.length > 0 ? 'Em qual barbearia você vai trabalhar agora?' : 'Veja seus convites abaixo.'}
+      </p>
+
+      {invitations.length > 0 && (
+        <section aria-labelledby="meus-convites" className="mb-6">
+          <h2 id="meus-convites" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Convites para você</h2>
+          <ul className="flex flex-col gap-3">
+            {invitations.map((i) => (
+              <li key={i.id}>
+                <Card className="p-4">
+                  <div className="flex items-center gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text"><Mail className="size-5" aria-hidden /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">{i.organization.name}</span>
+                      <span className="block text-sm text-muted">
+                        {i.role.name} · vale até {new Date(i.expires_at).toLocaleDateString('pt-BR')}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button className="flex-1" loading={respond.isPending && respond.variables?.invitation.id === i.id && respond.variables.action === 'accept'}
+                      disabled={respond.isPending} onClick={() => respond.mutate({ invitation: i, action: 'accept' })}>
+                      Aceitar
+                    </Button>
+                    <Button className="flex-1" variant="secondary" disabled={respond.isPending} onClick={() => respond.mutate({ invitation: i, action: 'decline' })}>
+                      Recusar
+                    </Button>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {orgs.length === 0 ? (
-        <EmptyState
-          icon={<Store className="size-6" />}
-          title="Você ainda não faz parte de nenhuma equipe"
-          description="Peça ao responsável pela barbearia para incluir seu e-mail na equipe."
-        />
+        invitations.length === 0 && (
+          <EmptyState
+            icon={<Store className="size-6" />}
+            title="Você ainda não faz parte de nenhuma equipe"
+            description="Peça ao responsável pela barbearia para enviar um convite ao seu e-mail."
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {orgs.map((o) => (
@@ -47,4 +108,3 @@ export function OrgPicker() {
     </main>
   )
 }
-

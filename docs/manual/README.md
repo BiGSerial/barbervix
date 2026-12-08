@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.16 · fotos de 08/12/2026.
+> **Versão do manual:** entrega 1.1c (convite de equipe) · fotos de 08/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -24,7 +24,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | # | Capítulo | Entregas |
 |---|---|---|
 | 1 | [Primeiros passos: entrar, Início, busca e preferências](01-primeiros-passos.md) | 1.1 e 1.1b |
-| 2 | [Administração: unidades, equipe, marca e histórico](02-administracao.md) | 1.1 e 1.1b |
+| 2 | [Administração: unidades, equipe, marca e histórico](02-administracao.md) | 1.1, 1.1b e 1.1c |
 | 3 | [Cadastros: profissionais, serviços, folgas e clientes](03-cadastros.md) | 1.2 |
 | 4 | [Agenda](04-agenda.md) | 1.3 |
 | 5 | [Presença, check-in e fila](05-presenca-e-fila.md) | 1.4 |

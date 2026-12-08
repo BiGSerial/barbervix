@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MarginsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MarginsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -32,6 +32,7 @@ const router = createBrowserRouter([
   { path: '/contingencia', element: <Suspense fallback={null}><ContingencyPage /></Suspense> },
   { path: '/tv', element: <Suspense fallback={null}><TvPage /></Suspense> },
   { path: '/c/:token', element: <Suspense fallback={null}><PublicCheckInPage /></Suspense> },
+  { path: '/convite/:token', element: <Suspense fallback={null}><InvitePage /></Suspense> },
   {
     element: <RequireAuth />,
     errorElement: <ErrorPage />,

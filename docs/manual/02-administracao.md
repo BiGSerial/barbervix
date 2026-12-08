@@ -1,6 +1,6 @@
 # 2. Administração: unidades, equipe, marca e histórico
 
-[← Manual](README.md) · Entregas 1.1 e 1.1b · Perfis: proprietário e gerente
+[← Manual](README.md) · Entregas 1.1, 1.1b e 1.1c · Perfis: proprietário e gerente
 
 ## Unidades
 
@@ -19,18 +19,39 @@ Aqui ficam as pessoas que acessam o sistema, com o perfil e as unidades onde cad
 
 ![Equipe](img/02-equipe.png)
 
-**Adicionar pessoa**
-1. Informe o nome e o e-mail de acesso.
-2. Escolha a função (perfil) e as unidades.
-3. Toque em **Adicionar**. O sistema mostra uma **senha provisória uma única vez**.
-4. Entregue a senha pessoalmente. A pessoa troca a senha no primeiro acesso.
+Ninguém é colocado na equipe sem aceitar: a barbearia **convida** pelo e-mail.
 
-![Adicionar pessoa](img/02-equipe-adicionar.png)
+**Convidar pessoa**
+1. Toque em **Convidar pessoa** e informe o nome e o e-mail.
+2. Escolha a função (perfil) e as unidades.
+3. Toque em **Enviar convite**. A pessoa recebe um e-mail com o link, que vale **7 dias**.
+
+![Convidar pessoa](img/02-equipe-convidar.png)
+
+O convite aparece em **Convites** até ser respondido. No menu **⋯** dá para **Reenviar** (gera um
+link novo; o anterior para de funcionar) ou **Cancelar convite**. Convite vencido pode ser reenviado.
+
+**O que a pessoa convidada vê**
+
+Ao abrir o link, ela vê a barbearia, a função e a validade do convite.
+- **Quem ainda não usa o BarberVix** confirma o nome, cria a própria senha e toca em **Criar conta e
+  entrar**. Não existe mais senha provisória para entregar.
+- **Quem já tem conta** (por exemplo, trabalha em outra barbearia) toca em **Entrar para aceitar** e
+  entra com a senha que já usa. O convite também aparece na tela **Escolher barbearia**, com
+  **Aceitar** e **Recusar**.
+- Também dá para **recusar**. Nesse caso nada é criado.
+
+<img src="img/02-convite.png" alt="Convite aberto no celular" width="320">
+
+Quem trabalha em mais de uma barbearia usa a mesma conta e escolhe onde vai trabalhar ao entrar. Cada
+barbearia vê só os dados dela.
 
 Regras do sistema:
 - ninguém concede um perfil acima do próprio;
 - ninguém altera o próprio acesso;
-- a barbearia sempre mantém pelo menos um proprietário ativo.
+- a barbearia sempre mantém pelo menos um proprietário ativo;
+- o sistema não conta à barbearia se o e-mail convidado já usa o BarberVix em outro lugar;
+- convites encerrados são apagados depois de 30 dias (o histórico continua).
 
 ## Marca da barbearia
 

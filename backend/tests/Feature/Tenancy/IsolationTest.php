@@ -36,13 +36,13 @@ it('vínculo desativado perde o acesso', function () {
     $this->actingAs($manager)->getJson(api($this->orgA, '/units'))->assertNotFound();
 });
 
-it('recusa perfil e unidade de outra organização ao cadastrar membro', function () {
-    $this->actingAs($this->ownerA)->postJson(api($this->orgA, '/members'), [
+it('recusa perfil e unidade de outra organização ao convidar', function () {
+    $this->actingAs($this->ownerA)->postJson(api($this->orgA, '/invitations'), [
         'name' => 'Fulano', 'email' => 'f@exemplo.com',
         'role_id' => roleId($this->orgB, SystemRole::Viewer), 'all_units' => true,
     ])->assertStatus(422)->assertJsonPath('error.code', 'role_not_found');
 
-    $this->actingAs($this->ownerA)->postJson(api($this->orgA, '/members'), [
+    $this->actingAs($this->ownerA)->postJson(api($this->orgA, '/invitations'), [
         'name' => 'Fulano', 'email' => 'f@exemplo.com',
         'role_id' => roleId($this->orgA, SystemRole::Viewer), 'all_units' => false,
         'unit_ids' => [$this->unitB->id],

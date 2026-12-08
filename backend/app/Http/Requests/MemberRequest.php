@@ -18,39 +18,12 @@ final class MemberRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        if ($this->isMethod('post')) {
-            return [
-                'name' => ['required', 'string', 'min:2', 'max:120'],
-                'email' => ['required', 'string', 'email:rfc', 'max:254'],
-                'role_id' => ['required', 'uuid'],
-                'all_units' => ['required', 'boolean'],
-                'unit_ids' => ['array', 'max:200'],
-                'unit_ids.*' => ['uuid'],
-            ];
-        }
-
         return [
             'role_id' => ['sometimes', 'uuid'],
             'all_units' => ['sometimes', 'boolean'],
             'unit_ids' => ['sometimes', 'array', 'max:200'],
             'unit_ids.*' => ['uuid'],
             'status' => ['sometimes', Rule::in(['active', 'disabled'])],
-        ];
-    }
-
-    /**
-     * Dados validados no formato esperado por SaveMember::create().
-     *
-     * @return array{name: string, email: string, role_id: string, all_units: bool, unit_ids: list<string>}
-     */
-    public function forCreate(): array
-    {
-        return [
-            'name' => $this->string('name')->trim()->toString(),
-            'email' => $this->string('email')->trim()->toString(),
-            'role_id' => $this->string('role_id')->toString(),
-            'all_units' => $this->boolean('all_units'),
-            'unit_ids' => $this->unitIds(),
         ];
     }
 

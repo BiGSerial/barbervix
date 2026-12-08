@@ -108,12 +108,23 @@ await step('preferências', async () => { await owner.goto(`${base}/preferencias
 // ---------------------------------------------------------------- 1.1 — unidades, equipe, marca
 await step('unidades', async () => { await owner.goto(`${base}/unidades`); await shot(owner, '02-unidades') })
 await step('equipe', async () => {
-  await owner.goto(`${base}/equipe`); await shot(owner, '02-equipe')
-  await owner.getByRole('button', { name: 'Adicionar pessoa' }).click(); await owner.waitForTimeout(500)
+  await owner.goto(`${base}/equipe`); await settle(owner)
+  await owner.getByRole('button', { name: 'Convidar pessoa' }).first().click(); await owner.waitForTimeout(500)
   await owner.getByLabel('Nome', { exact: true }).fill('Carla Recepção')
   await owner.getByLabel('E-mail de acesso').fill('carla@demo.barbervix.local')
-  await shot(owner, '02-equipe-adicionar')
-  await owner.keyboard.press('Escape')
+  await owner.getByLabel('Função').selectOption({ label: 'Recepção/Caixa' })
+  await shot(owner, '02-equipe-convidar')
+  await owner.getByRole('button', { name: 'Enviar convite' }).click(); await settle(owner, 800)
+  await owner.goto(`${base}/equipe`); await shot(owner, '02-equipe')
+})
+await step('convite pelo link', async () => {
+  // Em desenvolvimento o e-mail vai para o log do Laravel (MAIL_MAILER=log): o link sai de lá.
+  const log = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backend/storage/logs/laravel.log'), 'utf8')
+  const token = [...log.matchAll(/\/convite\/([A-Za-z0-9]{48})/g)].pop()?.[1]
+  if (!token) throw new Error('link do convite não encontrado no log')
+  const m = await newPage(PHONE)
+  await m.goto(`${WEB}/convite/${token}`); await settle(m, 800)
+  await shot(m, '02-convite')
 })
 await step('marca', async () => { await owner.goto(`${base}/configuracoes/marca`); await shot(owner, '02-marca') })
 

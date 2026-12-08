@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Navigation\Screen;
 use App\Domain\Preferences\UserPreferences;
 use App\Http\Controllers\Controller;
+use App\Models\MemberInvitation;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Unit;
@@ -72,6 +73,19 @@ final class MeController extends Controller
                 ];
             })->values();
 
+        // C18: convites pendentes e válidos para o e-mail desta pessoa, de qualquer barbearia.
+        $invitations = $context->withoutTenancy(fn () => MemberInvitation::query()
+            ->with('role')
+            ->where('email_hash', $user->email_hash)
+            ->where('status', MemberInvitation::PENDING)
+            ->where('expires_at', '>', now())
+            ->orderBy('created_at')
+            ->get());
+        $inviting = $context->withoutTenancy(fn () => Organization::query()
+            ->whereIn('id', $invitations->pluck('organization_id'))
+            ->where('status', Organization::STATUS_ACTIVE)
+            ->get()->keyBy('id'));
+
         return response()->json(['data' => [
             'user' => [
                 'id' => $user->id,
@@ -86,6 +100,17 @@ final class MeController extends Controller
                 ], UserPreferences::startPageOptions()),
             ],
             'organizations' => $result,
+            'invitations' => $invitations
+                ->filter(fn (MemberInvitation $i) => $inviting->has($i->organization_id))
+                ->map(fn (MemberInvitation $i) => [
+                    'id' => $i->id,
+                    'organization' => [
+                        'name' => $inviting[$i->organization_id]->publicName(),
+                        'branding' => $inviting[$i->organization_id]->branding(),
+                    ],
+                    'role' => ['name' => $i->role->name],
+                    'expires_at' => $i->expires_at->toIso8601String(),
+                ])->values(),
         ]]);
     }
 }

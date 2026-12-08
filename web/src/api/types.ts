@@ -50,6 +50,41 @@ export type Me = {
   user: { id: string; name: string; email: string; must_change_password: boolean; preferences: Preferences }
   preference_options: { start_page: { key: string; label: string }[] }
   organizations: MeOrganization[]
+  invitations: MyInvitation[]
+}
+
+/** Convite pendente para a própria pessoa (1.1c). */
+export type MyInvitation = {
+  id: string
+  organization: { name: string; branding: Branding }
+  role: { name: string }
+  expires_at: string
+}
+
+/** Convite visto pela gestão da equipe. */
+export type Invitation = {
+  id: string
+  name: string
+  email: string
+  role: { id: string; key: string; name: string }
+  all_units: boolean
+  units: { id: string; name: string }[]
+  status: 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked'
+  expires_at: string
+  created_at: string
+  allowed_actions: string[]
+}
+
+/** Convite aberto pelo link do e-mail. */
+export type PublicInvitation = {
+  organization: { id: string; name: string; branding: Branding }
+  role: { name: string }
+  name: string
+  email_masked: string
+  status: Invitation['status']
+  expires_at: string
+  account_exists: boolean
+  signed_in_as_invitee: boolean | null
 }
 
 export type Unit = {
