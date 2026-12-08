@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Check, Clock, Link2, LogIn, Megaphone, Play, Plus, RotateCcw, UserX, X } from 'lucide-react'
+import { BellRing, Check, Clock, Link2, LogIn, Megaphone, Play, Plus, ReceiptText, RotateCcw, UserX, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { Appointment, Option, QueueBoard, Visit } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ClientPicker } from '../components/agenda/ClientPicker'
+import { TabSheet } from '../components/tabs/TabSheet'
 import { Sheet } from '../components/overlay'
 import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -30,6 +31,7 @@ export function QueuePage() {
   const client = useQueryClient()
   const [unitId, setUnitId] = useState('')
   const [walkIn, setWalkIn] = useState(false)
+  const [tabId, setTabId] = useState<string | null>(null)
   useDocumentTitle('Fila')
 
   const key = ['queue', org.id, unitId]
@@ -66,6 +68,7 @@ export function QueuePage() {
 
   const VisitActions = ({ visit }: { visit: Visit }) => (
     <div className="flex flex-wrap gap-1.5">
+      {visit.tab && <Button size="sm" variant="secondary" icon={<ReceiptText className="size-4" aria-hidden />} onClick={() => setTabId(visit.tab!.id)}>Comanda {visit.tab.label}</Button>}
       {visit.allowed_actions.map((a) => ACTION_LABEL[a] && (
         <Button key={a} size="sm" variant={ACTION_LABEL[a].tone ?? 'ghost'} icon={ACTION_LABEL[a].icon}
           loading={act.isPending && act.variables?.visit.id === visit.id && act.variables.action === a}
@@ -168,6 +171,7 @@ export function QueuePage() {
         </div>
       )}
 
+      {tabId && <TabSheet orgId={org.id} tabId={tabId} onClose={() => setTabId(null)} />}
       {walkIn && data && <WalkInSheet orgId={org.id} unitId={data.unit.id} professionals={data.professionals}
         onClose={() => setWalkIn(false)} onSaved={() => { setWalkIn(false); refresh(); toast.success('Encaixe na fila.') }} />}
     </>

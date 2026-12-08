@@ -279,6 +279,7 @@ export type Visit = {
   waiting_min: number | null
   called_time: string | null
   call_count: number
+  tab: { id: string; label: string; status: string } | null
   allowed_actions: string[]
 }
 
@@ -330,4 +331,59 @@ export type TvState = {
   server_time: string
   organization: { name: string; palette: Palette; has_logo: boolean }
   realtime: { key: string; host: string; port: number; scheme: string; channel: string } | null
+}
+
+export type TabSummary = {
+  id: string
+  number: number
+  label: string
+  status: 'open' | 'closed' | 'paid' | 'cancelled'
+  status_label: string
+  name: string
+  client: Option | null
+  professional: Option | null
+  unit: Option
+  date: string
+  kind_label: string
+  items_count: number
+  total_cents: number
+  total_label: string
+  opened_time: string
+}
+
+export type TabItem = {
+  id: string
+  service_id: string
+  name: string
+  quantity: number
+  price_label: string
+  gross_cents: number
+  gross_label: string
+  discount_cents: number
+  discount_label: string | null
+  courtesy: boolean
+  adjust_reason: string | null
+  net_cents: number
+  final_cents: number
+  final_label: string
+  professional: Option
+  allowed_actions: string[]
+}
+
+export type TabDetail = TabSummary & {
+  version: number
+  items: TabItem[]
+  totals: {
+    gross_cents: number; item_discounts_cents: number; courtesies_cents: number; subtotal_cents: number
+    discount_cents: number; surcharge_cents: number; total_cents: number
+    gross_label: string; item_discounts_label: string; courtesies_label: string; subtotal_label: string
+    discount_label: string; surcharge_label: string; total_label: string
+  }
+  discount_reason: string | null
+  surcharge_reason: string | null
+  times: { checked_in: string | null; called: string | null; started: string | null; finished: string | null; waiting_min: number | null; duration_min: number | null; in_progress: boolean }
+  visit_status_label: string
+  cancel_reason: string | null
+  allowed_actions: string[]
+  options: { services: { id: string; name: string; price_label: string }[]; professionals: Option[] } | null
 }

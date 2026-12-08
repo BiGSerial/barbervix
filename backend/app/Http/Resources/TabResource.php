@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Domain\Agenda\Availability;
+use App\Domain\Tabs\TabAccess;
+use App\Domain\Tabs\TabTotals;
+use App\Models\Service;
+use App\Models\Tab;
+use App\Models\TabItem;
+use App\Models\Visit;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Tab */
+final class TabResource extends JsonResource
+{
+    /** Lista: sem itens nem tempos. */
+    public bool $summary = false;
+
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        $access = app(TabAccess::class);
+        $tz = $this->unit->timezone;
+        $totals = TabTotals::of($this->resource);
+        $local = fn (?\DateTimeInterface $t) => $t ? CarbonImmutable::instance($t)->setTimezone($tz) : null;
+        $visit = $this->visit;
+
+        $base = [
+            'id' => $this->id,
+            'number' => $this->number,
+            'label' => '#'.$this->number,
+            'status' => $this->status,
+            'status_label' => Tab::statusLabel($this->status),
+            'name' => $this->personName(),
+            'client' => $this->client ? ['id' => $this->client->id, 'name' => $this->client->name] : null,
+            'professional' => $this->professional ? ['id' => $this->professional->id, 'name' => $this->professional->display_name] : null,
+            'unit' => ['id' => $this->unit->id, 'name' => $this->unit->name],
+            'date' => $this->business_date->toDateString(),
+            'kind_label' => $this->appointment_id ? 'Agendado' : 'Encaixe',
+            'items_count' => $this->items->count(),
+            'total_cents' => $totals->total,
+            'total_label' => Money::format($totals->total),
+            'opened_time' => $local($this->created_at)?->format('H:i'),
+        ];
+        if ($this->summary) {
+            return $base;
+        }
+
+        $itemActions = $access->itemActions($this->resource);
+        $started = $local($visit->started_at);
+        $finished = $local($visit->finished_at);
+        $checkedIn = $local($visit->checked_in_at);
+
+        return $base + [
+            'version' => $this->version,
+            'items' => $this->items->map(fn (TabItem $i) => [
+                'id' => $i->id,
+                'service_id' => $i->service_id,
+                'name' => $i->name,
+                'quantity' => $i->quantity,
+                'price_label' => Money::format($i->price_cents),
+                'gross_cents' => $i->grossCents(),
+                'gross_label' => Money::format($i->grossCents()),
+                'discount_cents' => $i->courtesy ? $i->grossCents() : $i->discount_cents,
+                'discount_label' => $i->courtesy ? 'Cortesia' : ($i->discount_cents > 0 ? '− '.Money::format($i->discount_cents) : null),
+                'courtesy' => $i->courtesy,
+                'adjust_reason' => $i->adjust_reason,
+                'net_cents' => $i->netCents(),
+                'final_cents' => $totals->finalByItem[$i->id] ?? 0,
+                'final_label' => Money::format($totals->finalByItem[$i->id] ?? 0),
+                'professional' => ['id' => $i->professional->id, 'name' => $i->professional->display_name],
+                'allowed_actions' => $itemActions,
+            ])->values()->all(),
+            'totals' => $totals->toArray() + [
+                'gross_label' => Money::format($totals->gross),
+                'item_discounts_label' => Money::format($totals->itemDiscounts),
+                'courtesies_label' => Money::format($totals->courtesies),
+                'subtotal_label' => Money::format($totals->subtotal),
+                'discount_label' => Money::format($totals->discount),
+                'surcharge_label' => Money::format($totals->surcharge),
+                'total_label' => Money::format($totals->total),
+            ],
+            'discount_reason' => $this->discount_reason,
+            'surcharge_reason' => $this->surcharge_reason,
+            'times' => [
+                'checked_in' => $checkedIn?->format('H:i'),
+                'called' => $local($visit->called_at)?->format('H:i'),
+                'started' => $started?->format('H:i'),
+                'finished' => $finished?->format('H:i'),
+                'waiting_min' => $checkedIn && $started ? (int) $checkedIn->diffInMinutes($started) : null,
+                'duration_min' => $started ? (int) $started->diffInMinutes($finished ?? CarbonImmutable::now()) : null,
+                'in_progress' => $started !== null && $finished === null,
+            ],
+            'visit_status_label' => Visit::statusLabel($visit->status),
+            'cancel_reason' => $this->cancel_reason,
+            'allowed_actions' => $actions = $access->actions($this->resource),
+            // Opções para lançar serviço: só o que a unidade oferece hoje, com o preço que será congelado.
+            'options' => in_array('add_item', $actions, true) ? self::options($this->resource) : null,
+        ];
+    }
+
+    /** @return array{services: list<array{id: string, name: string, price_label: string}>, professionals: list<array{id: string, name: string}>} */
+    private static function options(Tab $tab): array
+    {
+        $services = Service::query()->where('status', 'active')
+            ->join('service_unit', 'service_unit.service_id', '=', 'services.id')->where('service_unit.unit_id', $tab->unit_id)
+            ->orderBy('services.name')->get(['services.id', 'services.name', 'services.price_cents', 'service_unit.price_cents as unit_price']);
+
+        return [
+            'services' => array_values($services->map(fn ($sv) => [
+                'id' => (string) $sv->id, 'name' => (string) $sv->name,
+                'price_label' => Money::format($sv->getAttribute('unit_price') === null ? (int) $sv->price_cents : (int) $sv->getAttribute('unit_price')),
+            ])->all()),
+            'professionals' => array_map(fn ($p) => ['id' => $p->id, 'name' => $p->display_name], Availability::professionalsOf($tab->unit)),
+        ];
+    }
+}

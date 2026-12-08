@@ -11,7 +11,8 @@ use App\Support\Tenancy\TenantContext;
 /** Quem vê e quem mexe na agenda (permissões da 1.3). */
 final class AgendaAccess
 {
-    private bool $ownLoaded = false;
+    /** Acesso (membership) para o qual o cache vale. */
+    private ?string $ownLoaded = null;
 
     private ?string $own = null;
 
@@ -20,10 +21,12 @@ final class AgendaAccess
     /** Profissional vinculado ao acesso de quem está usando, se houver. */
     public function ownProfessionalId(): ?string
     {
-        if (! $this->ownLoaded) {
-            $id = Professional::query()->where('membership_id', $this->context->membership()->id)->value('id');
+        // Cache amarrado ao acesso atual: o objeto pode sobreviver entre requisições (testes, Octane).
+        $membershipId = $this->context->membership()->id;
+        if ($this->ownLoaded !== $membershipId) {
+            $id = Professional::query()->where('membership_id', $membershipId)->value('id');
             $this->own = is_string($id) ? $id : null;
-            $this->ownLoaded = true;
+            $this->ownLoaded = $membershipId;
         }
 
         return $this->own;

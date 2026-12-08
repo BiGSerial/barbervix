@@ -45,6 +45,9 @@ final class VisitResource extends JsonResource
             'waiting_min' => $this->status === Visit::WAITING ? (int) $checkedIn->diffInMinutes($now) : null,
             'called_time' => $this->called_at ? CarbonImmutable::instance($this->called_at)->setTimezone($tz)->format('H:i') : null,
             'call_count' => $this->call_count,
+            'tab' => $this->relationLoaded('tab') && $this->tab
+                ? ['id' => $this->tab->id, 'label' => '#'.$this->tab->number, 'status' => $this->tab->status]
+                : null,
             'allowed_actions' => app(QueueAccess::class)->visitActions($this->resource),
         ];
     }

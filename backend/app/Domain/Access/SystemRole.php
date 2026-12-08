@@ -39,15 +39,17 @@ enum SystemRole: string
                 Permission::SchedulesManage, Permission::BlocksManage,
                 Permission::AgendaOwn, Permission::AgendaView, Permission::AgendaManage, Permission::ClientsView, Permission::ClientsManage,
                 Permission::QueueView, Permission::QueueManage, Permission::QueueCall, Permission::DisplaysManage,
+                Permission::TabsView, Permission::TabsOwn, Permission::TabsManage, Permission::TabsDiscount, Permission::TabsCancel,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
                 Permission::ServicesView, Permission::ProfessionalsView, Permission::BlocksManage,
                 Permission::AgendaOwn, Permission::AgendaView, Permission::AgendaManage, Permission::ClientsView, Permission::ClientsManage,
                 Permission::QueueView, Permission::QueueManage,
+                Permission::TabsView, Permission::TabsOwn, Permission::TabsManage,
             ],
-            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall],
-            self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView],
+            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall, Permission::TabsOwn],
+            self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView, Permission::TabsView],
         };
     }
 }

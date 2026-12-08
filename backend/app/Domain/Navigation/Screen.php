@@ -14,6 +14,7 @@ enum Screen: string
     case Home = 'home';
     case Agenda = 'agenda';
     case Queue = 'queue';
+    case Tabs = 'tabs';
     case Clients = 'clients';
     case Services = 'services';
     case Professionals = 'professionals';
@@ -30,6 +31,7 @@ enum Screen: string
             self::Home => 'Início',
             self::Agenda => 'Agenda',
             self::Queue => 'Fila',
+            self::Tabs => 'Comandas',
             self::Clients => 'Clientes',
             self::Services => 'Serviços',
             self::Professionals => 'Profissionais',
@@ -48,6 +50,7 @@ enum Screen: string
             self::Home => 'inicio',
             self::Agenda => 'agenda',
             self::Queue => 'fila',
+            self::Tabs => 'comandas',
             self::Clients => 'clientes',
             self::Services => 'servicos',
             self::Professionals => 'profissionais',
@@ -76,6 +79,7 @@ enum Screen: string
             self::Home => null,
             self::Agenda => Permission::AgendaOwn,
             self::Queue => Permission::QueueView,
+            self::Tabs => Permission::TabsOwn,
             self::Clients => Permission::ClientsView,
             self::Services => Permission::ServicesView,
             self::Professionals => Permission::ProfessionalsView,

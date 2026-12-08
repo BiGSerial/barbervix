@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StationController;
+use App\Http\Controllers\Api\V1\TabController;
 use App\Http\Controllers\Api\V1\TimeBlockController;
 use App\Http\Controllers\Api\V1\TvController;
 use App\Http\Controllers\Api\V1\UnitController;
@@ -106,6 +107,20 @@ Route::prefix('v1')->group(function () {
                 Route::patch('displays/{display}', [DisplayController::class, 'update'])->whereUuid('display');
                 Route::post('displays/{display}/pairing', [DisplayController::class, 'pairing'])->whereUuid('display')->middleware('throttle:sensitive');
                 Route::post('displays/{display}/disconnect', [DisplayController::class, 'disconnect'])->whereUuid('display');
+
+                Route::get('tabs', [TabController::class, 'index']);
+                Route::post('tabs', [TabController::class, 'store']);
+                Route::prefix('tabs/{tab}')->whereUuid('tab')->group(function () {
+                    Route::get('/', [TabController::class, 'show']);
+                    Route::post('items', [TabController::class, 'addItem'])->name('tabs.items.store');
+                    Route::patch('items/{item}', [TabController::class, 'updateItem'])->whereUuid('item')->name('tabs.items.update');
+                    Route::post('items/{item}/remove', [TabController::class, 'removeItem'])->whereUuid('item')->name('tabs.items.remove');
+                    Route::post('items/{item}/adjust', [TabController::class, 'adjustItem'])->whereUuid('item')->name('tabs.items.adjust');
+                    Route::post('adjust', [TabController::class, 'adjust'])->name('tabs.adjust');
+                    Route::post('close', [TabController::class, 'close'])->name('tabs.close');
+                    Route::post('reopen', [TabController::class, 'reopen'])->name('tabs.reopen');
+                    Route::post('cancel', [TabController::class, 'cancel'])->name('tabs.cancel');
+                });
 
                 Route::get('queue', [QueueController::class, 'show']);
                 Route::post('queue/call-next', [QueueController::class, 'callNext']);

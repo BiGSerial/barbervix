@@ -2,6 +2,7 @@
 
 namespace App\Actions\Queue;
 
+use App\Actions\Tabs\ManageTab;
 use App\Audit\AuditLogger;
 use App\Domain\Queue\QueueAccess;
 use App\Domain\Queue\QueueOrder;
@@ -23,6 +24,7 @@ final class ManageQueue
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly QueueAccess $access,
+        private readonly ManageTab $tabs,
     ) {}
 
     /** Check-in de agendamento (recepção ou link). Idempotente (P1). */
@@ -155,6 +157,12 @@ final class ManageQueue
                 default => throw new BusinessRuleException('invalid_transition', 'Ação desconhecida.'),
             };
             $visit->save();
+            if ($action === 'start') {
+                $this->tabs->openFor($visit); // comanda nasce com o atendimento (1.6, M1)
+            }
+            if ($action === 'finish') {
+                $this->tabs->closeOnFinish($visit); // M15
+            }
             if ($action === 'finish' && $visit->appointment_id !== null) {
                 Appointment::query()->whereKey($visit->appointment_id)->where('status', Appointment::SCHEDULED)->update(['status' => Appointment::COMPLETED]);
             }

@@ -32,6 +32,11 @@ enum Permission: string
     case QueueManage = 'queue.manage';
     case QueueCall = 'queue.call';
     case DisplaysManage = 'displays.manage';
+    case TabsView = 'tabs.view';
+    case TabsOwn = 'tabs.own';
+    case TabsManage = 'tabs.manage';
+    case TabsDiscount = 'tabs.discount';
+    case TabsCancel = 'tabs.cancel';
 
     public function label(): string
     {
@@ -57,6 +62,11 @@ enum Permission: string
             self::QueueManage => 'Check-in, encaixe e controle da fila',
             self::QueueCall => 'Chamar e atender clientes da fila',
             self::DisplaysManage => 'Configurar o painel da TV',
+            self::TabsView => 'Ver as comandas da unidade',
+            self::TabsOwn => 'Ver e lançar serviços nas próprias comandas',
+            self::TabsManage => 'Abrir, lançar itens, fechar e reabrir comandas',
+            self::TabsDiscount => 'Dar desconto, cortesia e acréscimo',
+            self::TabsCancel => 'Cancelar comandas',
         };
     }
 

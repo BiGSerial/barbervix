@@ -101,3 +101,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Segredos do Reverb no `.env` (fora do git). Em produção: chaves próprias, TLS (`wss`) e
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
+
+## Entrega 1.6 — revisão
+- Totais, rateio e limites calculados só no servidor. A tela recebe valores prontos (`*_label`) e as
+  ações possíveis (`allowed_actions`, inclusive por item).
+- Concorrência: trava de linha (`FOR UPDATE`) + `version` em toda alteração. Mudança concorrente é
+  recusada (`tab_changed`), nunca sobrescrita em silêncio (testado).
+- Desconto, cortesia e acréscimo exigem `tabs.discount` e motivo; cancelamento exige `tabs.cancel` e
+  motivo. Tudo auditado com antes/depois. Limites no banco (`CHECK`): desconto do item ≤ bruto,
+  acréscimo ≤ R$ 10.000, quantidade 1–10.
+- Profissional vê e lança só nas próprias comandas (404 nas demais, testado).
+- Número da comanda serializado por trava na unidade; único por unidade e dia no banco.
+- Corrigido: cache do profissional vinculado (`AgendaAccess`) agora é amarrado ao acesso atual, para
+  não vazar entre requisições em processo longo.

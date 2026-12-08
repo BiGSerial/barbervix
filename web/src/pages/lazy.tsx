@@ -16,3 +16,4 @@ export const QueuePage = lazy(() => import('./QueuePage').then((m) => ({ default
 export const PublicCheckInPage = lazy(() => import('./PublicCheckInPage').then((m) => ({ default: m.PublicCheckInPage })))
 export const DisplaysPage = lazy(() => import('./DisplaysPage').then((m) => ({ default: m.DisplaysPage })))
 export const TvPage = lazy(() => import('./TvPage').then((m) => ({ default: m.TvPage })))
+export const TabsPage = lazy(() => import('./TabsPage').then((m) => ({ default: m.TabsPage })))

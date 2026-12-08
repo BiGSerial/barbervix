@@ -26,6 +26,11 @@
 | T15 | Nome reduzido no painel da TV ("João S.", "João" ou "J. S.") | Clientes | Chamar o cliente para o atendimento | Execução de contrato (V); minimização | Não armazenado à parte: calculado a cada consulta; aparece só no dia, enquanto há chamada | Qualquer pessoa no salão (tela pública) | Some ao fim do dia |
 | T16 | Aparelho da TV (hash do token, último acesso) | — (aparelho da barbearia) | Segurança do painel | Legítimo interesse (IX) | `displays` | Gerência | Enquanto a tela existir |
 
+| T17 | Comanda: serviços consumidos, valores, descontos e motivos, tempos do atendimento | Clientes | Cobrança e prestação de contas | Execução de contrato (V); obrigação legal/regulatória para registros financeiros (II) | `tabs`, `tab_items` | Recepção/gerência; profissional só as próprias | A definir com a contabilidade (`retencao.md`) |
+
+> T17: o motivo de desconto/cortesia é texto livre: a tela pede para não registrar dado sensível
+> (saúde etc.). Profissional não vê comandas de outros. Valores não vão para log, só para a auditoria.
+
 > T15: o painel é uma exibição pública, por isso a barbearia escolhe o formato do nome por unidade
 > (o mais reduzido é "J. S."). Telefone, nome completo e serviço nunca vão para a TV. Os eventos em
 > tempo real não levam dado pessoal, só o id da unidade.

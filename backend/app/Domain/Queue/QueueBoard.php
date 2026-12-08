@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /** Quadro da fila de uma unidade, pronto para exibir. */
 final class QueueBoard
 {
-    private const WITH = ['unit', 'appointment.items', 'appointment.client', 'client', 'preferredProfessional', 'professional', 'station'];
+    private const WITH = ['unit', 'appointment.items', 'appointment.client', 'client', 'preferredProfessional', 'professional', 'station', 'tab'];
 
     public function __construct(private readonly QueueAccess $access) {}
 
