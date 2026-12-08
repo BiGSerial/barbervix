@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Organizations\CreateOrganization;
 use App\Actions\Units\SaveUnit;
+use App\Models\Organization;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
@@ -19,6 +20,12 @@ class DatabaseSeeder extends Seeder
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Seeder de demonstração não roda em produção.');
+        }
+
+        if (Organization::query()->where('slug', 'barbearia-demo')->exists()) {
+            $this->command->info('Organização de demonstração já existe; nada a fazer.');
+
+            return;
         }
 
         $result = $create('Barbearia Demo', 'Dono Demo', 'dono@demo.barbervix.local');
