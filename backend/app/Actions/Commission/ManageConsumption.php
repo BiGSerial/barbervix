@@ -33,6 +33,9 @@ final class ManageConsumption
             ?? throw new BusinessRuleException('professional_unavailable', 'Escolha um profissional ativo desta unidade.', 422, ['professional_id' => ['Profissional inválido.']]);
         $product = Product::query()->whereKey((string) ($data['product_id'] ?? ''))->where('status', Product::ACTIVE)->first()
             ?? throw new BusinessRuleException('product_inactive', 'Produto não encontrado ou inativo.', 422, ['product_id' => ['Produto inválido.']]);
+        if (! $product->forSale()) {
+            throw new BusinessRuleException('product_not_for_sale', 'Insumo não é lançado como consumo da equipe.', 422, ['product_id' => ['Produto de uso interno.']]); // F6
+        }
         $quantity = (int) $data['quantity'];
 
         return DB::transaction(function () use ($unit, $professional, $product, $quantity, $data, $actor) {
@@ -40,7 +43,7 @@ final class ManageConsumption
             $consumption = new ProfessionalConsumption([
                 'unit_id' => $unit->id, 'professional_id' => $professional->id, 'product_id' => $product->id, 'product_name' => $product->name,
                 // Preço para a equipe, se houver; senão o normal. Normal e custo ficam copiados para o relatório.
-                'quantity' => $quantity, 'unit_price_cents' => $price = $product->staff_price_cents ?? $product->price_cents,
+                'quantity' => $quantity, 'unit_price_cents' => $price = (int) ($product->staff_price_cents ?? $product->price_cents),
                 'regular_price_cents' => $product->price_cents, 'unit_cost_cents' => $product->cost_cents, 'total_cents' => $price * $quantity,
                 'consumed_at' => $now, 'business_date' => $now->setTimezone($unit->timezone)->toDateString(),
                 'status' => ProfessionalConsumption::OPEN, 'created_by' => $actor->id,

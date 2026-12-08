@@ -146,10 +146,13 @@ final class ManageTab
         if ($product === null) {
             throw new BusinessRuleException('product_unavailable', 'Produto inativo ou não encontrado.', 422, ['product_id' => ['Produto indisponível.']]);
         }
+        if (! $product->forSale()) {
+            throw new BusinessRuleException('product_not_for_sale', 'Insumo não é vendido na comanda.', 422, ['product_id' => ['Produto de uso interno.']]); // F6
+        }
         $professional = isset($data['professional_id']) ? $this->professionalFor($tab, $data['professional_id']) : null;
         $professionalId = $professional !== null ? $professional->id : $tab->professional_id; // E11
         $item = new TabItem([
-            'kind' => TabItem::PRODUCT, 'product_id' => $product->id, 'name' => $product->name, 'price_cents' => $product->price_cents,
+            'kind' => TabItem::PRODUCT, 'product_id' => $product->id, 'name' => $product->name, 'price_cents' => (int) $product->price_cents,
             'quantity' => $data['quantity'] ?? 1, 'professional_id' => $professionalId,
             'position' => ((int) $tab->items->max('position')) + 1, 'created_by' => auth()->id(),
         ]);

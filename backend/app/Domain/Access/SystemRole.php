@@ -42,7 +42,7 @@ enum SystemRole: string
                 Permission::TabsView, Permission::TabsOwn, Permission::TabsManage, Permission::TabsDiscount, Permission::TabsCancel,
                 Permission::CashOperate, Permission::CashManage,
                 Permission::CommissionsOwn, Permission::CommissionsView, Permission::CommissionsManage, Permission::OfflineManage,
-                Permission::ProductsView, Permission::ProductsManage, Permission::StockManage,
+                Permission::ProductsView, Permission::ProductsManage, Permission::StockManage, Permission::ReportsView,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,

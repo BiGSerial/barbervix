@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $id
@@ -46,5 +47,15 @@ class Service extends Model
     public function professionals(): BelongsToMany
     {
         return $this->belongsToMany(Professional::class)->withPivot('duration_min');
+    }
+
+    /**
+     * Ficha técnica (1.16).
+     *
+     * @return HasMany<ServiceSupply, $this>
+     */
+    public function supplies(): HasMany
+    {
+        return $this->hasMany(ServiceSupply::class)->orderBy('position');
     }
 }

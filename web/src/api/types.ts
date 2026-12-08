@@ -494,8 +494,12 @@ export type ProductRow = {
   id: string
   name: string
   barcode: string | null
-  price_cents: number
-  price_label: string
+  /** Vazio para insumo (1.16). */
+  price_cents: number | null
+  price_label: string | null
+  usage: 'sale' | 'supply' | 'both'
+  usage_label: string
+  for_sale: boolean
   status: 'active' | 'inactive'
   status_label: string
   stock: StockLevel
@@ -503,7 +507,7 @@ export type ProductRow = {
   cost_label?: string | null
   /** Preço para a equipe (1.15): o que o colaborador paga no consumo. */
   staff_price_cents: number | null
-  staff_price_label: string
+  staff_price_label: string | null
   has_staff_price: boolean
 }
 
@@ -641,3 +645,58 @@ export type AdjustmentRow = {
 }
 
 export type AdjustmentList = { data: AdjustmentRow[]; meta: { from: string; to: string; can_manage: boolean; max_days_back: number } }
+
+/** Ficha técnica do serviço (1.16). Custos só vêm para quem vê o custo dos produtos. */
+export type SupplyItem = {
+  product_id: string
+  product_name: string
+  product_active: boolean
+  mode: 'quantity' | 'yield'
+  /** "0,5" (milésimos já formatados pelo servidor). */
+  quantity: string | null
+  yield_count: number | null
+  usage_label: string
+  cost_cents?: number | null
+  cost_label?: string
+  product_cost_label?: string | null
+}
+
+export type ServiceSupplies = {
+  service_id: string
+  has_supplies: boolean
+  with_cost: boolean
+  items: SupplyItem[]
+  warnings: string[]
+  total_cents?: number
+  total_label?: string
+  complete?: boolean
+  margins: { unit_id: string; unit_name: string; price_label: string; margin_cents: number; margin_label: string; margin_percent_label: string | null }[]
+  allowed_actions: string[]
+}
+
+export type MarginLine = {
+  name: string
+  quantity: number
+  without_sheet: number
+  revenue_label: string
+  material_label: string
+  commission_label: string
+  margin_cents: number
+  margin_label: string
+  margin_percent_label: string | null
+}
+
+export type ServiceMarginReport = {
+  data: {
+    unit: Option
+    from: string
+    to: string
+    tab_count: number
+    services: (MarginLine & { service_id: string })[]
+    totals: MarginLine
+    products: { product_id: string; name: string; quantity: number; revenue_label: string; cost_label: string; margin_label: string | null; margin_percent_label: string | null }[]
+    product_totals: { quantity: number; revenue_label: string; cost_label: string; margin_label: string }
+    warnings: string[]
+  }
+  meta: { units: Option[] }
+}

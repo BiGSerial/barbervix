@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MarginsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -51,6 +51,7 @@ const router = createBrowserRouter([
           { path: 'caixa', element: <CashPage /> },
           { path: 'comissoes', element: <CommissionsPage /> },
           { path: 'meus-ganhos', element: <EarningsPage /> },
+          { path: 'margens', element: <MarginsPage /> },
           { path: 'configuracoes/comissao', element: <CommissionRulesPage /> },
           { path: 'produtos', element: <ProductsPage /> },
           { path: 'configuracoes/offline', element: <OfflineSettingsPage /> },

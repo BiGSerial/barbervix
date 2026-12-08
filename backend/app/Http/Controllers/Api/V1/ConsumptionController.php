@@ -71,7 +71,7 @@ class ConsumptionController extends Controller
         if (! $this->canManage($unit) && $this->agenda->ownProfessionalId() === null) {
             throw new AuthorizationException;
         }
-        $result = ProductSearch::run($unit->id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active'], false);
+        $result = ProductSearch::run($unit->id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active', 'for_sale' => true], false);
 
         return response()->json(['data' => $result['items'], 'meta' => ['exact_id' => $result['exact']]]);
     }

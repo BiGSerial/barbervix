@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Services\SupplyCost;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $courtesy
  * @property string|null $adjust_reason
  * @property int $position
+ * @property int|null $material_cost_cents custo do material por unidade, congelado no lançamento (1.16, F13)
  * @property string|null $created_by
  * @property-read Professional|null $professional
  * @property-read Product|null $product
@@ -41,7 +43,17 @@ class TabItem extends Model
 
     protected function casts(): array
     {
-        return ['price_cents' => 'integer', 'quantity' => 'integer', 'discount_cents' => 'integer', 'courtesy' => 'boolean', 'position' => 'integer'];
+        return ['price_cents' => 'integer', 'quantity' => 'integer', 'discount_cents' => 'integer', 'material_cost_cents' => 'integer', 'courtesy' => 'boolean', 'position' => 'integer'];
+    }
+
+    protected static function booted(): void
+    {
+        // F13: todo serviço lançado (recepção, agendamento, encaixe) leva o custo do kit daquele momento.
+        static::creating(function (TabItem $item) {
+            if ($item->kind === self::SERVICE && $item->service_id !== null && ! $item->isDirty('material_cost_cents')) {
+                $item->material_cost_cents = SupplyCost::forService($item->service_id)?->totalCents;
+            }
+        });
     }
 
     public function grossCents(): int

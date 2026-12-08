@@ -102,6 +102,19 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.16 — revisão
+- Custo do material, margem e relatório calculados só no servidor, em inteiros (milésimos de unidade e
+  de centavo, sem ponto flutuante gravado); a tela recebe valores prontos (`*_label`).
+- Quantidade aceita só no formato `0.000` (até 3 casas, 0,001–100) e rendimento inteiro 1–10.000;
+  CHECK no banco repete os limites. Ficha substituída inteira numa transação com trava do serviço.
+- Custo e margem só para `products.manage` (quem já vê o custo dos produtos); quem só vê serviços recebe
+  o kit sem valores (testado). Relatório com permissão nova `reports.view` (proprietário e gerente) e
+  acesso à unidade; recepção recebe 403 (testado). Período limitado a 92 dias.
+- Insumo não pode ser vendido nem lançado como consumo (`product_not_for_sale`, testado); a busca da
+  comanda e a do consumo não listam insumos.
+- Custo do material congelado no item da comanda no lançamento (o histórico não muda se o kit mudar).
+- Auditoria `service.supplies_updated` com o kit antes e depois; sem dado pessoal.
+
 ## Entrega 1.15 — revisão
 - Consumo: o profissional só lança para si (o servidor usa o profissional do acesso e recusa outro, 403);
   recepção/gerência (`tabs.manage`) para qualquer um da unidade; só `tabs.manage` cancela (testado).

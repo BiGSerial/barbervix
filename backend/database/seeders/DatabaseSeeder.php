@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Role;
 use App\Models\Service;
+use App\Models\ServiceSupply;
 use App\Models\Station;
 use App\Models\StockMovement;
 use App\Models\Unit;
@@ -75,6 +76,20 @@ class DatabaseSeeder extends Seeder
             $stock->forceFill(['min_quantity' => $min])->save();
             if ($qty > 0) {
                 StockLedger::move($product, $unit->id, StockMovement::ENTRY, $qty, ['unit_cost_cents' => $cost, 'reason' => 'Estoque inicial']);
+            }
+        }
+        // Insumos e ficha técnica (1.16): meia lâmina por atendimento; o creme rende 40 barbas.
+        $blade = Product::create(['name' => 'Lâmina de barbear', 'usage' => Product::SUPPLY, 'cost_cents' => 25]);
+        $cream = Product::create(['name' => 'Creme de barbear 400 g', 'usage' => Product::SUPPLY, 'cost_cents' => 1800]);
+        $gel = Product::create(['name' => 'Gel fixador 1 kg', 'usage' => Product::SUPPLY, 'cost_cents' => 3200]);
+        $byName = Service::query()->pluck('id', 'name');
+        foreach ([
+            'Corte masculino' => [[$blade, 'quantity', 500, null], [$gel, 'yield', null, 60]],
+            'Barba' => [[$blade, 'quantity', 500, null], [$cream, 'yield', null, 40]],
+            'Corte + Barba' => [[$blade, 'quantity', 1000, null], [$cream, 'yield', null, 40], [$gel, 'yield', null, 60]],
+        ] as $service => $kit) {
+            foreach ($kit as $position => [$product, $mode, $milli, $yield]) {
+                ServiceSupply::create(['service_id' => $byName[$service], 'product_id' => $product->id, 'mode' => $mode, 'quantity_milli' => $milli, 'yield_count' => $yield, 'position' => $position]);
             }
         }
         $context->clear();

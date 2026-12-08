@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StationController;
@@ -84,6 +85,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('services', [ServiceController::class, 'index']);
                 Route::post('services', [ServiceController::class, 'store']);
                 Route::patch('services/{service}', [ServiceController::class, 'update'])->whereUuid('service');
+                Route::get('services/{service}/supplies', [ServiceController::class, 'supplies'])->whereUuid('service');
+                Route::put('services/{service}/supplies', [ServiceController::class, 'saveSupplies'])->whereUuid('service');
+                Route::get('reports/service-margins', [ReportController::class, 'serviceMargins']);
 
                 Route::get('professionals', [ProfessionalController::class, 'index']);
                 Route::post('professionals', [ProfessionalController::class, 'store']);

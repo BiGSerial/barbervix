@@ -20,6 +20,7 @@ enum Screen: string
     case Products = 'products';
     case Commissions = 'commissions';
     case Earnings = 'earnings';
+    case Margins = 'margins';
     case CommissionRules = 'commission_rules';
     case Offline = 'offline';
     case Clients = 'clients';
@@ -43,6 +44,7 @@ enum Screen: string
             self::Products => 'Produtos',
             self::Commissions => 'Comissões',
             self::Earnings => 'Meus ganhos',
+            self::Margins => 'Margem dos serviços',
             self::CommissionRules => 'Regras de comissão',
             self::Offline => 'Contingência offline',
             self::Clients => 'Clientes',
@@ -68,6 +70,7 @@ enum Screen: string
             self::Products => 'produtos',
             self::Commissions => 'comissoes',
             self::Earnings => 'meus-ganhos',
+            self::Margins => 'margens',
             self::CommissionRules => 'configuracoes/comissao',
             self::Offline => 'configuracoes/offline',
             self::Clients => 'clientes',
@@ -103,6 +106,7 @@ enum Screen: string
             self::Products => Permission::ProductsView,
             self::Commissions => Permission::CommissionsView, // gerência (1.14); o profissional usa "Meus ganhos"
             self::Earnings => Permission::CommissionsOwn,
+            self::Margins => Permission::ReportsView,
             self::CommissionRules => Permission::CommissionsManage,
             self::Offline => Permission::QueueManage,
             self::Clients => Permission::ClientsView,

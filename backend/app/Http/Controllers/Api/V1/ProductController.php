@@ -121,7 +121,7 @@ final class ProductController extends Controller
             return response()->json(['error' => ['code' => 'tab_not_open', 'message' => 'A comanda não está aberta para lançar itens.']], 409);
         }
         $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:80'], 'code' => ['sometimes', 'nullable', 'string', 'max:64']]);
-        $result = ProductSearch::run($model->unit_id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active'], false);
+        $result = ProductSearch::run($model->unit_id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active', 'for_sale' => true], false);
 
         return response()->json(['data' => $result['items'], 'meta' => ['exact_id' => $result['exact']]]);
     }
@@ -159,20 +159,21 @@ final class ProductController extends Controller
         ];
     }
 
-    /** @return array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, staff_price_cents?: int|null, status?: string} */
+    /** @return array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string} */
     private function validated(Request $request, bool $creating): array
     {
         $required = $creating ? 'required' : 'sometimes';
 
-        /** @var array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, staff_price_cents?: int|null, status?: string} */
+        /** @var array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string} */
         return $request->validate([
             'name' => [$required, 'string', 'min:2', 'max:80'],
             'barcode' => ['sometimes', 'nullable', 'string', 'max:64'],
-            'price_cents' => [$required, 'integer', 'between:1,1000000'],
+            'usage' => ['sometimes', Rule::in([Product::SALE, Product::SUPPLY, Product::BOTH])],
+            'price_cents' => [$creating ? 'required_unless:usage,supply' : 'sometimes', 'nullable', 'integer', 'between:1,1000000'],
             'cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
             'staff_price_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
             'status' => ['sometimes', Rule::in([Product::ACTIVE, Product::INACTIVE])],
-        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe']);
+        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe', 'usage' => 'uso']);
     }
 
     private function stockAllowed(Unit $unit): bool

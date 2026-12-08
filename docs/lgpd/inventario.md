@@ -33,6 +33,9 @@
 | T23 | Acerto de comissão e recibo assinado: valores pagos, vales/bônus, forma de pagamento informada; assinatura desenhada (imagem), data/hora, IP e navegador de quem assinou, hash de evidência; motivo de contestação | Equipe (profissionais) | Comprovar o pagamento da comissão ao profissional | Execução de contrato (V); exercício regular de direitos (VI) | `commission_payouts`, `commission_payout_lines` | Gerência (sem IP/navegador na tela); o próprio profissional; IP e navegador só no banco, como prova | Com os registros financeiros; sugestão 5 anos, a confirmar com a contabilidade (`retencao.md`) |
 | T24 | Conta do profissional: consumo de produtos (o quê, quanto, data e hora, quem lançou), vales/adiantamentos e bônus (valor, data, forma informada, descrição) | Equipe (profissionais) | Descontar ou somar no acerto e comprovar o que foi pago | Execução de contrato (V); exercício regular de direitos (VI) | `professional_consumptions`, `professional_adjustments` | Gerência; recepção (consumo); o próprio profissional | Com os registros financeiros (`retencao.md`) |
 
+> 1.16 (ficha técnica e margem): não cria tratamento novo de dado pessoal. O relatório de margem é
+> agregado por serviço e produto; a comissão aparece somada por serviço, sem nome de profissional.
+
 > T21: a câmera só é ligada quando a pessoa toca em "Ler código"; a imagem é processada no aparelho
 > e **não é enviada nem guardada** (só o texto do código vai ao servidor). Motivo de perda/contagem é
 > texto livre: a tela pede para não registrar dado pessoal.

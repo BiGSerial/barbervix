@@ -140,7 +140,7 @@ function ProductLine({ product: p, onOpen }: { product: ProductRow; onOpen: () =
       <button type="button" onClick={onOpen} className={cx('flex w-full items-center gap-3 p-3 text-left hover:bg-surface-2 sm:px-4', p.status === 'inactive' && 'opacity-60')}>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-ink">{p.name}</p>
-          <p className="truncate text-sm text-muted">{p.barcode ? <span className="font-mono">{p.barcode}</span> : 'Sem código'} · {p.price_label}</p>
+          <p className="truncate text-sm text-muted">{p.barcode ? <span className="font-mono">{p.barcode}</span> : 'Sem código'} · {p.price_label ?? p.usage_label}</p>
         </div>
         <StockBadge stock={p.stock} />
         <span className="min-w-12 text-right"><span className="block text-lg font-semibold tabular-nums text-ink">{p.stock.quantity}</span><span className="text-xs text-muted">em estoque</span></span>
@@ -167,7 +167,7 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={p?.name ?? 'Produto'}
-      description={p ? `${p.barcode ? `Código ${p.barcode}` : 'Sem código'} · ${p.price_label}${p.status === 'inactive' ? ' · inativo' : ''}` : undefined}
+      description={p ? `${p.barcode ? `Código ${p.barcode}` : 'Sem código'} · ${p.price_label ?? p.usage_label}${p.status === 'inactive' ? ' · inativo' : ''}` : undefined}
       footer={p?.allowed_actions.includes('edit') && <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={onEdit}>Editar produto</Button>}>
       {query.isPending ? <Loading /> : query.error ? <ErrorAlert error={query.error} /> : p && (
         <div className="flex flex-col gap-5">
@@ -216,9 +216,10 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
 
           {p.cost_label !== undefined && (
             <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-surface-2 p-3 text-sm">
-              <div><dt className="text-xs text-muted">Preço de venda</dt><dd className="font-semibold tabular-nums text-ink">{p.price_label}</dd></div>
+              <div><dt className="text-xs text-muted">Uso</dt><dd className="font-semibold text-ink">{p.usage_label}</dd></div>
+              <div><dt className="text-xs text-muted">Preço de venda</dt><dd className="font-semibold tabular-nums text-ink">{p.price_label ?? 'Não é vendido'}</dd></div>
               <div><dt className="text-xs text-muted">Custo (só gerência)</dt><dd className="font-semibold tabular-nums text-ink">{p.cost_label ?? '—'}</dd></div>
-              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{p.has_staff_price ? p.staff_price_label : 'Igual ao de venda'}</dd></div>
+              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{!p.for_sale ? '—' : p.has_staff_price ? p.staff_price_label : 'Igual ao de venda'}</dd></div>
             </dl>
           )}
 
@@ -312,11 +313,13 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
   const [price, setPrice] = useState<number | null>(product?.price_cents ?? null)
   const [cost, setCost] = useState<number | null>(product?.cost_cents ?? null)
   const [staffPrice, setStaffPrice] = useState<number | null>(product?.staff_price_cents ?? null)
+  const [usage, setUsage] = useState<ProductRow['usage']>(product?.usage ?? 'sale')
   const [active, setActive] = useState(product ? product.status === 'active' : true)
   const [scanning, setScanning] = useState(false)
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, barcode: barcode.trim() || null, price_cents: price, cost_cents: cost, staff_price_cents: staffPrice, status: active ? 'active' : 'inactive' }
+      const supply = usage === 'supply'
+      const body = { name, barcode: barcode.trim() || null, usage, price_cents: supply ? null : price, cost_cents: cost, staff_price_cents: supply ? null : staffPrice, status: active ? 'active' : 'inactive' }
       return product
         ? api.patch<{ data: ProductRow }>(`/organizations/${orgId}/products/${product.id}`, body)
         : api.post<{ data: ProductRow }>(`/organizations/${orgId}/products`, body)
@@ -339,12 +342,24 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
           <Button type="button" variant="secondary" size="icon" aria-label="Ler código com a câmera" onClick={() => setScanning(true)}><ScanBarcode className="size-5" aria-hidden /></Button>
         </div>
         {other && <Button type="button" size="sm" variant="ghost" className="self-start" onClick={() => onOpenOther(other.id)}>Abrir {other.name}</Button>}
-        <div className="grid grid-cols-2 gap-3">
-          <MoneyField label="Preço de venda" cents={price} onChange={setPrice} error={fields.price_cents} />
-          <MoneyField label="Custo (opcional)" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Só a gerência vê." />
-        </div>
-        <MoneyField label="Preço para a equipe (opcional)" cents={staffPrice} onChange={setStaffPrice} error={fields.staff_price_cents}
-          hint="Quanto o profissional paga quando consome. Vazio: o mesmo preço de venda. Zero: sem custo para a equipe." />
+        <SelectField label="Uso" value={usage} onChange={(e) => setUsage(e.target.value as ProductRow['usage'])} error={fields.usage}
+          hint={usage === 'supply' ? 'Insumo é gasto nos serviços (lâmina, creme, gel): não é vendido nem consumido pela equipe.' : 'Produtos à venda também podem entrar na ficha técnica dos serviços.'}>
+          <option value="sale">Venda</option>
+          <option value="supply">Insumo (uso nos serviços)</option>
+          <option value="both">Venda e insumo</option>
+        </SelectField>
+        {usage === 'supply'
+          ? <MoneyField label="Custo" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Custo de uma unidade (ex.: uma lâmina, um pote). Só a gerência vê." />
+          : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <MoneyField label="Preço de venda" cents={price} onChange={setPrice} error={fields.price_cents} />
+                <MoneyField label="Custo (opcional)" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Só a gerência vê." />
+              </div>
+              <MoneyField label="Preço para a equipe (opcional)" cents={staffPrice} onChange={setStaffPrice} error={fields.staff_price_cents}
+                hint="Quanto o profissional paga quando consome. Vazio: o mesmo preço de venda. Zero: sem custo para a equipe." />
+            </>
+          )}
         {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
         <button type="submit" hidden />
       </form>

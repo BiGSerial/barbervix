@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock, MoreHorizontal, Pencil, Plus, Power, Scissors, Search } from 'lucide-react'
+import { ClipboardList, Clock, MoreHorizontal, Pencil, Plus, Power, Scissors, Search } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { api } from '../api/client'
 import type { CollectionMeta, Option, Service } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { MoneyField } from '../components/forms'
+import { SupplySheet } from '../components/services/SupplySheet'
 import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -21,6 +22,7 @@ export function ServicesPage() {
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<Service | 'new' | null>(null)
   const [confirming, setConfirming] = useState<Service | null>(null)
+  const [kit, setKit] = useState<Service | null>(null)
   const [search, setSearch] = useState('')
   useDocumentTitle('Serviços')
 
@@ -76,11 +78,11 @@ export function ServicesPage() {
           action={canCreate && <Button onClick={() => setEditing('new')}>Cadastrar o primeiro</Button>} />
       ) : (
         <div className="flex flex-col gap-8">
-          <ServiceGrid items={active} onEdit={setEditing} onDisable={setConfirming} onEnable={(s) => setStatus.mutate({ service: s, status: 'active' })} />
+          <ServiceGrid items={active} onKit={setKit} onEdit={setEditing} onDisable={setConfirming} onEnable={(s) => setStatus.mutate({ service: s, status: 'active' })} />
           {inactive.length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-semibold text-muted">Fora do cardápio</h2>
-              <ServiceGrid items={inactive} onEdit={setEditing} onDisable={setConfirming} onEnable={(s) => setStatus.mutate({ service: s, status: 'active' })} />
+              <ServiceGrid items={inactive} onKit={setKit} onEdit={setEditing} onDisable={setConfirming} onEnable={(s) => setStatus.mutate({ service: s, status: 'active' })} />
             </section>
           )}
         </div>
@@ -91,6 +93,7 @@ export function ServicesPage() {
           onClose={closeSheet}
           onSaved={(created) => { closeSheet(); refresh(); toast.success(created ? 'Serviço cadastrado.' : 'Alterações salvas.') }} />
       )}
+      {kit && <SupplySheet orgId={org.id} service={kit} onClose={() => setKit(null)} />}
       <ConfirmDialog open={!!confirming} onOpenChange={(o) => !o && setConfirming(null)}
         title={`Tirar ${confirming?.name ?? ''} do cardápio?`}
         description="Ele deixa de aparecer para novos agendamentos. O que já foi feito continua no histórico."
@@ -100,8 +103,8 @@ export function ServicesPage() {
   )
 }
 
-function ServiceGrid({ items, onEdit, onDisable, onEnable }: {
-  items: Service[]; onEdit: (s: Service) => void; onDisable: (s: Service) => void; onEnable: (s: Service) => void
+function ServiceGrid({ items, onKit, onEdit, onDisable, onEnable }: {
+  items: Service[]; onKit: (s: Service) => void; onEdit: (s: Service) => void; onDisable: (s: Service) => void; onEnable: (s: Service) => void
 }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -119,6 +122,7 @@ function ServiceGrid({ items, onEdit, onDisable, onEnable }: {
                   {(close) => (
                     <>
                       <MenuItem icon={<Pencil className="size-4" />} onSelect={() => { close(); onEdit(s) }}>Editar</MenuItem>
+                      <MenuItem icon={<ClipboardList className="size-4" />} onSelect={() => { close(); onKit(s) }}>Ficha técnica e margem</MenuItem>
                       {s.status === 'active'
                         ? <MenuItem icon={<Power className="size-4" />} tone="danger" onSelect={() => { close(); onDisable(s) }}>Tirar do cardápio</MenuItem>
                         : <MenuItem icon={<Power className="size-4" />} onSelect={() => { close(); onEnable(s) }}>Voltar ao cardápio</MenuItem>}

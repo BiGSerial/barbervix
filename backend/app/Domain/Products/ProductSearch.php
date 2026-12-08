@@ -12,7 +12,7 @@ final class ProductSearch
     public const LIMIT = 30;
 
     /**
-     * @param  array{q?: string|null, code?: string|null, status?: string|null, low?: bool}  $filters
+     * @param  array{q?: string|null, code?: string|null, status?: string|null, low?: bool, for_sale?: bool}  $filters
      * @return array{items: list<array<string, mixed>>, exact: string|null}
      */
     public static function run(string $unitId, array $filters, bool $withCost = false): array
@@ -34,6 +34,9 @@ final class ProductSearch
         if (($filters['status'] ?? null) !== null && $filters['status'] !== 'all') {
             $query->where('products.status', $filters['status']);
         }
+        if ($filters['for_sale'] ?? false) {
+            $query->where('products.usage', '!=', Product::SUPPLY); // insumo não é vendido nem consumido (F6)
+        }
         if ($filters['low'] ?? false) {
             $query->whereRaw('(coalesce(ps.quantity, 0) <= 0 OR (ps.min_quantity > 0 AND ps.quantity <= ps.min_quantity))');
         }
@@ -53,9 +56,11 @@ final class ProductSearch
 
         return [
             'id' => $p->id, 'name' => $p->name, 'barcode' => $p->barcode,
-            'price_cents' => $p->price_cents, 'price_label' => Money::format($p->price_cents),
+            'price_cents' => $p->price_cents, 'price_label' => $p->price_cents === null ? null : Money::format($p->price_cents),
+            'usage' => $p->usage, 'usage_label' => Product::usageLabel($p->usage), 'for_sale' => $p->forSale(),
             // Preço para a equipe (1.15): o que o colaborador paga no consumo.
-            'staff_price_cents' => $p->staff_price_cents, 'staff_price_label' => Money::format($p->staff_price_cents ?? $p->price_cents),
+            'staff_price_cents' => $p->staff_price_cents,
+            'staff_price_label' => ($p->staff_price_cents ?? $p->price_cents) === null ? null : Money::format((int) ($p->staff_price_cents ?? $p->price_cents)),
             'has_staff_price' => $p->staff_price_cents !== null,
             'status' => $p->status, 'status_label' => $p->status === Product::ACTIVE ? 'Ativo' : 'Inativo',
             'stock' => ['quantity' => $quantity, 'min' => $min, 'level' => $level, 'level_label' => ProductStock::levelLabel($level)],
