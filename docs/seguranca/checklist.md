@@ -87,3 +87,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Limitação registrada: localização do navegador pode ser falsificada. O raio é conveniência, e a
   recepção é a fonte confiável.
 - `composer audit` e `npm audit` sem vulnerabilidades.
+
+## Entrega 1.5 — revisão
+- Pareamento da TV: código de 6 dígitos, 10 min, uso único, guardado como HMAC (chave do app). Limite
+  de 5 tentativas/min por IP. O token do aparelho (64 caracteres aleatórios) é mostrado uma vez e
+  guardado só como SHA-256. Novo código, desconectar ou desativar a tela revogam o token na hora.
+- O token da TV só lê o estado do painel daquela tela (e o logo), sem acesso à API da equipe.
+  Resposta mínima: nome reduzido, cadeira e profissional (configurável).
+- Canais privados assinados pelo servidor: a equipe só na unidade a que tem acesso, a TV só no canal
+  da própria unidade (testado). Eventos sem dado pessoal. O estado sempre vem da API, com as regras.
+- Falha do servidor de tempo real é registrada em log sem dados pessoais e não desfaz nem bloqueia a
+  operação (testado). O evento sai depois do commit.
+- Segredos do Reverb no `.env` (fora do git). Em produção: chaves próprias, TLS (`wss`) e
+  `allowed_origins` restrito ao domínio.
+- `composer audit` e `npm audit` sem vulnerabilidades.

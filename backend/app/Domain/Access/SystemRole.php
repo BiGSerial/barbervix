@@ -38,7 +38,7 @@ enum SystemRole: string
                 Permission::ProfessionalsView, Permission::ProfessionalsManage,
                 Permission::SchedulesManage, Permission::BlocksManage,
                 Permission::AgendaOwn, Permission::AgendaView, Permission::AgendaManage, Permission::ClientsView, Permission::ClientsManage,
-                Permission::QueueView, Permission::QueueManage, Permission::QueueCall,
+                Permission::QueueView, Permission::QueueManage, Permission::QueueCall, Permission::DisplaysManage,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,

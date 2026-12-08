@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Check, Clock, Link2, LogIn, Megaphone, Play, Plus, RotateCcw, UserX, X } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { Appointment, Option, QueueBoard, Visit } from '../api/types'
@@ -11,6 +11,7 @@ import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skele
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
+import { useUnitRealtime } from '../lib/realtime'
 import { copyCheckInLink } from '../components/agenda/presence'
 
 type Response = { data: QueueBoard; meta: { units: Option[] } }
@@ -32,13 +33,16 @@ export function QueuePage() {
   useDocumentTitle('Fila')
 
   const key = ['queue', org.id, unitId]
+  const liveRef = useRef(false)
   const board = useQuery({
     queryKey: key,
     queryFn: () => api.get<Response>(`/organizations/${org.id}/queue${unitId ? `?unit_id=${unitId}` : ''}`),
     placeholderData: (prev) => prev,
-    refetchInterval: 10_000, // tempo real chega com o painel (1.5)
+    refetchInterval: () => (liveRef.current ? 60_000 : 10_000), // ao vivo: consulta só como reserva
   })
   const data = board.data?.data
+  const live = useUnitRealtime(org.id, data?.unit.id)
+  useEffect(() => { liveRef.current = live }, [live])
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['queue', org.id] })
     void client.invalidateQueries({ queryKey: ['agenda', org.id] })
@@ -72,7 +76,7 @@ export function QueuePage() {
 
   return (
     <>
-      <PageHeader title="Fila" description="Só quem está presente entra na fila. Quem não chegou não trava ninguém."
+      <PageHeader title="Fila" description={<>Só quem está presente entra na fila. Quem não chegou não trava ninguém. <LiveBadge live={live} /></>}
         action={data?.allowed_actions.includes('walk_in') && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setWalkIn(true)}>Encaixe</Button>} />
       {(board.data?.meta.units.length ?? 0) > 1 && (
         <div className="mb-4 max-w-xs">
@@ -245,5 +249,13 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
         </SelectField>
       </div>
     </Sheet>
+  )
+}
+
+function LiveBadge({ live }: { live: boolean }) {
+  return (
+    <span className="ml-1 inline-flex items-center gap-1.5 align-middle text-xs font-medium text-muted" title={live ? 'Atualiza sozinho' : 'Atualiza a cada 10 s'}>
+      <span aria-hidden className={cx('size-2 rounded-full', live ? 'bg-success' : 'bg-line')} />{live ? 'Ao vivo' : 'Atualização automática'}
+    </span>
   )
 }

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { type CSSProperties, type MouseEvent, useState } from 'react'
+import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
@@ -9,6 +9,7 @@ import { useCurrentOrg } from '../auth/session'
 import { AppointmentSheet, type NewAppointmentPreset, NewAppointmentSheet } from '../components/agenda/AppointmentSheets'
 import { Avatar, Button, EmptyState, ErrorAlert, PageHeader, SelectField, Skeleton } from '../components/ui'
 import { cx } from '../lib/cx'
+import { useUnitRealtime } from '../lib/realtime'
 import { useDocumentTitle } from '../lib/hooks'
 
 type Response = { data: AgendaDay; meta: { units: Option[] } }
@@ -30,13 +31,16 @@ export function AgendaPage() {
   useDocumentTitle('Agenda')
 
   const key = ['agenda', org.id, unitId, date]
+  const liveRef = useRef(false)
   const agenda = useQuery({
     queryKey: key,
     queryFn: () => api.get<Response>(`/organizations/${org.id}/agenda?${new URLSearchParams([...(unitId ? [['unit_id', unitId]] : []), ...(date ? [['date', date]] : [])])}`),
     placeholderData: (prev) => prev,
-    refetchInterval: 30_000, // tempo real chega com o painel (1.5)
+    refetchInterval: () => (liveRef.current ? 120_000 : 30_000), // ao vivo: consulta só como reserva
   })
   const day = agenda.data?.data
+  const live = useUnitRealtime(org.id, day?.unit.id)
+  useEffect(() => { liveRef.current = live }, [live])
   const canCreate = day?.allowed_actions.includes('create')
   const activePros = (day?.professionals ?? []).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name }))
   const wantsNew = !!params.get('novo') && !!canCreate && !!day

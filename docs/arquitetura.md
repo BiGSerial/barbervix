@@ -4,7 +4,7 @@
 [SPA web / PWA]  [TV (painel)]  [Android — futuro]
         \             |              /
          \            |             /
-          HTTPS  /api/v1  (+ websocket Reverb a partir da 1.5)
+          HTTPS  /api/v1  (+ websocket Reverb: avisos "mudou" sem dados pessoais)
                       |
               Laravel 13 (backend/)
    Controllers → FormRequests → Actions (regras) → Models
@@ -18,10 +18,10 @@
 | Módulo | Entrega | Situação |
 |---|---|---|
 | Acesso, organizações, unidades, auditoria | 1.1 | **implementado** |
-| Catálogo (profissionais, serviços, estações, expedientes) | 1.2 | planejado |
-| Agenda | 1.3 | planejado |
-| Presença e fila | 1.4 | planejado |
-| Painel de chamadas | 1.5 | planejado |
+| Catálogo (profissionais, serviços, estações, expedientes) | 1.2 | **implementado** |
+| Agenda | 1.3 | **implementado** |
+| Presença e fila | 1.4 | **implementado** |
+| Painel de chamadas | 1.5 | **implementado** |
 | Atendimento e comanda | 1.6 | planejado |
 | Caixa | 1.7 | planejado |
 | Comissão básica | 1.8 | planejado |

@@ -90,14 +90,18 @@ class Visit extends Model
         return $this->client->name ?? $this->appointment?->client->name ?? (string) $this->walk_in_name;
     }
 
-    /** "João S." — forma usada em telas públicas (painel). */
-    public function publicName(): string
+    /** Forma usada em telas públicas (painel): "João S.", "João" ou "J. S." (regra T2 da 1.5). */
+    public function publicName(string $format = 'first_initial'): string
     {
         $parts = preg_split('/\s+/', trim($this->personName())) ?: [];
-        $first = $parts[0] ?? '';
-        $last = count($parts) > 1 ? mb_strtoupper(mb_substr((string) end($parts), 0, 1)).'.' : '';
+        $first = (string) ($parts[0] ?? '');
+        $lastInitial = count($parts) > 1 ? mb_strtoupper(mb_substr((string) end($parts), 0, 1)).'.' : '';
 
-        return trim($first.' '.$last);
+        return match ($format) {
+            'first' => $first,
+            'initials' => trim(mb_strtoupper(mb_substr($first, 0, 1)).'. '.$lastInitial),
+            default => trim($first.' '.$lastInitial),
+        };
     }
 
     /** @return BelongsTo<Unit, $this> */

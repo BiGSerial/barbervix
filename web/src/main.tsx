@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, ClientsPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, ClientsPage, DisplaysPage, TvPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -28,6 +28,7 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/entrar', element: <LoginPage /> },
+  { path: '/tv', element: <Suspense fallback={null}><TvPage /></Suspense> },
   { path: '/c/:token', element: <Suspense fallback={null}><PublicCheckInPage /></Suspense> },
   {
     element: <RequireAuth />,
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
           { path: 'equipe', element: <MembersPage /> },
           { path: 'auditoria', element: <HistoryPage /> },
           { path: 'configuracoes/marca', element: <BrandingPage /> },
+          { path: 'configuracoes/painel', element: <DisplaysPage /> },
           { path: 'preferencias', element: <PreferencesPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

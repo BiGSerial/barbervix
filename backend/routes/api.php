@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
@@ -13,10 +14,12 @@ use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\QueueController;
+use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StationController;
 use App\Http\Controllers\Api\V1\TimeBlockController;
+use App\Http\Controllers\Api\V1\TvController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\UnitHoursController;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -29,6 +32,15 @@ Route::prefix('v1')->group(function () {
     // Check-in pelo link do agendamento (sem login; o link assinado é a credencial).
     Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
     Route::post('public/check-in/{token}', [PublicCheckInController::class, 'store'])->middleware('throttle:checkin');
+
+    // TV do painel: pareamento por código e token de aparelho (sem sessão de pessoa).
+    Route::post('tv/pair', [TvController::class, 'pair'])->middleware('throttle:tv-pair');
+    Route::middleware('throttle:tv')->group(function () {
+        Route::get('tv/state', [TvController::class, 'state']);
+        Route::get('tv/logo', [TvController::class, 'logo']);
+        Route::post('tv/realtime/auth', [TvController::class, 'realtimeAuth']);
+    });
+    Route::get('realtime/config', [RealtimeController::class, 'config']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
@@ -86,6 +98,14 @@ Route::prefix('v1')->group(function () {
                 Route::post('appointments/{appointment}/check-in', [AppointmentController::class, 'checkIn'])->whereUuid('appointment');
                 Route::post('appointments/{appointment}/no-show', [AppointmentController::class, 'noShow'])->whereUuid('appointment');
                 Route::get('appointments/{appointment}/check-in-link', [AppointmentController::class, 'checkInLink'])->whereUuid('appointment');
+
+                Route::post('realtime/auth', [RealtimeController::class, 'auth']);
+
+                Route::get('displays', [DisplayController::class, 'index']);
+                Route::post('displays', [DisplayController::class, 'store']);
+                Route::patch('displays/{display}', [DisplayController::class, 'update'])->whereUuid('display');
+                Route::post('displays/{display}/pairing', [DisplayController::class, 'pairing'])->whereUuid('display')->middleware('throttle:sensitive');
+                Route::post('displays/{display}/disconnect', [DisplayController::class, 'disconnect'])->whereUuid('display');
 
                 Route::get('queue', [QueueController::class, 'show']);
                 Route::post('queue/call-next', [QueueController::class, 'callNext']);

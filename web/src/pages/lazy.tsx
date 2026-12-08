@@ -14,3 +14,5 @@ export const AgendaPage = lazy(() => import('./AgendaPage').then((m) => ({ defau
 export const ClientsPage = lazy(() => import('./ClientsPage').then((m) => ({ default: m.ClientsPage })))
 export const QueuePage = lazy(() => import('./QueuePage').then((m) => ({ default: m.QueuePage })))
 export const PublicCheckInPage = lazy(() => import('./PublicCheckInPage').then((m) => ({ default: m.PublicCheckInPage })))
+export const DisplaysPage = lazy(() => import('./DisplaysPage').then((m) => ({ default: m.DisplaysPage })))
+export const TvPage = lazy(() => import('./TvPage').then((m) => ({ default: m.TvPage })))

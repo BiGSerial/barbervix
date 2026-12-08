@@ -40,6 +40,7 @@ docs/      ADRs, regras por etapa, LGPD, segurança, API
 ```bash
 docker compose up -d                       # Postgres 17 + Redis
 cd backend && composer install && php artisan migrate --seed && php artisan serve
+cd backend && php artisan reverb:start       # tempo real (fila, agenda, painel da TV) em :8080
 cd web && npm install && npm run dev       # http://localhost:5173
 cd backend && ./vendor/bin/pest            # testes (banco barbervix_test)
 cd backend && ./vendor/bin/phpstan analyse && ./vendor/bin/pint --test

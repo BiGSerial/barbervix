@@ -43,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('checkin-ip:'.$request->ip()),
         ]);
 
+        // TV: 5 tentativas de código por minuto por IP (T3); estado do painel com folga para a consulta de 5 s.
+        RateLimiter::for('tv-pair', fn (Request $request) => Limit::perMinute(5)->by('tv-pair:'.$request->ip()));
+        RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(60)->by('tv:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by(
             $request->user()?->getAuthIdentifier() ?? $request->ip(),
         ));

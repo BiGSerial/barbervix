@@ -31,6 +31,7 @@ enum Permission: string
     case QueueView = 'queue.view';
     case QueueManage = 'queue.manage';
     case QueueCall = 'queue.call';
+    case DisplaysManage = 'displays.manage';
 
     public function label(): string
     {
@@ -55,6 +56,7 @@ enum Permission: string
             self::QueueView => 'Ver a fila',
             self::QueueManage => 'Check-in, encaixe e controle da fila',
             self::QueueCall => 'Chamar e atender clientes da fila',
+            self::DisplaysManage => 'Configurar o painel da TV',
         };
     }
 

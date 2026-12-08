@@ -32,6 +32,7 @@ final class UnitRequest extends FormRequest
             'state' => ['nullable', Rule::in(UnitOptions::STATES)],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'panel_name_format' => ['sometimes', Rule::in(array_keys(UnitOptions::PANEL_NAME_FORMATS))],
             'late_tolerance_min' => ['sometimes', 'integer', 'between:0,60'],
             'slot_interval_min' => ['sometimes', 'integer', Rule::in(UnitOptions::SLOT_INTERVALS)],
             'checkin_radius_m' => ['sometimes', 'integer', 'between:'.UnitOptions::RADIUS_MIN.','.UnitOptions::RADIUS_MAX],

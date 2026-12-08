@@ -65,6 +65,7 @@ export type Unit = {
   checkin_radius_m: number
   slot_interval_min: number
   late_tolerance_min: number
+  panel_name_format: string
   status: 'active' | 'inactive'
   allowed_actions: string[]
 }
@@ -76,6 +77,7 @@ export type UnitFormOptions = {
   slot_intervals: { value: number; label: string }[]
   slot_interval_default: number
   late_tolerances: { value: number; label: string }[]
+  panel_name_formats: { value: string; label: string }[]
   late_tolerance_default: number
 }
 
@@ -300,4 +302,32 @@ export type PublicCheckIn = {
   presence_label: string | null
   opens_at: string
   radius_m: number
+}
+
+export type DisplayScreen = {
+  id: string
+  unit: Option
+  name: string
+  sectors: string[]
+  show_professional: boolean
+  sound: boolean
+  highlight_sec: number
+  history_count: number
+  status: 'active' | 'inactive'
+  connection: 'paired' | 'pairing' | 'unpaired' | 'inactive'
+  connection_label: string
+  last_seen_label: string | null
+  allowed_actions: string[]
+}
+
+export type TvCall = { call_key: string; name: string; station: string | null; professional: string | null; time: string }
+
+export type TvState = {
+  display: { name: string; sound: boolean; highlight_sec: number; show_professional: boolean }
+  unit: { id: string; name: string; timezone: string }
+  current: TvCall | null
+  history: TvCall[]
+  server_time: string
+  organization: { name: string; palette: Palette; has_logo: boolean }
+  realtime: { key: string; host: string; port: number; scheme: string; channel: string } | null
 }

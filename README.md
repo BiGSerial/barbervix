@@ -16,8 +16,10 @@ cd backend
 cp .env.example .env && composer install
 php artisan key:generate
 sed -i "s#^BLIND_INDEX_KEY=.*#BLIND_INDEX_KEY=$(php -r 'echo base64_encode(random_bytes(32));')#" .env
+for k in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do sed -i "s#^$k=\$#$k=$(php -r 'echo bin2hex(random_bytes(10));')#" .env; done
 php artisan migrate --seed          # cria "Barbearia Demo"
 php artisan serve                   # http://localhost:8000
+php artisan reverb:start            # tempo real em :8080 (opcional: sem ele as telas consultam a cada poucos segundos)
 
 cd ../web && npm install && npm run dev   # http://localhost:5173
 ```

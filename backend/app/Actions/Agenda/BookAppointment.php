@@ -11,6 +11,7 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Professional;
 use App\Models\Unit;
+use App\Support\Realtime;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -69,6 +70,7 @@ final class BookAppointment
                 ]);
             }
             $appointment->load(['unit', 'professional', 'client', 'items', 'visit']);
+            Realtime::changed($unit->id, 'agenda');
             $this->audit->record('appointment.created', $appointment, null, $this->describe($appointment), $unit->id);
 
             return $appointment;
@@ -100,6 +102,7 @@ final class BookAppointment
             $appointment->load(['unit', 'professional', 'client', 'items', 'visit']);
             $after = $this->describe($appointment);
             $old = array_diff_assoc($before, $after);
+            Realtime::changed($unit->id, 'agenda');
             $this->audit->record('appointment.rescheduled', $appointment, $old, array_intersect_key($after, $old), $unit->id);
 
             return $appointment;
@@ -121,6 +124,8 @@ final class BookAppointment
                 'cancelled_at' => now(),
                 'cancelled_by' => $actorId,
             ])->save();
+            Realtime::changed($appointment->unit_id, 'agenda');
+            Realtime::changed($appointment->unit_id, 'queue');
             $this->audit->record('appointment.cancelled', $appointment,
                 ['status' => Appointment::statusLabel(Appointment::SCHEDULED)],
                 ['status' => Appointment::statusLabel(Appointment::CANCELLED), 'reason' => Appointment::CANCEL_REASONS[$appointment->cancel_reason] ?? ''],

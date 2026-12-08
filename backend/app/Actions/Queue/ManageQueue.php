@@ -12,6 +12,7 @@ use App\Models\Professional;
 use App\Models\Station;
 use App\Models\Unit;
 use App\Models\Visit;
+use App\Support\Realtime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,8 @@ final class ManageQueue
                 'created_by' => $actorId,
             ]);
             // Sem coordenadas: só método, horário e atraso (P3).
+            Realtime::changed($locked->unit_id, 'queue');
+            Realtime::changed($locked->unit_id, 'agenda');
             $this->audit->record('visit.checked_in', $visit, null, ['method' => $method === 'link' ? 'Link do cliente' : 'Recepção', 'late' => $visit->late ? 'Sim' : 'Não'], $locked->unit_id, null, $actorId);
 
             return $visit;
@@ -88,6 +91,7 @@ final class ManageQueue
                 'checked_in_at' => now(),
                 'created_by' => $actorId,
             ]);
+            Realtime::changed($unit->id, 'queue');
             $this->audit->record('visit.walk_in', $visit, null, array_filter(['professional' => $professional?->display_name]), $unit->id);
 
             return $visit;
@@ -118,6 +122,7 @@ final class ManageQueue
                     'status' => Visit::CALLED, 'professional_id' => $professional->id, 'station_id' => $station?->id,
                     'called_at' => now(), 'call_count' => 1, 'call_request_id' => $requestId,
                 ])->save();
+                Realtime::changed($unit->id, 'queue');
                 $this->audit->record('visit.called', $visit, null, array_filter(['professional' => $professional->display_name, 'station_id' => $station?->name]), $unit->id);
 
                 return $visit;
@@ -153,6 +158,10 @@ final class ManageQueue
             if ($action === 'finish' && $visit->appointment_id !== null) {
                 Appointment::query()->whereKey($visit->appointment_id)->where('status', Appointment::SCHEDULED)->update(['status' => Appointment::COMPLETED]);
             }
+            Realtime::changed($visit->unit_id, 'queue');
+            if ($action === 'finish') {
+                Realtime::changed($visit->unit_id, 'agenda');
+            }
             $event = ['recall' => 'visit.recalled', 'missed' => 'visit.missed', 'left' => 'visit.left', 'requeue' => 'visit.requeued', 'start' => 'visit.started', 'finish' => 'visit.finished'][$action];
             $this->audit->record($event, $visit, ['status' => $before], ['status' => Visit::statusLabel($visit->status)] + ($action === 'recall' ? ['calls' => $visit->call_count] : []), $visit->unit_id);
 
@@ -169,6 +178,8 @@ final class ManageQueue
 
         return DB::transaction(function () use ($appointment) {
             $appointment->forceFill(['status' => Appointment::NO_SHOW])->save();
+            Realtime::changed($appointment->unit_id, 'agenda');
+            Realtime::changed($appointment->unit_id, 'queue');
             $this->audit->record('appointment.no_show', $appointment, ['status' => Appointment::statusLabel(Appointment::SCHEDULED)], ['status' => Appointment::statusLabel(Appointment::NO_SHOW)], $appointment->unit_id);
 
             return $appointment;

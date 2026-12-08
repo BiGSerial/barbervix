@@ -23,6 +23,13 @@
 | T13 | Presença na unidade (horário de chegada, chamada, atendimento) | Clientes | Organizar a fila e o atendimento | Execução de contrato (V) | `visits` (sem localização) | Equipe da unidade com `queue.view` | A definir (`retencao.md`) |
 | T14 | Localização do cliente no "Cheguei" | Clientes | Conferir se está na unidade | Execução de contrato (V); minimização (art. 6º, III) | **Não armazenada**: usada na requisição e descartada; não vai para auditoria nem log. Guarda-se só "check-in pelo link" | Ninguém | — |
 
+| T15 | Nome reduzido no painel da TV ("João S.", "João" ou "J. S.") | Clientes | Chamar o cliente para o atendimento | Execução de contrato (V); minimização | Não armazenado à parte: calculado a cada consulta; aparece só no dia, enquanto há chamada | Qualquer pessoa no salão (tela pública) | Some ao fim do dia |
+| T16 | Aparelho da TV (hash do token, último acesso) | — (aparelho da barbearia) | Segurança do painel | Legítimo interesse (IX) | `displays` | Gerência | Enquanto a tela existir |
+
+> T15: o painel é uma exibição pública, por isso a barbearia escolhe o formato do nome por unidade
+> (o mais reduzido é "J. S."). Telefone, nome completo e serviço nunca vão para a TV. Os eventos em
+> tempo real não levam dado pessoal, só o id da unidade.
+
 > T14: o pedido de localização é feito pelo navegador, só ao tocar em "Cheguei", com texto explicando
 > o uso. Sem rastreamento contínuo. Recusar a permissão não impede o atendimento (check-in na recepção).
 

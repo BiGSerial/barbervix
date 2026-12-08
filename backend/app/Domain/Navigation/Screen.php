@@ -22,6 +22,7 @@ enum Screen: string
     case Members = 'members';
     case Audit = 'audit';
     case Branding = 'branding';
+    case Displays = 'displays';
 
     public function label(): string
     {
@@ -37,6 +38,7 @@ enum Screen: string
             self::Members => 'Equipe',
             self::Audit => 'Histórico',
             self::Branding => 'Marca da barbearia',
+            self::Displays => 'Painel da TV',
         };
     }
 
@@ -54,6 +56,7 @@ enum Screen: string
             self::Members => 'equipe',
             self::Audit => 'auditoria',
             self::Branding => 'configuracoes/marca',
+            self::Displays => 'configuracoes/painel',
         };
     }
 
@@ -61,7 +64,7 @@ enum Screen: string
     public function section(): string
     {
         return match ($this) {
-            self::Branding, self::Units, self::Members, self::Audit => 'settings',
+            self::Branding, self::Displays, self::Units, self::Members, self::Audit => 'settings',
             default => 'main',
         };
     }
@@ -81,13 +84,14 @@ enum Screen: string
             self::Members => Permission::MembersView,
             self::Audit => Permission::AuditView,
             self::Branding => Permission::OrganizationManage,
+            self::Displays => Permission::DisplaysManage,
         };
     }
 
     /** Pode ser escolhida como tela inicial? */
     public function canBeStartPage(): bool
     {
-        return $this !== self::Branding;
+        return ! in_array($this, [self::Branding, self::Displays], true);
     }
 
     /** @return list<self> */

@@ -29,6 +29,13 @@ final class UnitOptions
         'America/Noronha' => 'Fernando de Noronha',
     ];
 
+    /** Como o cliente aparece no painel da TV (regra T2 da 1.5). */
+    public const PANEL_NAME_FORMATS = [
+        'first_initial' => 'Primeiro nome e inicial (João S.)',
+        'first' => 'Só o primeiro nome (João)',
+        'initials' => 'Só as iniciais (J. S.)',
+    ];
+
     /** Intervalos possíveis da grade da agenda (minutos). */
     public const SLOT_INTERVALS = [5, 10, 15, 20, 30, 60];
 
@@ -47,6 +54,7 @@ final class UnitOptions
             'slot_interval_default' => 15,
             'late_tolerances' => array_map(fn (int $m) => ['value' => $m, 'label' => $m === 0 ? 'Sem tolerância' : "{$m} minutos"], [0, 5, 10, 15, 20, 30, 45, 60]),
             'late_tolerance_default' => 15,
+            'panel_name_formats' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(self::PANEL_NAME_FORMATS), self::PANEL_NAME_FORMATS),
         ];
     }
 }

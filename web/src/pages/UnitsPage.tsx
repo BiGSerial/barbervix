@@ -16,7 +16,7 @@ type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: Unit
 
 type FormState = {
   name: string; timezone: string; phone: string; address_line: string; city: string; state: string
-  latitude: string; longitude: string; checkin_radius_m: string; slot_interval_min: string; late_tolerance_min: string
+  latitude: string; longitude: string; checkin_radius_m: string; slot_interval_min: string; late_tolerance_min: string; panel_name_format: string
 }
 
 const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
@@ -26,6 +26,7 @@ const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
   checkin_radius_m: String(u?.checkin_radius_m ?? o.checkin_radius.default),
   slot_interval_min: String(u?.slot_interval_min ?? o.slot_interval_default),
   late_tolerance_min: String(u?.late_tolerance_min ?? o.late_tolerance_default),
+  panel_name_format: u?.panel_name_format ?? 'first_initial',
 })
 
 /** Converte o formulário para o corpo da requisição (sem validar: quem valida é o servidor). */
@@ -37,6 +38,7 @@ const toPayload = (f: FormState) => ({
   checkin_radius_m: Number(f.checkin_radius_m),
   slot_interval_min: Number(f.slot_interval_min),
   late_tolerance_min: Number(f.late_tolerance_min),
+  panel_name_format: f.panel_name_format,
 })
 
 export function UnitsPage() {
@@ -260,6 +262,10 @@ function UnitSheet({ orgId, unit, options, onClose, onSaved }: {
           <SelectField label="Tolerância de atraso" hint="Depois disso, a recepção pode marcar “não compareceu” e liberar o horário." value={form.late_tolerance_min}
             onChange={set('late_tolerance_min')} error={errors.late_tolerance_min}>
             {options.late_tolerances.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </SelectField>
+          <SelectField label="Nome no painel da TV" hint="Telefone e serviço nunca aparecem na TV." value={form.panel_name_format}
+            onChange={set('panel_name_format')} error={errors.panel_name_format}>
+            {options.panel_name_formats.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </SelectField>
         </section>
 
