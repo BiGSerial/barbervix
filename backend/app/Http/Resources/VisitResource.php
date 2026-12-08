@@ -16,6 +16,13 @@ final class VisitResource extends JsonResource
     /** Posição na fila (preenchida pelo quadro da fila). */
     public ?int $position = null;
 
+    /**
+     * Com quem e quando (plano da fila, 1.18), preenchido pelo quadro da fila.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $plan = null;
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -30,6 +37,7 @@ final class VisitResource extends JsonResource
         return [
             'id' => $this->id,
             'position' => $this->position,
+            'plan' => $this->plan,
             'name' => $this->personName(),
             'public_name' => $this->publicName(),
             'status' => $this->status,

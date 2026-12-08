@@ -26,6 +26,7 @@ it('valida o nome de exibição e usa passagem › cadastro › formato da unida
     $this->travel(1)->minutes();
     walkIn($s['org'], $s['unit']->id, 'Ana Lúcia Souza');
     $next = function () use ($s, $token) {
+        $this->travel(10)->seconds(); // relógio parado no teste: chamadas no mesmo instante teriam ordem indefinida
         $id = callNext($s['org'], $s['unit']->id, $s['joao'])->assertOk()->json('data.id');
         $name = tv($token)->json('data.current.name');
         $this->postJson(api($s['org'], "/visits/{$id}/transition"), ['action' => 'start'])->assertOk();

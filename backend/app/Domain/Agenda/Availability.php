@@ -2,6 +2,7 @@
 
 namespace App\Domain\Agenda;
 
+use App\Domain\Queue\QueueClosures;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Professional;
 use App\Models\Unit;
@@ -51,6 +52,9 @@ final class Availability
         $tooFar = $dayStart->greaterThan($now->addDays(self::MAX_DAYS_AHEAD));
         $past = $dayStart->addDay()->lessThanOrEqualTo($now);
 
+        // Fila encerrada hoje: não entra mais ninguém, nem por agendamento para hoje (1.18, F1–F2).
+        $closures = $dayStart->toDateString() === QueueClosures::businessDate($unit, $now) ? QueueClosures::today($unit, $now) : null;
+
         $out = [];
         foreach (self::professionalsOf($unit, $professionalId) as $professional) {
             $items = $selection->forProfessional($professional);
@@ -69,6 +73,8 @@ final class Availability
                 $reason = 'past';
             } elseif ($tooFar) {
                 $reason = 'too_far';
+            } elseif ($closures !== null && ($closures->unitClosed() || $closures->professionalClosed($professional->id))) {
+                $reason = 'queue_closed';
             } else {
                 $day = ProfessionalDay::load($professional, $unit, $dayStart);
                 if ($day->work === []) {
@@ -93,6 +99,7 @@ final class Availability
             'no_schedule' => 'Sem expediente neste dia.',
             'full' => 'Sem horário livre para este atendimento.',
             'does_not_perform' => 'Não faz algum dos serviços escolhidos.',
+            'queue_closed' => 'Fila encerrada hoje.',
             default => $reason,
         };
     }

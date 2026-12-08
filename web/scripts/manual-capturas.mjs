@@ -167,8 +167,18 @@ await step('encaixes', async () => {
 await step('fila', async () => {
   await owner.goto(`${base}/fila`); await shot(owner, '05-fila', { fullPage: true })
   await owner.getByRole('button', { name: 'Encaixe' }).click(); await owner.waitForTimeout(500)
+  await owner.getByLabel('Ou só o nome').fill('Rafael')
+  await owner.getByRole('button', { name: 'Corte masculino', exact: true }).click(); await settle(owner, 800)
+  await owner.getByRole('status').filter({ hasText: /Vai com|Com / }).waitFor({ timeout: 4000 }).catch(() => {})
   await shot(owner, '05-encaixe')
   await owner.keyboard.press('Escape')
+})
+await step('encerrar fila (1.18)', async () => {
+  // Encerra e reabre a fila da unidade só para a foto; o restante do roteiro segue com a fila aberta.
+  await call('POST', `${O}/queue/close`, { unit_id: unit })
+  await owner.goto(`${base}/fila`); await settle(owner)
+  await shot(owner, '05-fila-encerrada')
+  await call('POST', `${O}/queue/reopen`, { unit_id: unit })
 })
 await step('check-in por link', async () => {
   if (!appointmentId) return

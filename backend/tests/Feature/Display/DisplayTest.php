@@ -194,23 +194,25 @@ it('mostra um card por profissional com situação e fila, sem nomes de quem esp
     $ana = walkIn($s['org'], $s['unit']->id, 'Ana Clara', $s['joao']);
     walkIn($s['org'], $s['unit']->id, 'Bia Souza');
     walkIn($s['org'], $s['unit']->id, 'Caio Lima', $pedro);
-    expect($cards())->toBe(['João S.' => ['available', null, 1], 'Pedro A.' => ['away', 'folga hoje', 1]])
-        ->and(tv($token)->json('data.general_queue'))->toBe(1);
+    // Bia (sem preferência) conta na fila de quem vai atendê-la: João (1.18). Pedro está de folga.
+    expect($cards())->toBe(['João S.' => ['available', null, 2], 'Pedro A.' => ['away', 'folga hoje', 1]])
+        ->and(tv($token)->json('data.general_queue'))->toBe(0);
 
     callNext($s['org'], $s['unit']->id, $s['joao'])->assertOk()->assertJsonPath('data.id', $ana);
     $state = tv($token)->json('data');
-    expect($cards()['João S.'])->toBe(['calling', 'Ana C.', 0])
+    expect($cards()['João S.'])->toBe(['calling', 'Ana C.', 1])
         ->and($state['current'])->toMatchArray(['name' => 'Ana C.', 'professional_id' => $s['joao'], 'professional' => 'João S.'])
         ->and(json_encode($state, JSON_UNESCAPED_UNICODE))->not->toContain('Bia')->not->toContain('Caio')->not->toContain('Souza');
 
     $this->postJson(api($s['org'], "/visits/{$ana}/transition"), ['action' => 'start'])->assertOk();
-    expect($cards()['João S.'])->toBe(['in_service', 'desde 09:00', 0]);
+    expect($cards()['João S.'])->toBe(['in_service', 'desde 09:00', 1]);
     $this->postJson(api($s['org'], "/visits/{$ana}/transition"), ['action' => 'finish'])->assertOk();
 
     at('12:30');
-    expect($cards()['João S.'])->toBe(['break', 'volta às 13:00', 0]);
+    expect($cards()['João S.'])->toBe(['break', 'volta às 13:00', 1]); // Bia planejada para a volta
     at('18:30');
-    expect($cards()['João S.'])->toBe(['away', 'encerrou o dia', 0]);
+    expect($cards()['João S.'])->toBe(['away', 'encerrou o dia', 0])
+        ->and(tv($token)->json('data.general_queue'))->toBe(1); // ninguém mais cabe hoje: aguardando um barbeiro livre (F12)
 });
 
 it('só a gerência muda o modelo da tela e a mudança fica no histórico', function () {

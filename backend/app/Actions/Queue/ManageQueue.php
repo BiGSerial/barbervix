@@ -4,10 +4,14 @@ namespace App\Actions\Queue;
 
 use App\Actions\Tabs\ManageTab;
 use App\Audit\AuditLogger;
+use App\Domain\Agenda\Availability;
+use App\Domain\Agenda\ProfessionalDay;
 use App\Domain\Queue\DayStation;
 use App\Domain\Queue\DisplayName;
 use App\Domain\Queue\QueueAccess;
+use App\Domain\Queue\QueueClosures;
 use App\Domain\Queue\QueueOrder;
+use App\Domain\Queue\QueuePlanner;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Appointment;
 use App\Models\Client;
@@ -104,6 +108,7 @@ final class ManageQueue
         if (! empty($data['professional_id'])) {
             $professional = $this->professionalOf($unit, (string) $data['professional_id']);
         }
+        $this->assertQueueOpen($unit, $professional);
 
         return DB::transaction(function () use ($unit, $client, $name, $professional, $data, $actorId, $displayName) {
             $visit = new Visit([
@@ -146,7 +151,8 @@ final class ManageQueue
                 if (Visit::query()->where('professional_id', $professional->id)->whereIn('status', [Visit::CALLED, Visit::IN_SERVICE])->exists()) {
                     throw new BusinessRuleException('already_calling', 'Termine, inicie ou marque como ausente quem você já chamou.', 409);
                 }
-                $id = QueueOrder::nextFor($unit, $professional->id);
+                // Plano refeito agora, com quem chama livre (1.18, F13).
+                $id = QueueOrder::lockFirst(QueuePlanner::build($unit, $professional->id)->callOrderFor($professional->id));
                 if ($id === null) {
                     throw new BusinessRuleException('queue_empty', 'Ninguém aguardando para você agora.', 409);
                 }
@@ -260,6 +266,34 @@ final class ManageQueue
 
             return $appointment;
         });
+    }
+
+    /** Encaixe com a fila encerrada (1.18, F1–F3). */
+    private function assertQueueOpen(Unit $unit, ?Professional $professional): void
+    {
+        $closures = QueueClosures::today($unit);
+        if ($closures->unitClosed()) {
+            throw new BusinessRuleException('queue_closed', 'A fila desta unidade foi encerrada hoje. Quem já está na fila continua sendo atendido.', 409);
+        }
+        if ($professional !== null) {
+            if ($closures->professionalClosed($professional->id)) {
+                throw new BusinessRuleException('professional_queue_closed', "{$professional->display_name} encerrou a fila por hoje. Escolha outro barbeiro ou sem preferência.", 409);
+            }
+
+            return;
+        }
+        $dayStart = CarbonImmutable::now()->setTimezone($unit->timezone)->startOfDay();
+        $minute = ProfessionalDay::minute($dayStart, CarbonImmutable::now());
+        foreach (Availability::professionalsOf($unit) as $pro) {
+            if ($closures->professionalClosed($pro->id)) {
+                continue;
+            }
+            $work = ProfessionalDay::load($pro, $unit, $dayStart)->work;
+            if (collect($work)->contains(fn (array $range) => $range[1] > $minute)) {
+                return;
+            }
+        }
+        throw new BusinessRuleException('queue_closed', 'Nenhum barbeiro está recebendo clientes agora.', 409);
     }
 
     private function professionalOf(Unit $unit, string $id): Professional

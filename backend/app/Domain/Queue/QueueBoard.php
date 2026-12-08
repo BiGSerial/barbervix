@@ -26,10 +26,17 @@ final class QueueBoard
         $dayStart = $now->setTimezone($unit->timezone)->startOfDay();
 
         $waiting = QueueOrder::waiting($unit)->with(self::WITH)->get();
+        $plan = QueuePlanner::build($unit, null, null, $now);
+        $closures = QueueClosures::today($unit, $now);
+        $names = [];
+        foreach (Availability::professionalsOf($unit) as $p) {
+            $names[$p->id] = $p->display_name;
+        }
         $position = 0;
-        $waitingOut = $waiting->map(function (Visit $v) use (&$position, $request) {
+        $waitingOut = $waiting->map(function (Visit $v) use (&$position, $request, $plan, $names) {
             $resource = new VisitResource($v);
             $resource->position = ++$position;
+            $resource->plan = self::describePlan($plan, $plan->entries[$v->id] ?? null, $names);
 
             return $resource->toArray($request);
         })->values()->all();
@@ -46,8 +53,12 @@ final class QueueBoard
 
         $own = $this->access->ownProfessionalId();
         $professionals = [];
+        $manage = $this->access->canManage($unit);
         foreach (Availability::professionalsOf($unit) as $p) {
             $current = $active->first(fn (Visit $v) => $v->professional_id === $p->id);
+            $info = $plan->professionals[$p->id] ?? ['free' => null, 'count' => 0, 'working' => false];
+            $closed = $closures->professionals[$p->id] ?? null;
+            $canClose = $manage || ($p->id === $own && $this->access->canCallFor($unit, $p->id));
             $professionals[] = [
                 'id' => $p->id,
                 'name' => $p->display_name,
@@ -55,7 +66,11 @@ final class QueueBoard
                 'can_call' => $this->access->canCallFor($unit, $p->id),
                 'busy' => $current !== null,
                 'day_station_id' => DayStation::current($unit, $p->id)?->id, // 1.13
-                'waiting_for' => $waiting->filter(fn (Visit $v) => $v->preferred_professional_id === null || $v->preferred_professional_id === $p->id)->count(),
+                'waiting_for' => $info['count'], // clientes planejados para ele (1.18)
+                'free_label' => $info['free'] === null ? null
+                    : ($info['free'] <= $plan->nowMinute() ? 'Livre agora' : 'Livre às ~'.$plan->at($info['free'])->format('H:i')),
+                'queue_closed' => QueueClosures::describe($closed, $unit),
+                'allowed_actions' => $canClose ? [$closed ? 'reopen_queue' : 'close_queue'] : [],
             ];
         }
         usort($professionals, fn ($a, $b) => [$b['is_me'], $a['name']] <=> [$a['is_me'], $b['name']]);
@@ -68,7 +83,42 @@ final class QueueBoard
             'expected' => AppointmentResource::collection($expected)->toArray($request),
             'professionals' => $professionals,
             'stations' => Station::query()->where('unit_id', $unit->id)->where('status', 'active')->orderBy('name')->get(['id', 'name'])->toArray(),
-            'allowed_actions' => $this->access->canManage($unit) ? ['walk_in'] : [],
+            'queue_closed' => QueueClosures::describe($closures->unit, $unit),
+            'unassigned' => count(array_filter($plan->entries, fn ($e) => $e['kind'] === 'unassigned')),
+            'allowed_actions' => $manage
+                ? [...($closures->unitClosed() ? [] : ['walk_in']), $closures->unitClosed() ? 'reopen_queue' : 'close_queue']
+                : [],
+        ];
+    }
+
+    /**
+     * Com quem e quando, pronto para exibir (F16–F17).
+     *
+     * @param  array{professional_id: string|null, start: int|null, kind: string}|null  $entry
+     * @param  array<string, string>  $names
+     * @return array<string, mixed>|null
+     */
+    public static function describePlan(QueuePlanner $plan, ?array $entry, array $names): ?array
+    {
+        if ($entry === null) {
+            return null;
+        }
+        $name = $entry['professional_id'] !== null ? ($names[$entry['professional_id']] ?? null) : null;
+        $time = $entry['start'] !== null ? $plan->at($entry['start'])->format('H:i') : null;
+        $wait = $entry['start'] !== null ? $plan->waitMinutes($entry['start']) : null;
+        $when = $time === null ? 'fora do horário' : ($wait === 0 ? 'agora' : "~{$time}");
+
+        return [
+            'kind' => $entry['kind'],
+            'professional_id' => $entry['professional_id'],
+            'professional_name' => $name,
+            'time' => $time,
+            'wait_min' => $wait,
+            'label' => match ($entry['kind']) {
+                'preferred' => "Com {$name} · {$when}",
+                'suggested' => "Sem preferência → {$name} · {$when}",
+                default => 'Aguardando um barbeiro livre',
+            },
         ];
     }
 }

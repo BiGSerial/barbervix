@@ -206,6 +206,9 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
           <p className="truncate text-[3.2vh] font-semibold">{state.organization.name}</p>
           <p className="truncate text-[2.2vh] text-muted">{state.unit.name}</p>
         </div>
+        {state.queue_closed && (
+          <p className="rounded-full bg-warn-soft px-[1.6vw] py-[1vh] text-[2.4vh] font-semibold text-warn">Fila encerrada por hoje</p>
+        )}
         <div className="text-right">
           <p className="text-[5vh] font-semibold tabular-nums leading-none">{clock}</p>
           <p className="text-[2vh] text-muted first-letter:uppercase">{date}</p>

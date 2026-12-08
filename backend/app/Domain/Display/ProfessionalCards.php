@@ -4,6 +4,8 @@ namespace App\Domain\Display;
 
 use App\Domain\Agenda\Availability;
 use App\Domain\Agenda\ProfessionalDay;
+use App\Domain\Queue\QueueClosures;
+use App\Domain\Queue\QueuePlanner;
 use App\Models\Unit;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -22,7 +24,7 @@ final class ProfessionalCards
 
     /**
      * @param  Collection<int, Visit>  $calls  chamadas visíveis nesta tela (mais recente primeiro)
-     * @return array{cards: list<array<string, mixed>>, general_queue: int}
+     * @return array{cards: list<array<string, mixed>>, general_queue: int, queue_closed: bool}
      */
     public static function build(Unit $unit, Collection $calls, CarbonImmutable $now): array
     {
@@ -35,11 +37,13 @@ final class ProfessionalCards
             ->whereIn('status', [Visit::WAITING, Visit::CALLED, Visit::IN_SERVICE])
             ->get(['id', 'status', 'professional_id', 'preferred_professional_id', 'called_at', 'started_at']);
         $waiting = $today->where('status', Visit::WAITING);
-        $general = $waiting->whereNull('preferred_professional_id')->count();
+        // Fila de cada um pelo plano (1.18): sem preferência conta para quem vai atender.
+        $plan = QueuePlanner::build($unit, null, null, $now);
+        $general = count(array_filter($plan->entries, fn ($e) => $e['kind'] === 'unassigned'));
 
         $cards = [];
         foreach (Availability::professionalsOf($unit) as $pro) {
-            $queue = $waiting->where('preferred_professional_id', $pro->id)->count();
+            $queue = $plan->professionals[$pro->id]['count'] ?? 0;
             $called = $today->where('status', Visit::CALLED)->where('professional_id', $pro->id)->sortByDesc('called_at')->first();
             $serving = $today->where('status', Visit::IN_SERVICE)->where('professional_id', $pro->id)->sortByDesc('started_at')->first();
             $day = ProfessionalDay::load($pro, $unit, $dayStart);
@@ -71,7 +75,7 @@ final class ProfessionalCards
             ];
         }
 
-        return ['cards' => $cards, 'general_queue' => $general];
+        return ['cards' => $cards, 'general_queue' => $general, 'queue_closed' => QueueClosures::today($unit, $now)->unitClosed()];
     }
 
     private static function initials(string $name): string

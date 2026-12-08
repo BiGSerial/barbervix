@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Check, Clock, Link2, LogIn, Megaphone, Play, Plus, ReceiptText, RotateCcw, UserX, X } from 'lucide-react'
+import { BellRing, Check, Clock, DoorClosed, DoorOpen, Link2, LogIn, Megaphone, Play, Plus, ReceiptText, RotateCcw, Sparkles, UserX, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { Appointment, Option, QueueBoard, Visit } from '../api/types'
+import type { Appointment, Option, QueueBoard, QueuePlan, Service, Visit } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ClientPicker } from '../components/agenda/ClientPicker'
 import { TabSheet } from '../components/tabs/TabSheet'
-import { Sheet } from '../components/overlay'
+import { ConfirmDialog, Sheet } from '../components/overlay'
 import { DayStationPrompt } from '../components/queue/DayStationPrompt'
 import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -33,6 +33,8 @@ export function QueuePage() {
   const [unitId, setUnitId] = useState('')
   const [walkIn, setWalkIn] = useState(false)
   const [tabId, setTabId] = useState<string | null>(null)
+  // Encerrar fila (1.18): da unidade (professional null) ou de um barbeiro.
+  const [closing, setClosing] = useState<{ professional: QueueBoard['professionals'][number] | null } | null>(null)
   useDocumentTitle('Fila')
 
   const key = ['queue', org.id, unitId]
@@ -67,6 +69,18 @@ export function QueuePage() {
     onError: (e) => toast.error(errorMessage(e)),
   })
 
+  const closure = useMutation({
+    mutationFn: ({ action, professionalId }: { action: 'close' | 'reopen'; professionalId: string | null }) =>
+      api.post(`/organizations/${org.id}/queue/${action}`, { unit_id: data!.unit.id, professional_id: professionalId }),
+    onSuccess: (_r, { action, professionalId }) => {
+      setClosing(null)
+      refresh()
+      const who = professionalId ? 'do barbeiro' : 'da unidade'
+      toast.success(action === 'close' ? `Fila ${who} encerrada. Quem já está nela continua.` : `Fila ${who} reaberta.`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+
   const openTab = useMutation({
     mutationFn: (v: Visit) => api.post<{ data: { id: string } }>(`/organizations/${org.id}/tabs`, { visit_id: v.id }),
     onSuccess: (res) => { refresh(); setTabId(res.data.id) },
@@ -90,7 +104,27 @@ export function QueuePage() {
     <>
       {data && <DayStationPrompt orgId={org.id} unitId={data.unit.id} />}
       <PageHeader title="Fila" description={<>Só quem está presente entra na fila. Quem não chegou não trava ninguém. <LiveBadge live={live} /></>}
-        action={data?.allowed_actions.includes('walk_in') && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setWalkIn(true)}>Encaixe</Button>} />
+        action={data && (
+          <div className="flex flex-wrap gap-2">
+            {data.allowed_actions.includes('close_queue') && (
+              <Button variant="secondary" icon={<DoorClosed className="size-4" aria-hidden />} onClick={() => setClosing({ professional: null })}>Encerrar fila</Button>
+            )}
+            {data.allowed_actions.includes('walk_in') && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setWalkIn(true)}>Encaixe</Button>}
+          </div>
+        )} />
+      {data?.queue_closed && (
+        <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn-soft p-4">
+          <DoorClosed className="size-6 shrink-0 text-warn" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-ink">Fila da unidade {data.queue_closed.label.charAt(0).toLowerCase() + data.queue_closed.label.slice(1)}</p>
+            <p className="text-sm text-muted">Não entra mais encaixe nem agendamento para hoje. Quem já está na fila e os agendados de hoje continuam.</p>
+          </div>
+          {data.allowed_actions.includes('reopen_queue') && (
+            <Button variant="secondary" icon={<DoorOpen className="size-4" aria-hidden />} loading={closure.isPending}
+              onClick={() => closure.mutate({ action: 'reopen', professionalId: null })}>Reabrir fila</Button>
+          )}
+        </div>
+      )}
       {(board.data?.meta.units.length ?? 0) > 1 && (
         <div className="mb-4 max-w-xs">
           <SelectField label="Unidade" value={data?.unit.id ?? ''} onChange={(e) => setUnitId(e.target.value)}>
@@ -101,11 +135,13 @@ export function QueuePage() {
 
       {board.isPending ? <Skeleton className="h-[50vh] w-full rounded-2xl" /> : board.error ? <ErrorAlert error={board.error} /> : !data ? null : (
         <div className="flex flex-col gap-6">
-          {data.professionals.some((p) => p.can_call) && (
-            <section aria-label="Chamar próximo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {data.professionals.filter((p) => p.can_call).map((p) => (
-                <CallCard key={p.id} orgId={org.id} unitId={data.unit.id} pro={p} stations={data.stations}
-                  current={data.active.find((v) => v.professional?.id === p.id)} onDone={refresh} />
+          {data.professionals.some((p) => p.can_call || p.allowed_actions.length > 0) && (
+            <section aria-label="Barbeiros" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {data.professionals.filter((p) => p.can_call || p.allowed_actions.length > 0).map((p) => (
+                <CallCard key={p.id} orgId={org.id} unitId={data.unit.id} pro={p} stations={data.stations} anyWaiting={data.waiting.length > 0}
+                  current={data.active.find((v) => v.professional?.id === p.id)} onDone={refresh}
+                  onClose={() => setClosing({ professional: p })}
+                  onReopen={() => closure.mutate({ action: 'reopen', professionalId: p.id })} />
               ))}
             </section>
           )}
@@ -121,10 +157,8 @@ export function QueuePage() {
                       {v.late && <Badge tone="warn">Atrasado</Badge>}
                       {v.second_call && <Badge tone="warn">2ª chamada</Badge>}
                     </p>
-                    <p className="text-sm text-muted">
-                      {v.preferred_professional ? `Com ${v.preferred_professional.name}` : 'Qualquer profissional'}
-                      {v.services.length > 0 && ` · ${v.services.join(' + ')}`}
-                    </p>
+                    {v.plan && <PlanLine plan={v.plan} />}
+                    {v.services.length > 0 && <p className="text-sm text-muted">{v.services.join(' + ')}</p>}
                     <p className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3" aria-hidden /> chegou {v.checked_in_time} · {v.waiting_min} min esperando</p>
                   </div>
                   <VisitActions visit={v} />
@@ -184,7 +218,19 @@ export function QueuePage() {
       )}
 
       {tabId && <TabSheet orgId={org.id} tabId={tabId} onClose={() => setTabId(null)} />}
-      {walkIn && data && <WalkInSheet orgId={org.id} unitId={data.unit.id} professionals={data.professionals}
+      <ConfirmDialog
+        open={!!closing}
+        onOpenChange={(o) => !o && setClosing(null)}
+        title={closing?.professional ? (closing.professional.is_me ? 'Encerrar a sua fila por hoje?' : `Encerrar a fila de ${closing.professional.name} por hoje?`) : 'Encerrar a fila da unidade por hoje?'}
+        description={closing?.professional
+          ? 'Não entram mais clientes para este barbeiro hoje, nem por agendamento. Quem já está na fila dele e os agendados de hoje continuam. Clientes sem preferência vão para os outros.'
+          : 'Não entra mais encaixe nem agendamento para hoje. Quem já está na fila e os agendados de hoje continuam sendo atendidos. Dá para reabrir depois.'}
+        confirmLabel="Encerrar fila"
+        tone="primary"
+        loading={closure.isPending}
+        onConfirm={() => closing && closure.mutate({ action: 'close', professionalId: closing.professional?.id ?? null })}
+      />
+      {walkIn && data && <WalkInSheet orgId={org.id} unitId={data.unit.id} professionals={data.professionals.filter((p) => !p.queue_closed)}
         onClose={() => setWalkIn(false)} onSaved={() => { setWalkIn(false); refresh(); toast.success('Encaixe na fila.') }} />}
     </>
   )
@@ -201,8 +247,19 @@ function Column({ title, count, empty, children }: { title: string; count: numbe
   )
 }
 
-function CallCard({ orgId, unitId, pro, stations, current, onDone }: {
-  orgId: string; unitId: string; pro: QueueBoard['professionals'][number]; stations: Option[]; current?: Visit; onDone: () => void
+/** Com quem e quando, calculado no servidor (1.18). */
+function PlanLine({ plan }: { plan: QueuePlan }) {
+  return (
+    <p className={cx('flex items-center gap-1.5 text-sm', plan.kind === 'unassigned' ? 'text-warn' : plan.kind === 'suggested' ? 'font-medium text-brand-text' : 'text-muted')}>
+      {plan.kind === 'suggested' && <Sparkles className="size-3.5" aria-hidden />}
+      {plan.label}
+    </p>
+  )
+}
+
+function CallCard({ orgId, unitId, pro, stations, current, anyWaiting, onDone, onClose, onReopen }: {
+  orgId: string; unitId: string; pro: QueueBoard['professionals'][number]; stations: Option[]; current?: Visit; anyWaiting: boolean
+  onDone: () => void; onClose: () => void; onReopen: () => void
 }) {
   const [picked, setStationId] = useState<string | null>(null)
   const stationId = picked ?? pro.day_station_id ?? '' // cadeira do dia já marcada (1.13)
@@ -219,11 +276,24 @@ function CallCard({ orgId, unitId, pro, stations, current, onDone }: {
       <div className="flex items-center gap-3">
         <Avatar name={pro.name} />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink">{pro.is_me ? `${pro.name} (você)` : pro.name}</p>
-          <p className="text-sm text-muted">{current ? `${current.status_label}: ${current.name}` : `${pro.waiting_for} na fila para ${pro.is_me ? 'você' : 'ele(a)'}`}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+            {pro.is_me ? `${pro.name} (você)` : pro.name}
+            {pro.queue_closed && <Badge tone="warn">Fila encerrada</Badge>}
+          </p>
+          <p className="text-sm text-muted">
+            {current ? `${current.status_label}: ${current.name}` : `${pro.waiting_for} na fila para ${pro.is_me ? 'você' : 'ele(a)'}`}
+            {!current && pro.free_label && ` · ${pro.free_label}`}
+          </p>
         </div>
+        {pro.allowed_actions.includes('close_queue') && (
+          <Button size="sm" variant="ghost" icon={<DoorClosed className="size-4" aria-hidden />}
+            aria-label={pro.is_me ? 'Encerrar minha fila' : `Encerrar a fila de ${pro.name}`} onClick={onClose}>Encerrar</Button>
+        )}
+        {pro.allowed_actions.includes('reopen_queue') && (
+          <Button size="sm" variant="secondary" icon={<DoorOpen className="size-4" aria-hidden />} onClick={onReopen}>Reabrir</Button>
+        )}
       </div>
-      {!current && (
+      {!current && pro.can_call && (
         <div className="flex gap-2">
           {stations.length > 0 && (
             <select aria-label="Cadeira" value={stationId} onChange={(e) => setStationId(e.target.value)}
@@ -232,7 +302,7 @@ function CallCard({ orgId, unitId, pro, stations, current, onDone }: {
               {stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
-          <Button className="flex-1" icon={<Megaphone className="size-4" aria-hidden />} disabled={pro.waiting_for === 0}
+          <Button className="flex-1" icon={<Megaphone className="size-4" aria-hidden />} disabled={!anyWaiting}
             loading={call.isPending} onClick={() => call.mutate(crypto.randomUUID())}>Chamar próximo</Button>
         </div>
       )}
@@ -247,10 +317,30 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
   const [name, setName] = useState('')
   const [professionalId, setProfessionalId] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [serviceIds, setServiceIds] = useState<string[]>([])
+  const services = useQuery({
+    queryKey: ['services', orgId],
+    queryFn: () => api.get<{ data: Service[] }>(`/organizations/${orgId}/services`),
+    select: (r) => r.data.filter((s) => s.status === 'active' && s.units.some((u) => u.id === unitId)),
+  })
+  // Previsão calculada no servidor a cada escolha (1.18, F16).
+  const previewKey = ['queue-preview', orgId, unitId, professionalId, serviceIds.join(',')]
+  const preview = useQuery({
+    queryKey: previewKey,
+    queryFn: () => api.get<{ data: QueuePlan | null }>(`/organizations/${orgId}/queue/preview?${new URLSearchParams([
+      ['unit_id', unitId], ...(professionalId ? [['professional_id', professionalId]] : []), ...serviceIds.map((id) => ['service_ids[]', id]),
+    ]).toString()}`),
+    placeholderData: (prev) => prev,
+  })
   const save = useMutation({
-    mutationFn: () => api.post(`/organizations/${orgId}/visits`, { unit_id: unitId, client_id: client?.id ?? null, name: client ? null : name, display_name: displayName.trim() || null, professional_id: professionalId || null }),
+    mutationFn: () => api.post(`/organizations/${orgId}/visits`, {
+      unit_id: unitId, client_id: client?.id ?? null, name: client ? null : name, display_name: displayName.trim() || null,
+      professional_id: professionalId || null, service_ids: serviceIds,
+    }),
     onSuccess: onSaved,
   })
+  const toggle = (id: string) => setServiceIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(0, 5)))
+  const sentence = preview.data?.data?.sentence
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title="Encaixe" description="Cliente sem horário marcado que já está aqui."
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={save.isPending} disabled={!client && name.trim().length < 2} onClick={() => save.mutate()}>Colocar na fila</Button></>}>
@@ -263,10 +353,32 @@ function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
         {!client && <TextField label="Ou só o nome" maxLength={40} placeholder="Ex.: Marcos" value={name} onChange={(e) => setName(e.target.value)} />}
         <TextField label="Nome de exibição (opcional)" maxLength={20} placeholder="Como quer ser chamado na TV?" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
           hint={client ? 'Vazio: usa o do cadastro ou o primeiro nome + inicial.' : 'Vazio: aparece como primeiro nome + inicial.'} />
-        <SelectField label="Profissional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
-          <option value="">Qualquer um</option>
+        {(services.data?.length ?? 0) > 0 && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium text-ink">Serviços (opcional)</legend>
+            <div className="flex flex-wrap gap-2">
+              {services.data!.map((sv) => (
+                <button key={sv.id} type="button" aria-pressed={serviceIds.includes(sv.id)} onClick={() => toggle(sv.id)}
+                  className={cx('min-h-10 rounded-full border px-4 text-sm font-medium transition',
+                    serviceIds.includes(sv.id) ? 'border-brand-text bg-brand-soft text-brand-text' : 'border-line text-ink hover:bg-surface-2')}>
+                  {sv.name}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted">Ajuda a escolher o barbeiro certo e a prever o tempo.</p>
+          </fieldset>
+        )}
+        <SelectField label="Barbeiro" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
+          <option value="">Sem preferência (o sistema escolhe a melhor fila)</option>
           {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </SelectField>
+        {sentence && (
+          <div role="status" aria-live="polite" className={cx('flex items-start gap-3 rounded-2xl p-4',
+            preview.data?.data?.kind === 'unassigned' || preview.data?.data?.time === null ? 'bg-warn-soft' : 'bg-brand-soft')}>
+            <Clock className="mt-0.5 size-5 shrink-0 text-brand-text" aria-hidden />
+            <p className="font-medium text-ink">{sentence}</p>
+          </div>
+        )}
       </div>
     </Sheet>
   )

@@ -320,7 +320,21 @@ export type Visit = {
   tab: { id: string; label: string; status: string } | null
   can_open_tab: boolean
   allowed_actions: string[]
+  /** Com quem e quando (1.18), só para quem aguarda. */
+  plan: QueuePlan | null
 }
+
+export type QueuePlan = {
+  kind: 'preferred' | 'suggested' | 'unassigned'
+  professional_id: string | null
+  professional_name: string | null
+  time: string | null
+  wait_min: number | null
+  label: string
+  sentence?: string
+}
+
+export type QueueClosure = { id: string; closed_time: string; label: string }
 
 export type DayStation = {
   professional_id: string
@@ -337,8 +351,13 @@ export type QueueBoard = {
   active: Visit[]
   finished: Visit[]
   expected: Appointment[]
-  professionals: { id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number; day_station_id: string | null }[]
+  professionals: {
+    id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number; day_station_id: string | null
+    free_label: string | null; queue_closed: QueueClosure | null; allowed_actions: string[]
+  }[]
   stations: Option[]
+  queue_closed: QueueClosure | null
+  unassigned: number
   allowed_actions: string[]
 }
 
@@ -383,6 +402,7 @@ export type TvState = {
   unit: { id: string; name: string; timezone: string }
   cards: TvCard[] | null
   general_queue: number | null
+  queue_closed: boolean
   current: TvCall | null
   history: TvCall[]
   server_time: string

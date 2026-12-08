@@ -97,7 +97,11 @@ final class AgendaController extends Controller
             'estimated_total_label' => Money::format($selection->totalCents()),
             'professionals' => $professionals,
             'times' => array_map(fn ($m, $ids) => ['time' => MinuteOfDay::format($m), 'professional_ids' => $ids], array_keys($times), array_values($times)),
-            'message' => $professionals === [] ? 'Nenhum profissional desta unidade faz todos os serviços escolhidos.' : null,
+            'message' => match (true) {
+                $professionals === [] => 'Nenhum profissional desta unidade faz todos os serviços escolhidos.',
+                collect($professionals)->every(fn ($p) => $p['reason'] === 'queue_closed') => 'A fila foi encerrada hoje: não dá para agendar para hoje. Escolha outro dia.',
+                default => null,
+            },
         ]]);
     }
 

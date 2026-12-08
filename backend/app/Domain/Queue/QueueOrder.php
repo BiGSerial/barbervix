@@ -38,13 +38,21 @@ final class QueueOrder
             ->select('visits.*');
     }
 
-    /** Próximo da fila para o profissional, travado para esta transação (P9). */
-    public static function nextFor(Unit $unit, string $professionalId): ?string
+    /**
+     * Trava o primeiro ainda disponível entre os candidatos, na ordem dada (F13–F14):
+     * se outro barbeiro pegou um deles, vale o seguinte.
+     *
+     * @param  list<string>  $candidates
+     */
+    public static function lockFirst(array $candidates): ?string
     {
-        $query = self::waiting($unit, $professionalId)->limit(1);
-        $sql = $query->toBase()->select('visits.id')->toSql().' FOR UPDATE OF visits SKIP LOCKED';
-        $row = DB::selectOne($sql, $query->getBindings());
+        foreach ($candidates as $id) {
+            $row = DB::selectOne("SELECT id FROM visits WHERE id = ? AND status = 'waiting' FOR UPDATE SKIP LOCKED", [$id]);
+            if ($row !== null) {
+                return $row->id;
+            }
+        }
 
-        return $row?->id;
+        return null;
     }
 }

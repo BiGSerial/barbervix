@@ -201,6 +201,9 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('queue', [QueueController::class, 'show']);
                 Route::post('queue/call-next', [QueueController::class, 'callNext']);
+                Route::post('queue/close', [QueueController::class, 'close']);
+                Route::post('queue/reopen', [QueueController::class, 'reopen']);
+                Route::get('queue/preview', [QueueController::class, 'preview']);
                 Route::get('queue/day-station', [QueueController::class, 'dayStation']);
                 Route::put('queue/day-station', [QueueController::class, 'setDayStation']);
                 Route::post('visits', [QueueController::class, 'walkIn']);

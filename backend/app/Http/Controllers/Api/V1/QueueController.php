@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Queue\CloseQueue;
 use App\Actions\Queue\ManageQueue;
 use App\Actions\Queue\SetDayStation;
+use App\Domain\Agenda\Availability;
 use App\Domain\Queue\DayStation;
 use App\Domain\Queue\QueueAccess;
 use App\Domain\Queue\QueueBoard;
+use App\Domain\Queue\QueuePlanner;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VisitResource;
+use App\Models\Professional;
 use App\Models\Station;
 use App\Models\Unit;
 use App\Models\User;
@@ -93,6 +97,81 @@ final class QueueController extends Controller
         }
 
         return new VisitResource($this->queue->transition($model, (string) $data['action'])->load(self::WITH));
+    }
+
+    /** Encerrar a fila do dia: da unidade ou de um barbeiro (1.18, F1–F4). */
+    public function close(Request $request, CloseQueue $close): JsonResponse
+    {
+        [$unit, $professional] = $this->closureTarget($request);
+        $close->close($unit, $professional, $this->actor($request));
+
+        return response()->json(['data' => ['closed' => true]]);
+    }
+
+    public function reopen(Request $request, CloseQueue $close): JsonResponse
+    {
+        [$unit, $professional] = $this->closureTarget($request);
+        $close->reopen($unit, $professional, $this->actor($request));
+
+        return response()->json(['data' => ['closed' => false]]);
+    }
+
+    /** Previsão antes de confirmar um encaixe (1.18, F16). */
+    public function preview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'unit_id' => ['required', 'uuid'],
+            'professional_id' => ['nullable', 'uuid'],
+            'service_ids' => ['nullable', 'array', 'max:5'],
+            'service_ids.*' => ['uuid'],
+        ]);
+        $unit = $this->unit((string) $data['unit_id']);
+        if (! $this->access->canManage($unit)) {
+            throw new AuthorizationException;
+        }
+        $names = collect(Availability::professionalsOf($unit))->mapWithKeys(fn (Professional $p) => [$p->id => $p->display_name])->all();
+        $professionalId = isset($data['professional_id']) ? (string) $data['professional_id'] : null;
+        if ($professionalId !== null && ! isset($names[$professionalId])) {
+            throw new NotFoundHttpException;
+        }
+        $plan = QueuePlanner::build($unit, null, [
+            'professional_id' => $professionalId,
+            'service_ids' => array_values(array_map('strval', (array) ($data['service_ids'] ?? []))),
+        ]);
+        $entry = QueueBoard::describePlan($plan, $plan->entries['hypothetical'] ?? null, $names);
+        if ($entry !== null) {
+            $entry['sentence'] = match (true) {
+                $entry['kind'] === 'unassigned' => 'Nenhum barbeiro livre hoje para este atendimento: fica aguardando quem puder atender.',
+                $entry['time'] === null => "{$entry['professional_name']} está fora do horário agora.",
+                $entry['wait_min'] === 0 => ($entry['kind'] === 'preferred' ? 'Com ' : 'Vai com ')."{$entry['professional_name']}, pode ser atendido agora.",
+                default => ($entry['kind'] === 'preferred' ? 'Com ' : 'Vai com ')."{$entry['professional_name']}, por volta das {$entry['time']} (~{$entry['wait_min']} min).",
+            };
+        }
+
+        return response()->json(['data' => $entry]);
+    }
+
+    /** @return array{0: Unit, 1: Professional|null} */
+    private function closureTarget(Request $request): array
+    {
+        $data = $request->validate(['unit_id' => ['required', 'uuid'], 'professional_id' => ['nullable', 'uuid']]);
+        $unit = $this->unit((string) $data['unit_id']);
+        if (! isset($data['professional_id'])) {
+            if (! $this->access->canManage($unit)) {
+                throw new AuthorizationException('Só a recepção ou a gerência encerra a fila da unidade.');
+            }
+
+            return [$unit, null];
+        }
+        $professional = collect(Availability::professionalsOf($unit, (string) $data['professional_id']))->first()
+            ?? throw new NotFoundHttpException;
+        // O próprio barbeiro (qualquer perfil, pelo vínculo) ou quem gerencia a fila (F2).
+        $own = $this->access->ownProfessionalId() === $professional->id && $this->access->canCallFor($unit, $professional->id);
+        if (! $own && ! $this->access->canManage($unit)) {
+            throw new AuthorizationException('Você não pode encerrar a fila deste barbeiro.');
+        }
+
+        return [$unit, $professional];
     }
 
     /** Cadeira do dia, sugestão e se é preciso perguntar (1.13, D3–D4). */

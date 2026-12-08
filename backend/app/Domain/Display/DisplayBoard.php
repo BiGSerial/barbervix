@@ -2,6 +2,7 @@
 
 namespace App\Domain\Display;
 
+use App\Domain\Queue\QueueClosures;
 use App\Models\Display;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -57,6 +58,6 @@ final class DisplayBoard
             'current' => $highlight ? $item($first) : null,
             'history' => $calls->slice($highlight ? 1 : 0, $display->history_count)->map($item)->values()->all(),
             'server_time' => $now->toIso8601String(),
-        ] + ($display->layout === 'professionals' ? ProfessionalCards::build($unit, $calls, $now) : ['cards' => null, 'general_queue' => null]);
+        ] + ($display->layout === 'professionals' ? ProfessionalCards::build($unit, $calls, $now) : ['cards' => null, 'general_queue' => null, 'queue_closed' => QueueClosures::today($unit, $now)->unitClosed()]);
     }
 }

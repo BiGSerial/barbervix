@@ -1,6 +1,6 @@
 # 5. Presença, check-in e fila
 
-[← Manual](README.md) · Entregas 1.4 e 1.12
+[← Manual](README.md) · Entregas 1.4, 1.12 e 1.18
 
 **Regra de ouro:** só entra na fila quem está **presente**. Um cliente agendado que ainda não chegou
 **não trava** a fila.
@@ -9,9 +9,10 @@
 
 ![Fila](img/05-fila.png)
 
-- **No alto:** um cartão por profissional, com quantas pessoas esperam por ele, a cadeira e o botão
-  **Chamar próximo**.
-- **Aguardando:** quem já chegou, na ordem em que vai ser chamado.
+- **No alto:** um cartão por barbeiro, com quantos clientes estão na fila dele, quando fica livre
+  ("Livre às ~10:25"), a cadeira e o botão **Chamar próximo**.
+- **Aguardando:** quem já chegou, na ordem da fila, com **com quem e quando** vai ser atendido
+  ("Com João S. · ~10:40" ou "Sem preferência → Pedro A. · agora").
 - **Chamados e em atendimento:** quem está sendo atendido agora.
 - **Chegam hoje:** agendados que ainda não fizeram check-in. O botão **Chegou** faz o check-in pela
   recepção. O botão de link copia o **link de check-in** para mandar ao cliente.
@@ -32,9 +33,42 @@
 
 Para quem chegou sem horário, toque em **Encaixe**:
 - escolha um cliente cadastrado ou digite só o nome;
-- se quiser, informe o nome de exibição para a TV e o profissional preferido.
+- se quiser, informe o nome de exibição para a TV e os **serviços** (ajudam a escolher o barbeiro certo
+  e a prever o tempo);
+- escolha o barbeiro ou deixe **Sem preferência**.
+
+Antes de confirmar, a tela mostra a **previsão**: "Vai com Pedro A., por volta das 10:25 (~15 min)".
 
 ![Encaixe](img/05-encaixe.png)
+
+## Cliente sem preferência: a melhor fila
+
+Quem chega sem escolher barbeiro vai para a fila de **quem vai atender mais cedo**. O sistema leva em
+conta:
+- quem está livre agora e quando cada um termina o atendimento atual;
+- o expediente, as pausas e os bloqueios de cada barbeiro;
+- os **agendados que ainda vão chegar** (o horário deles fica reservado);
+- quem faz os serviços pedidos.
+
+Até ser chamado, o cliente pode **mudar de fila sozinho**: se outro barbeiro ficar livre antes, é ele
+quem chama. A previsão é sempre uma estimativa (por isso o "~").
+
+Se ninguém puder atender hoje (todos fora do horário, por exemplo), o cliente aparece como
+**"Aguardando um barbeiro livre"**, e qualquer barbeiro que faça o serviço pode chamá-lo.
+
+## Encerrar a fila
+
+**Encerrar** significa: a partir de agora, **não entra mais ninguém** além de quem já está.
+- **Fila da unidade** (recepção e gerência): botão **Encerrar fila** no alto. Não entra mais encaixe
+  nem agendamento para hoje.
+- **Fila de um barbeiro:** botão **Encerrar** no cartão dele. O próprio barbeiro encerra a dele pelo
+  celular, inclusive o dono que também atende. A recepção e a gerência também podem encerrar.
+  Clientes sem preferência passam a ir para os outros barbeiros.
+
+Nos dois casos, **quem já está na fila e os agendados de hoje continuam** sendo atendidos. Dá para
+**reabrir** no mesmo dia. No dia seguinte a fila abre sozinha. A TV mostra "Fila encerrada por hoje".
+
+<!-- Foto 05-fila-encerrada e nova 05-encaixe: tirar com `npm run manual:capturas` no horário de expediente da demonstração. -->
 
 ## Ordem da fila e chamada
 

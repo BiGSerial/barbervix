@@ -119,6 +119,21 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.18 — revisão (fila inteligente)
+- Plano da fila calculado só no servidor (`QueuePlanner`); a tela recebe rótulos prontos. Não é gravado,
+  então não há estado para adulterar; a chamada refaz o plano dentro da transação e trava o cliente
+  com `FOR UPDATE SKIP LOCKED` (dois barbeiros nunca pegam o mesmo; testado com recálculo).
+- Encerrar/reabrir: unidade só com `queue.manage`; barbeiro só o próprio (vínculo) ou `queue.manage`;
+  profissional não encerra a fila de outro nem a da unidade (403, testado). Rotas sob
+  `ResolveOrganization`, unidade checada, `professional_id` validado na unidade.
+- Um encerramento em vigor por unidade/barbeiro/dia garantido no banco (índice único parcial);
+  corrida tratada (devolve o existente). Auditoria `queue.closed`/`queue.reopened` na transação.
+- Encaixe e agendamento para hoje recusados com a fila encerrada (testado); agendados continuam
+  fazendo check-in (testado). Encaixe da contingência com fila encerrada cai na revisão (regra da 1.9).
+- Previsão (`queue/preview`) só para `queue.manage`; não expõe nomes de clientes.
+- LGPD: nenhum dado pessoal novo (o encerramento guarda quem fez e quando). A TV continua sem nomes de
+  quem espera (testado); o card conta clientes planejados.
+
 ## Entrega 1.1c — revisão (convite de equipe)
 - **Corrigido:** incluir pessoa ligava uma conta existente sem consentimento e a resposta
   (`existing_user`, `temporary_password`) revelava se o e-mail tinha conta em outra barbearia. Agora o

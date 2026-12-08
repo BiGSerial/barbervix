@@ -22,6 +22,8 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.14 ✓ | Acerto da comissão com recibo assinado pelo profissional no app, PDF para os dois e "Meus ganhos" | Gerência paga R$ 26,00 (R$ 36,00 − vale de R$ 10,00); João assina no celular e os dois baixam o PDF |
 | 1.15 ✓ | Conta do profissional: consumo de produtos com preço para a equipe, vales e bônus registrados com data e recibo discriminado | Recepção lança 2 refrigerantes (preço da equipe R$ 4,00) para o João; ele lança uma água; gerência registra vale de R$ 10,00; recibo mostra serviços, produtos e vale |
 | 1.16 ✓ | Ficha técnica do serviço (kit de insumos com quantidade quebrada ou rendimento), custo do material congelado na comanda e relatório Margem dos serviços | Barba com meia lâmina (R$ 0,25), creme que rende 40 (R$ 18,00) e 0,05 de gel (R$ 32,00): material R$ 2,18, margem R$ 32,82 antes da comissão |
+| 1.18 ✓ | **Fila inteligente** — encerrar a fila (unidade ou barbeiro; quem já está continua), cliente sem preferência na melhor fila com previsão, recalculada até ser chamado | Recepção encaixa Rafael sem preferência: "Vai com Pedro, ~10:25"; João termina antes e chama Rafael; Pedro encerra a fila dele às 17h |
+| 1.19 | **O barbeiro cuida dos próprios horários** pelo celular: bloquear horários, encerrar o dia, horário extra, folgas e férias (gerência aprova; dono-barbeiro vale na hora) e foto de perfil | — |
 | 1.17 | Colaborador com remuneração fixa (custo da loja) e relatório contábil da loja (caixa, vendas, consumo da equipe, comissões, vales, bônus, salários, material) | — |
 
 ## Decisões confirmadas (2026-12-07)
