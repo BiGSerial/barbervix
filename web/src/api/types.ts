@@ -64,6 +64,7 @@ export type Unit = {
   longitude: number | null
   checkin_radius_m: number
   slot_interval_min: number
+  late_tolerance_min: number
   status: 'active' | 'inactive'
   allowed_actions: string[]
 }
@@ -74,6 +75,8 @@ export type UnitFormOptions = {
   checkin_radius: { min: number; max: number; default: number }
   slot_intervals: { value: number; label: string }[]
   slot_interval_default: number
+  late_tolerances: { value: number; label: string }[]
+  late_tolerance_default: number
 }
 
 export type Role = {
@@ -206,8 +209,9 @@ export type Appointment = {
   time: string
   when_label: string
   duration_min: number
-  status: 'scheduled' | 'cancelled'
+  status: 'scheduled' | 'cancelled' | 'no_show' | 'completed'
   status_label: string
+  presence: { status: string | null; label: string | null; late: boolean }
   services: { service_id: string; name: string; duration_min: number; price_label: string }[]
   estimated_total_cents: number
   estimated_total_label: string
@@ -252,4 +256,48 @@ export type Availability = {
   professionals: { id: string; name: string; duration_min: number; slots: string[]; reason: string | null; reason_label: string | null }[]
   times: { time: string; professional_ids: string[] }[]
   message: string | null
+}
+
+export type Visit = {
+  id: string
+  position: number | null
+  name: string
+  public_name: string
+  status: 'waiting' | 'called' | 'in_service' | 'done' | 'missed' | 'left'
+  status_label: string
+  kind: 'appointment' | 'walk_in'
+  kind_label: string
+  method_label: string | null
+  late: boolean
+  services: string[]
+  preferred_professional: Option | null
+  professional: Option | null
+  station: Option | null
+  checked_in_time: string
+  waiting_min: number | null
+  called_time: string | null
+  call_count: number
+  allowed_actions: string[]
+}
+
+export type QueueBoard = {
+  unit: Option
+  waiting: Visit[]
+  active: Visit[]
+  finished: Visit[]
+  expected: Appointment[]
+  professionals: { id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number }[]
+  stations: Option[]
+  allowed_actions: string[]
+}
+
+export type PublicCheckIn = {
+  organization: { name: string; palette: Palette }
+  unit: { name: string; city: string | null }
+  first_name: string
+  when_label: string
+  state: 'open' | 'checked_in' | 'closed' | 'too_early' | 'reception_only'
+  presence_label: string | null
+  opens_at: string
+  radius_m: number
 }

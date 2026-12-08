@@ -4,6 +4,7 @@ use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -64,4 +65,22 @@ function book(Organization $org, array $s, string $time, array $services, array 
         'unit_id' => $s['unit']->id, 'client_id' => $s['client'], 'service_ids' => $services,
         'date' => '2027-03-01', 'time' => $time, ...$extra,
     ]);
+}
+
+function at(string $time): void
+{
+    test()->travelTo(CarbonImmutable::parse("2027-03-01 {$time}:00", 'America/Sao_Paulo'));
+}
+
+function callNext(Organization $org, string $unitId, ?string $professionalId = null, ?string $requestId = null): TestResponse
+{
+    return test()->postJson(api($org, '/queue/call-next'), array_filter([
+        'unit_id' => $unitId, 'professional_id' => $professionalId, 'request_id' => $requestId ?? (string) Str::uuid7(),
+    ]));
+}
+
+function walkIn(Organization $org, string $unitId, string $name, ?string $professionalId = null): string
+{
+    return test()->postJson(api($org, '/visits'), array_filter(['unit_id' => $unitId, 'name' => $name, 'professional_id' => $professionalId]))
+        ->assertCreated()->json('data.id');
 }

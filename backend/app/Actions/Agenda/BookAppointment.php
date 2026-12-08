@@ -35,7 +35,7 @@ final class BookAppointment
                 throw new BusinessRuleException('duplicate_id', 'Identificador já utilizado.', 409);
             }
 
-            return $existing->load(['unit', 'professional', 'client', 'items']);
+            return $existing->load(['unit', 'professional', 'client', 'items', 'visit']);
         }
 
         $unit = $this->unit((string) $data['unit_id']);
@@ -68,7 +68,7 @@ final class BookAppointment
                     'duration_min' => $item['duration_min'], 'buffer_min' => $item['buffer_min'], 'position' => $i,
                 ]);
             }
-            $appointment->load(['unit', 'professional', 'client', 'items']);
+            $appointment->load(['unit', 'professional', 'client', 'items', 'visit']);
             $this->audit->record('appointment.created', $appointment, null, $this->describe($appointment), $unit->id);
 
             return $appointment;
@@ -97,7 +97,7 @@ final class BookAppointment
             foreach ($appointment->items as $i => $row) {
                 $row->update(['duration_min' => $items[$i]['duration_min'], 'buffer_min' => $items[$i]['buffer_min']]);
             }
-            $appointment->load(['unit', 'professional', 'client', 'items']);
+            $appointment->load(['unit', 'professional', 'client', 'items', 'visit']);
             $after = $this->describe($appointment);
             $old = array_diff_assoc($before, $after);
             $this->audit->record('appointment.rescheduled', $appointment, $old, array_intersect_key($after, $old), $unit->id);

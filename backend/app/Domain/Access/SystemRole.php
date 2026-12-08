@@ -38,14 +38,16 @@ enum SystemRole: string
                 Permission::ProfessionalsView, Permission::ProfessionalsManage,
                 Permission::SchedulesManage, Permission::BlocksManage,
                 Permission::AgendaOwn, Permission::AgendaView, Permission::AgendaManage, Permission::ClientsView, Permission::ClientsManage,
+                Permission::QueueView, Permission::QueueManage, Permission::QueueCall,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
                 Permission::ServicesView, Permission::ProfessionalsView, Permission::BlocksManage,
                 Permission::AgendaOwn, Permission::AgendaView, Permission::AgendaManage, Permission::ClientsView, Permission::ClientsManage,
+                Permission::QueueView, Permission::QueueManage,
             ],
-            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn],
-            self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView],
+            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall],
+            self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView],
         };
     }
 }

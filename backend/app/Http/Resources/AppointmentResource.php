@@ -3,8 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Domain\Agenda\AgendaAccess;
+use App\Domain\Queue\QueueAccess;
 use App\Models\Appointment;
 use App\Models\AppointmentService;
+use App\Models\Visit;
 use App\Support\Contact\Phone;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -53,7 +55,23 @@ final class AppointmentResource extends JsonResource
                 'reason_label' => Appointment::CANCEL_REASONS[$this->cancel_reason ?? ''] ?? null,
                 'note' => $this->cancel_note,
             ] : null,
-            'allowed_actions' => $access->allowedActions($this->resource),
+            'presence' => $this->presence(),
+            'allowed_actions' => [...$access->allowedActions($this->resource), ...app(QueueAccess::class)->appointmentActions($this->resource)],
         ];
+    }
+
+    /**
+     * Presença (separada da situação do agendamento).
+     *
+     * @return array<string, mixed>
+     */
+    private function presence(): array
+    {
+        $visit = $this->visit;
+        if ($visit !== null) {
+            return ['status' => $visit->status, 'label' => $visit->status === Visit::WAITING ? 'Presente' : Visit::statusLabel($visit->status), 'late' => $visit->late];
+        }
+
+        return ['status' => null, 'label' => $this->status === Appointment::SCHEDULED ? 'Ainda não chegou' : null, 'late' => false];
     }
 }

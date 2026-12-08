@@ -55,7 +55,7 @@ final class ClientController extends Controller
         $this->authorizePermission(Permission::ClientsView);
         $model = Client::query()->findOrFail($client);
         $accessible = $context->accessibleUnitIds();
-        $recent = Appointment::query()->with(['unit', 'professional', 'client', 'items'])
+        $recent = Appointment::query()->with(['unit', 'professional', 'client', 'items', 'visit'])
             ->where('client_id', $model->id)
             ->when($accessible !== null, fn ($q) => $q->whereIn('unit_id', $accessible ?? []))
             ->orderByDesc('starts_at')->limit(10)->get();

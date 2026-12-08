@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
+use App\Http\Controllers\Api\V1\PublicCheckInController;
+use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StationController;
@@ -23,6 +25,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    // Check-in pelo link do agendamento (sem login; o link assinado é a credencial).
+    Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
+    Route::post('public/check-in/{token}', [PublicCheckInController::class, 'store'])->middleware('throttle:checkin');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
@@ -76,6 +82,15 @@ Route::prefix('v1')->group(function () {
                 Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->whereUuid('appointment');
                 Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->whereUuid('appointment');
                 Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->whereUuid('appointment');
+
+                Route::post('appointments/{appointment}/check-in', [AppointmentController::class, 'checkIn'])->whereUuid('appointment');
+                Route::post('appointments/{appointment}/no-show', [AppointmentController::class, 'noShow'])->whereUuid('appointment');
+                Route::get('appointments/{appointment}/check-in-link', [AppointmentController::class, 'checkInLink'])->whereUuid('appointment');
+
+                Route::get('queue', [QueueController::class, 'show']);
+                Route::post('queue/call-next', [QueueController::class, 'callNext']);
+                Route::post('visits', [QueueController::class, 'walkIn']);
+                Route::post('visits/{visit}/transition', [QueueController::class, 'transition'])->whereUuid('visit');
 
                 Route::get('clients', [ClientController::class, 'index']);
                 Route::post('clients', [ClientController::class, 'store']);

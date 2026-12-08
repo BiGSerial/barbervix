@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $longitude
  * @property int $checkin_radius_m
  * @property int $slot_interval_min
+ * @property int $late_tolerance_min
  * @property string $status
  */
 class Unit extends Model
@@ -32,7 +33,7 @@ class Unit extends Model
 
     /** Campos aceitos pelas Actions; organization_id nunca vem do cliente. */
     public const EDITABLE = [
-        'name', 'timezone', 'phone', 'address_line', 'city', 'state', 'slot_interval_min',
+        'name', 'timezone', 'phone', 'address_line', 'city', 'state', 'slot_interval_min', 'late_tolerance_min',
         'latitude', 'longitude', 'checkin_radius_m', 'status',
     ];
 
@@ -42,6 +43,7 @@ class Unit extends Model
         'timezone' => 'America/Sao_Paulo',
         'checkin_radius_m' => 150,
         'slot_interval_min' => 15,
+        'late_tolerance_min' => 15,
         'status' => self::STATUS_ACTIVE,
     ];
 

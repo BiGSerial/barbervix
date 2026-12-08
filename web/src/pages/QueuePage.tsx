@@ -1,0 +1,249 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BellRing, Check, Clock, Link2, LogIn, Megaphone, Play, Plus, RotateCcw, UserX, X } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
+import { toast } from 'sonner'
+import { api } from '../api/client'
+import type { Appointment, Option, QueueBoard, Visit } from '../api/types'
+import { useCurrentOrg } from '../auth/session'
+import { ClientPicker } from '../components/agenda/ClientPicker'
+import { Sheet } from '../components/overlay'
+import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
+import { cx } from '../lib/cx'
+import { errorMessage } from '../lib/errors'
+import { useDocumentTitle } from '../lib/hooks'
+import { copyCheckInLink } from '../components/agenda/presence'
+
+type Response = { data: QueueBoard; meta: { units: Option[] } }
+
+const ACTION_LABEL: Record<string, { label: string; icon: ReactNode; tone?: 'primary' | 'secondary' | 'ghost' }> = {
+  start: { label: 'Iniciar', icon: <Play className="size-4" aria-hidden />, tone: 'primary' },
+  finish: { label: 'Finalizar', icon: <Check className="size-4" aria-hidden />, tone: 'primary' },
+  recall: { label: 'Chamar de novo', icon: <BellRing className="size-4" aria-hidden />, tone: 'secondary' },
+  missed: { label: 'Ausente', icon: <UserX className="size-4" aria-hidden />, tone: 'ghost' },
+  requeue: { label: 'Voltar para a fila', icon: <RotateCcw className="size-4" aria-hidden />, tone: 'secondary' },
+  left: { label: 'Desistiu', icon: <X className="size-4" aria-hidden />, tone: 'ghost' },
+}
+
+export function QueuePage() {
+  const org = useCurrentOrg()!
+  const client = useQueryClient()
+  const [unitId, setUnitId] = useState('')
+  const [walkIn, setWalkIn] = useState(false)
+  useDocumentTitle('Fila')
+
+  const key = ['queue', org.id, unitId]
+  const board = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<Response>(`/organizations/${org.id}/queue${unitId ? `?unit_id=${unitId}` : ''}`),
+    placeholderData: (prev) => prev,
+    refetchInterval: 10_000, // tempo real chega com o painel (1.5)
+  })
+  const data = board.data?.data
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: ['queue', org.id] })
+    void client.invalidateQueries({ queryKey: ['agenda', org.id] })
+  }
+
+  const act = useMutation({
+    mutationFn: ({ visit, action }: { visit: Visit; action: string }) => api.post<{ data: Visit }>(`/organizations/${org.id}/visits/${visit.id}/transition`, { action }),
+    onSuccess: (res) => { refresh(); toast.success(`${res.data.name}: ${res.data.status_label.toLowerCase()}.`) },
+    onError: (e) => { toast.error(errorMessage(e)); refresh() },
+  })
+  const checkIn = useMutation({
+    mutationFn: (a: Appointment) => api.post<{ data: Visit }>(`/organizations/${org.id}/appointments/${a.id}/check-in`),
+    onSuccess: (res) => { refresh(); toast.success(`${res.data.name} está presente.`) },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const noShow = useMutation({
+    mutationFn: (a: Appointment) => api.post(`/organizations/${org.id}/appointments/${a.id}/no-show`),
+    onSuccess: () => { refresh(); toast.success('Marcado como não compareceu. O horário ficou livre.') },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+
+  const VisitActions = ({ visit }: { visit: Visit }) => (
+    <div className="flex flex-wrap gap-1.5">
+      {visit.allowed_actions.map((a) => ACTION_LABEL[a] && (
+        <Button key={a} size="sm" variant={ACTION_LABEL[a].tone ?? 'ghost'} icon={ACTION_LABEL[a].icon}
+          loading={act.isPending && act.variables?.visit.id === visit.id && act.variables.action === a}
+          onClick={() => act.mutate({ visit, action: a })}>{ACTION_LABEL[a].label}</Button>
+      ))}
+    </div>
+  )
+
+  return (
+    <>
+      <PageHeader title="Fila" description="Só quem está presente entra na fila. Quem não chegou não trava ninguém."
+        action={data?.allowed_actions.includes('walk_in') && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setWalkIn(true)}>Encaixe</Button>} />
+      {(board.data?.meta.units.length ?? 0) > 1 && (
+        <div className="mb-4 max-w-xs">
+          <SelectField label="Unidade" value={data?.unit.id ?? ''} onChange={(e) => setUnitId(e.target.value)}>
+            {board.data!.meta.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </SelectField>
+        </div>
+      )}
+
+      {board.isPending ? <Skeleton className="h-[50vh] w-full rounded-2xl" /> : board.error ? <ErrorAlert error={board.error} /> : !data ? null : (
+        <div className="flex flex-col gap-6">
+          {data.professionals.some((p) => p.can_call) && (
+            <section aria-label="Chamar próximo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {data.professionals.filter((p) => p.can_call).map((p) => (
+                <CallCard key={p.id} orgId={org.id} unitId={data.unit.id} pro={p} stations={data.stations}
+                  current={data.active.find((v) => v.professional?.id === p.id)} onDone={refresh} />
+              ))}
+            </section>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+            <Column title="Aguardando" count={data.waiting.length} empty="Ninguém aguardando.">
+              {data.waiting.map((v) => (
+                <li key={v.id} className="flex items-start gap-3 p-3 sm:px-4">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold tabular-nums text-on-brand">{v.position}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">{v.name}
+                      <Badge tone={v.kind === 'appointment' ? 'brand' : 'neutral'}>{v.kind_label}</Badge>
+                      {v.late && <Badge tone="warn">Atrasado</Badge>}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {v.preferred_professional ? `Com ${v.preferred_professional.name}` : 'Qualquer profissional'}
+                      {v.services.length > 0 && ` · ${v.services.join(' + ')}`}
+                    </p>
+                    <p className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3" aria-hidden /> chegou {v.checked_in_time} · {v.waiting_min} min esperando</p>
+                  </div>
+                  <VisitActions visit={v} />
+                </li>
+              ))}
+            </Column>
+
+            <div className="flex flex-col gap-6">
+              <Column title="Chamados e em atendimento" count={data.active.length} empty="Ninguém sendo atendido.">
+                {data.active.map((v) => (
+                  <li key={v.id} className="flex flex-col gap-2 p-3 sm:px-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={v.name} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-ink">{v.name}</p>
+                        <p className="text-sm text-muted">{v.professional?.name}{v.station ? ` · ${v.station.name}` : ''} · {v.status === 'called' ? `chamado às ${v.called_time}${v.call_count > 1 ? ` (${v.call_count}×)` : ''}` : 'em atendimento'}</p>
+                      </div>
+                      <Badge tone={v.status === 'called' ? 'warn' : 'success'}>{v.status_label}</Badge>
+                    </div>
+                    <VisitActions visit={v} />
+                  </li>
+                ))}
+              </Column>
+
+              <Column title="Chegam hoje" count={data.expected.length} empty="Nenhum agendado para chegar.">
+                {data.expected.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-3 p-3 sm:px-4">
+                    <span className="w-12 font-semibold tabular-nums text-brand-text">{a.time}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-ink">{a.client.name}</p>
+                      <p className="truncate text-sm text-muted">{a.professional.name} · {a.services.map((s) => s.name).join(' + ')}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {a.allowed_actions.includes('check_in') && <Button size="sm" variant="secondary" icon={<LogIn className="size-4" aria-hidden />} onClick={() => checkIn.mutate(a)}>Chegou</Button>}
+                      {a.allowed_actions.includes('check_in_link') && <Button size="sm" variant="ghost" aria-label={`Copiar link de check-in de ${a.client.name}`} icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copyCheckInLink(org.id, a)} />}
+                      {a.allowed_actions.includes('no_show') && <Button size="sm" variant="ghost" icon={<UserX className="size-4" aria-hidden />} onClick={() => noShow.mutate(a)}>Não veio</Button>}
+                    </div>
+                  </li>
+                ))}
+              </Column>
+
+              {data.finished.length > 0 && (
+                <Column title="Finalizados hoje" count={data.finished.length} empty="">
+                  {data.finished.map((v) => (
+                    <li key={v.id} className="flex items-center gap-3 p-3 sm:px-4">
+                      <span className="min-w-0 flex-1 truncate text-ink">{v.name}</span>
+                      <Badge tone={v.status === 'done' ? 'success' : 'neutral'}>{v.status_label}</Badge>
+                      <VisitActions visit={v} />
+                    </li>
+                  ))}
+                </Column>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {walkIn && data && <WalkInSheet orgId={org.id} unitId={data.unit.id} professionals={data.professionals}
+        onClose={() => setWalkIn(false)} onSaved={() => { setWalkIn(false); refresh(); toast.success('Encaixe na fila.') }} />}
+    </>
+  )
+}
+
+function Column({ title, count, empty, children }: { title: string; count: number; empty: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted">{title} <Badge>{count}</Badge></h2>
+      <Card>
+        {count === 0 ? <p className="p-4 text-sm text-muted">{empty}</p> : <ul className="divide-y divide-line">{children}</ul>}
+      </Card>
+    </section>
+  )
+}
+
+function CallCard({ orgId, unitId, pro, stations, current, onDone }: {
+  orgId: string; unitId: string; pro: QueueBoard['professionals'][number]; stations: Option[]; current?: Visit; onDone: () => void
+}) {
+  const [stationId, setStationId] = useState('')
+  const call = useMutation({
+    // request_id novo por clique: repetir por falha de rede não chama duas pessoas.
+    mutationFn: (requestId: string) => api.post<{ data: Visit }>(`/organizations/${orgId}/queue/call-next`, {
+      unit_id: unitId, professional_id: pro.id, station_id: stationId || null, request_id: requestId,
+    }),
+    onSuccess: (res) => { onDone(); toast.success(`Chamando ${res.data.name}${res.data.station ? ` na ${res.data.station.name}` : ''}.`) },
+    onError: (e) => { toast.error(errorMessage(e)); onDone() },
+  })
+  return (
+    <Card className={cx('flex flex-col gap-3 p-4', pro.is_me && 'ring-2 ring-brand')}>
+      <div className="flex items-center gap-3">
+        <Avatar name={pro.name} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-ink">{pro.is_me ? `${pro.name} (você)` : pro.name}</p>
+          <p className="text-sm text-muted">{current ? `${current.status_label}: ${current.name}` : `${pro.waiting_for} na fila para ${pro.is_me ? 'você' : 'ele(a)'}`}</p>
+        </div>
+      </div>
+      {!current && (
+        <div className="flex gap-2">
+          {stations.length > 0 && (
+            <select aria-label="Cadeira" value={stationId} onChange={(e) => setStationId(e.target.value)}
+              className="min-h-[var(--control-h)] rounded-xl border border-line bg-surface px-2 text-sm text-ink">
+              <option value="">Cadeira…</option>
+              {stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+          <Button className="flex-1" icon={<Megaphone className="size-4" aria-hidden />} disabled={pro.waiting_for === 0}
+            loading={call.isPending} onClick={() => call.mutate(crypto.randomUUID())}>Chamar próximo</Button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+function WalkInSheet({ orgId, unitId, professionals, onClose, onSaved }: {
+  orgId: string; unitId: string; professionals: QueueBoard['professionals']; onClose: () => void; onSaved: () => void
+}) {
+  const [client, setClient] = useState<{ id: string; name: string; phone_label: string | null } | null>(null)
+  const [name, setName] = useState('')
+  const [professionalId, setProfessionalId] = useState('')
+  const save = useMutation({
+    mutationFn: () => api.post(`/organizations/${orgId}/visits`, { unit_id: unitId, client_id: client?.id ?? null, name: client ? null : name, professional_id: professionalId || null }),
+    onSuccess: onSaved,
+  })
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title="Encaixe" description="Cliente sem horário marcado que já está aqui."
+      footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={save.isPending} disabled={!client && name.trim().length < 2} onClick={() => save.mutate()}>Colocar na fila</Button></>}>
+      <div className="flex flex-col gap-5">
+        <ErrorAlert error={save.error} />
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold text-ink">Cliente cadastrado</h3>
+          <ClientPicker orgId={orgId} value={client} onChange={setClient} />
+        </section>
+        {!client && <TextField label="Ou só o nome" maxLength={40} placeholder="Ex.: Marcos" value={name} onChange={(e) => setName(e.target.value)} hint="Aparece no painel como primeiro nome + inicial." />}
+        <SelectField label="Profissional" value={professionalId} onChange={(e) => setProfessionalId(e.target.value)}>
+          <option value="">Qualquer um</option>
+          {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </SelectField>
+      </div>
+    </Sheet>
+  )
+}

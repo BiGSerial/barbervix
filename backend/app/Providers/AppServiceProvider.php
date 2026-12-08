@@ -37,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
             'sensitive:'.($request->user()?->getAuthIdentifier() ?? $request->ip()),
         ));
 
+        // Link de check-in: 10 tentativas por minuto por link e por IP (P5).
+        RateLimiter::for('checkin', fn (Request $request) => [
+            Limit::perMinute(10)->by('checkin:'.sha1((string) $request->route('token'))),
+            Limit::perMinute(30)->by('checkin-ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by(
             $request->user()?->getAuthIdentifier() ?? $request->ip(),
         ));

@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Actions\Queue;
+
+use App\Audit\AuditLogger;
+use App\Domain\Queue\QueueAccess;
+use App\Domain\Queue\QueueOrder;
+use App\Exceptions\BusinessRuleException;
+use App\Models\Appointment;
+use App\Models\Client;
+use App\Models\Professional;
+use App\Models\Station;
+use App\Models\Unit;
+use App\Models\Visit;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/** Presença e fila (regras P1–P18 da 1.4). */
+final class ManageQueue
+{
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly QueueAccess $access,
+    ) {}
+
+    /** Check-in de agendamento (recepção ou link). Idempotente (P1). */
+    public function checkIn(Appointment $appointment, string $method, ?string $actorId): Visit
+    {
+        return DB::transaction(function () use ($appointment, $method, $actorId) {
+            $locked = Appointment::query()->with(['unit', 'visit'])->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->visit !== null) {
+                return $locked->visit;
+            }
+            if ($locked->status !== Appointment::SCHEDULED) {
+                throw new BusinessRuleException('appointment_not_scheduled', 'Este agendamento não está mais ativo ('.mb_strtolower(Appointment::statusLabel($locked->status)).').', 409);
+            }
+            $now = CarbonImmutable::now();
+            $start = CarbonImmutable::instance($locked->starts_at);
+            if ($now->lessThan($start->subMinutes(QueueAccess::EARLY_CHECKIN_MIN))) {
+                throw new BusinessRuleException('too_early', 'O check-in abre 2 horas antes do horário.', 409);
+            }
+            if ($now->greaterThanOrEqualTo(CarbonImmutable::instance($locked->ends_at))) {
+                throw new BusinessRuleException('too_late', 'O horário deste agendamento já terminou. Fale com a recepção.', 409);
+            }
+            $visit = Visit::create([
+                'unit_id' => $locked->unit_id,
+                'appointment_id' => $locked->id,
+                'client_id' => $locked->client_id,
+                'preferred_professional_id' => $locked->professional_id,
+                'check_in_method' => $method,
+                'late' => $now->greaterThan($start->addMinutes($locked->unit->late_tolerance_min)),
+                'checked_in_at' => $now,
+                'created_by' => $actorId,
+            ]);
+            // Sem coordenadas: só método, horário e atraso (P3).
+            $this->audit->record('visit.checked_in', $visit, null, ['method' => $method === 'link' ? 'Link do cliente' : 'Recepção', 'late' => $visit->late ? 'Sim' : 'Não'], $locked->unit_id, null, $actorId);
+
+            return $visit;
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function walkIn(Unit $unit, array $data, string $actorId): Visit
+    {
+        $client = null;
+        if (! empty($data['client_id'])) {
+            $client = Client::query()->whereKey((string) $data['client_id'])->where('status', 'active')->first()
+                ?? throw new BusinessRuleException('client_not_found', 'Cliente não encontrado.');
+        }
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($client === null && $name === '') {
+            throw new BusinessRuleException('name_required', 'Informe o cliente ou ao menos um nome.', 422, ['name' => ['Informe o nome.']]);
+        }
+        $professional = null;
+        if (! empty($data['professional_id'])) {
+            $professional = $this->professionalOf($unit, (string) $data['professional_id']);
+        }
+
+        return DB::transaction(function () use ($unit, $client, $name, $professional, $data, $actorId) {
+            $visit = Visit::create([
+                'unit_id' => $unit->id,
+                'client_id' => $client?->id,
+                'walk_in_name' => $client ? null : $name,
+                'service_ids' => array_values(array_map('strval', (array) ($data['service_ids'] ?? []))) ?: null,
+                'preferred_professional_id' => $professional?->id,
+                'check_in_method' => 'walk_in',
+                'checked_in_at' => now(),
+                'created_by' => $actorId,
+            ]);
+            $this->audit->record('visit.walk_in', $visit, null, array_filter(['professional' => $professional?->display_name]), $unit->id);
+
+            return $visit;
+        });
+    }
+
+    /** Chamar o próximo (P7–P11), com trava e idempotência. */
+    public function callNext(Unit $unit, string $professionalId, ?string $stationId, string $requestId): Visit
+    {
+        $repeat = Visit::query()->where('call_request_id', $requestId)->first();
+        if ($repeat !== null) {
+            return $repeat;
+        }
+        $professional = $this->professionalOf($unit, $professionalId);
+        $station = $stationId === null ? null : $this->stationOf($unit, $stationId);
+
+        try {
+            return DB::transaction(function () use ($unit, $professional, $station, $requestId) {
+                if (Visit::query()->where('professional_id', $professional->id)->whereIn('status', [Visit::CALLED, Visit::IN_SERVICE])->exists()) {
+                    throw new BusinessRuleException('already_calling', 'Termine, inicie ou marque como ausente quem você já chamou.', 409);
+                }
+                $id = QueueOrder::nextFor($unit, $professional->id);
+                if ($id === null) {
+                    throw new BusinessRuleException('queue_empty', 'Ninguém aguardando para você agora.', 409);
+                }
+                $visit = Visit::query()->whereKey($id)->firstOrFail();
+                $visit->forceFill([
+                    'status' => Visit::CALLED, 'professional_id' => $professional->id, 'station_id' => $station?->id,
+                    'called_at' => now(), 'call_count' => 1, 'call_request_id' => $requestId,
+                ])->save();
+                $this->audit->record('visit.called', $visit, null, array_filter(['professional' => $professional->display_name, 'station_id' => $station?->name]), $unit->id);
+
+                return $visit;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dois pedidos simultâneos do mesmo profissional: o índice único segura o segundo.
+            throw new BusinessRuleException('already_calling', 'Termine, inicie ou marque como ausente quem você já chamou.', 409);
+        }
+    }
+
+    /** Rechamar, ausente, voltar à fila, desistiu, iniciar, finalizar (P12–P15). */
+    public function transition(Visit $visit, string $action): Visit
+    {
+        if (! in_array($action, $this->access->visitActions($visit), true)) {
+            throw new BusinessRuleException('invalid_transition', 'Esta ação não é possível agora ('.mb_strtolower(Visit::statusLabel($visit->status)).').', 409);
+        }
+
+        return DB::transaction(function () use ($visit, $action) {
+            $before = Visit::statusLabel($visit->status);
+            match ($action) {
+                'recall' => $visit->forceFill(['call_count' => $visit->call_count + 1, 'called_at' => now()]),
+                'missed' => $visit->forceFill(['status' => Visit::MISSED]),
+                'left' => $visit->forceFill(['status' => Visit::LEFT]),
+                'requeue' => $visit->forceFill([
+                    'status' => Visit::WAITING, 'checked_in_at' => now(), 'professional_id' => null, 'station_id' => null,
+                    'called_at' => null, 'call_count' => 0, 'call_request_id' => null,
+                ]),
+                'start' => $visit->forceFill(['status' => Visit::IN_SERVICE, 'started_at' => now()]),
+                'finish' => $visit->forceFill(['status' => Visit::DONE, 'finished_at' => now()]),
+                default => throw new BusinessRuleException('invalid_transition', 'Ação desconhecida.'),
+            };
+            $visit->save();
+            if ($action === 'finish' && $visit->appointment_id !== null) {
+                Appointment::query()->whereKey($visit->appointment_id)->where('status', Appointment::SCHEDULED)->update(['status' => Appointment::COMPLETED]);
+            }
+            $event = ['recall' => 'visit.recalled', 'missed' => 'visit.missed', 'left' => 'visit.left', 'requeue' => 'visit.requeued', 'start' => 'visit.started', 'finish' => 'visit.finished'][$action];
+            $this->audit->record($event, $visit, ['status' => $before], ['status' => Visit::statusLabel($visit->status)] + ($action === 'recall' ? ['calls' => $visit->call_count] : []), $visit->unit_id);
+
+            return $visit;
+        });
+    }
+
+    /** Não compareceu (P17): libera o horário. */
+    public function markNoShow(Appointment $appointment): Appointment
+    {
+        if (! in_array('no_show', $this->access->appointmentActions($appointment), true)) {
+            throw new BusinessRuleException('too_early_for_no_show', 'Só dá para marcar depois da tolerância de atraso da unidade ('.$appointment->unit->late_tolerance_min.' min), e se o cliente não fez check-in.', 409);
+        }
+
+        return DB::transaction(function () use ($appointment) {
+            $appointment->forceFill(['status' => Appointment::NO_SHOW])->save();
+            $this->audit->record('appointment.no_show', $appointment, ['status' => Appointment::statusLabel(Appointment::SCHEDULED)], ['status' => Appointment::statusLabel(Appointment::NO_SHOW)], $appointment->unit_id);
+
+            return $appointment;
+        });
+    }
+
+    private function professionalOf(Unit $unit, string $id): Professional
+    {
+        return Professional::query()->whereKey($id)->where('status', Professional::STATUS_ACTIVE)
+            ->whereHas('units', fn ($q) => $q->where('units.id', $unit->id))->first()
+            ?? throw new BusinessRuleException('professional_not_found', 'Profissional não encontrado nesta unidade.');
+    }
+
+    private function stationOf(Unit $unit, string $id): Station
+    {
+        return Station::query()->whereKey($id)->where('unit_id', $unit->id)->where('status', 'active')->first()
+            ?? throw new BusinessRuleException('station_not_found', 'Cadeira não encontrada ou fora de uso.');
+    }
+}

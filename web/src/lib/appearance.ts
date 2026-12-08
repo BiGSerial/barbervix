@@ -21,8 +21,19 @@ export function applyAppearance(appearance: Appearance) {
   root.dataset.density = appearance.density
   root.dataset.motion = appearance.reduce_motion ? 'reduce' : 'full'
 
-  const p = appearance.palette
-  if (p) {
+  if (appearance.palette) applyPalette(appearance.palette)
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance))
+  } catch {
+    // Armazenamento indisponível (modo privado): segue sem cache.
+  }
+}
+
+/** Só as cores da marca (usado também na página pública, sem guardar nada no aparelho). */
+export function applyPalette(p: Palette) {
+  const root = document.documentElement
+  {
     const vars: Record<string, string> = {
       '--brand': p.base,
       '--on-brand': p.on_base,
@@ -34,12 +45,6 @@ export function applyAppearance(appearance: Appearance) {
     }
     for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.base)
-  }
-
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance))
-  } catch {
-    // Armazenamento indisponível (modo privado): segue sem cache.
   }
 }
 

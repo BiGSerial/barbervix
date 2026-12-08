@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, ClientsPage, HistoryPage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { AgendaPage, BrandingPage, ClientsPage, HistoryPage, PublicCheckInPage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -28,6 +28,7 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/entrar', element: <LoginPage /> },
+  { path: '/c/:token', element: <Suspense fallback={null}><PublicCheckInPage /></Suspense> },
   {
     element: <RequireAuth />,
     errorElement: <ErrorPage />,
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
           { index: true, element: <OrgIndex /> },
           { path: 'inicio', element: <HomePage /> },
           { path: 'agenda', element: <AgendaPage /> },
+          { path: 'fila', element: <QueuePage /> },
           { path: 'clientes', element: <ClientsPage /> },
           { path: 'servicos', element: <ServicesPage /> },
           { path: 'profissionais', element: <ProfessionalsPage /> },

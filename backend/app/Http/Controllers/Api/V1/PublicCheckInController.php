@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Actions\Queue\ManageQueue;
+use App\Domain\Queue\CheckInLink;
+use App\Domain\Queue\QueueAccess;
+use App\Exceptions\BusinessRuleException;
+use App\Http\Controllers\Controller;
+use App\Models\Appointment;
+use App\Models\Organization;
+use App\Models\Visit;
+use App\Support\Geo;
+use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Check-in pelo link do agendamento, sem login (regras P2–P5).
+ * Mostra só o necessário: barbearia, unidade, horário e primeiro nome do cliente.
+ */
+final class PublicCheckInController extends Controller
+{
+    /** Margem máxima somada ao raio por causa da imprecisão do GPS. */
+    private const ACCURACY_SLACK_M = 50;
+
+    private const MAX_ACCURACY_M = 200;
+
+    public function __construct(private readonly TenantContext $context) {}
+
+    public function show(string $token): JsonResponse
+    {
+        return response()->json(['data' => $this->describe($this->resolve($token))]);
+    }
+
+    public function store(Request $request, string $token, ManageQueue $queue): JsonResponse
+    {
+        // Coordenadas usadas só nesta conta e descartadas: não vão para banco, auditoria nem log.
+        $data = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy' => ['required', 'numeric', 'min:0'],
+        ]);
+        $appointment = $this->resolve($token);
+        $unit = $appointment->unit;
+        if ($unit->latitude === null || $unit->longitude === null) {
+            throw new BusinessRuleException('checkin_by_link_unavailable', 'Esta unidade faz o check-in só na recepção.', 409);
+        }
+        if ((float) $data['accuracy'] > self::MAX_ACCURACY_M) {
+            throw new BusinessRuleException('low_accuracy', 'Não conseguimos sua localização com precisão. Ative o GPS e tente de novo, ou avise a recepção.');
+        }
+        $distance = Geo::distanceMeters((float) $data['latitude'], (float) $data['longitude'], (float) $unit->latitude, (float) $unit->longitude);
+        if ($distance > $unit->checkin_radius_m + min((float) $data['accuracy'], self::ACCURACY_SLACK_M)) {
+            throw new BusinessRuleException('out_of_range', 'Parece que você ainda não está na barbearia (cerca de '.$this->roughDistance($distance).'). Tente de novo quando chegar.');
+        }
+        $queue->checkIn($appointment, 'link', null);
+
+        return response()->json(['data' => $this->describe($appointment->refresh()->load(['unit', 'client', 'visit']))]);
+    }
+
+    private function resolve(string $token): Appointment
+    {
+        $payload = CheckInLink::verify($token);
+        if ($payload === null) {
+            throw new BusinessRuleException('invalid_link', 'Link inválido ou vencido. Fale com a recepção.', 404);
+        }
+        $appointment = $this->context->withoutTenancy(fn () => Appointment::query()->with(['unit', 'client', 'visit'])->find($payload['appointment_id']));
+        $organization = $appointment ? $this->context->withoutTenancy(fn () => Organization::query()->find($appointment->organization_id)) : null;
+        if (! $appointment || ! $organization) {
+            throw new BusinessRuleException('invalid_link', 'Link inválido ou vencido. Fale com a recepção.', 404);
+        }
+        $this->context->set($organization, null);
+
+        return $appointment;
+    }
+
+    /** @return array<string, mixed> */
+    private function describe(Appointment $a): array
+    {
+        $unit = $a->unit;
+        $organization = $this->context->organization();
+        $start = CarbonImmutable::instance($a->starts_at)->setTimezone($unit->timezone);
+        $now = CarbonImmutable::now();
+
+        $state = match (true) {
+            $a->visit !== null => 'checked_in',
+            $a->status !== Appointment::SCHEDULED => 'closed',
+            $now->greaterThanOrEqualTo(CarbonImmutable::instance($a->ends_at)) => 'closed',
+            $now->lessThan($start->subMinutes(QueueAccess::EARLY_CHECKIN_MIN)) => 'too_early',
+            $unit->latitude === null => 'reception_only',
+            default => 'open',
+        };
+
+        return [
+            'organization' => ['name' => $organization->publicName(), 'palette' => $organization->branding()['palette']],
+            'unit' => ['name' => $unit->name, 'city' => $unit->city],
+            'first_name' => explode(' ', trim($a->client->name))[0],
+            'when_label' => ucfirst($start->translatedFormat('l, d/m')).' às '.$start->format('H:i'),
+            'state' => $state,
+            'presence_label' => $a->visit ? ($a->visit->status === Visit::WAITING ? 'Você está na fila. Aguarde ser chamado.' : Visit::statusLabel($a->visit->status)) : null,
+            'opens_at' => $start->subMinutes(QueueAccess::EARLY_CHECKIN_MIN)->format('H:i'),
+            'radius_m' => $unit->checkin_radius_m,
+        ];
+    }
+
+    private function roughDistance(float $meters): string
+    {
+        return $meters >= 1000 ? number_format($meters / 1000, 1, ',', '.').' km' : (int) (round($meters / 50) * 50).' m';
+    }
+}

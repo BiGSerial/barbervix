@@ -14,7 +14,7 @@ it('agenda com preço e duração congelados', function () {
         ->assertJsonPath('data.time', '09:00')
         ->assertJsonPath('data.duration_min', 50)
         ->assertJsonPath('data.estimated_total_label', 'R$ 80,00')
-        ->assertJsonPath('data.allowed_actions', ['reschedule', 'cancel']);
+        ->assertJsonPath('data.allowed_actions', ['reschedule', 'cancel', 'check_in', 'check_in_link']);
 
     // Mudar o preço depois não altera o agendamento.
     $this->patchJson(api($s['org'], "/services/{$s['corte']}"), ['price_cents' => 9900])->assertOk();

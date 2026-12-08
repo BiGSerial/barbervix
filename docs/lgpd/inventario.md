@@ -20,6 +20,11 @@
 | T10 | Expediente, folgas e férias | Equipe | Organizar a agenda | Execução de contrato (V) | `work_schedules`, `time_blocks` | `professionals.view`; observação só para quem gerencia | A definir (`retencao.md`) |
 | T11 | Cliente: nome, celular, e-mail | Clientes | Agendar e avisar sobre o horário | Execução de contrato / procedimentos preliminares (V) | `clients.name`; `phone`/`email` **cifrados** + índice cego (HMAC) | Nome: quem vê a agenda; contato: `clients.view` (recepção, gerência) | A definir (`retencao.md`) |
 | T12 | Agendamentos do cliente | Clientes | Organizar o atendimento; histórico para a recepção | Execução de contrato (V) | `appointments`, `appointment_services` (observação ≤200, sem dado sensível) | Quem vê a agenda (profissional: só os próprios) | A definir (`retencao.md`) |
+| T13 | Presença na unidade (horário de chegada, chamada, atendimento) | Clientes | Organizar a fila e o atendimento | Execução de contrato (V) | `visits` (sem localização) | Equipe da unidade com `queue.view` | A definir (`retencao.md`) |
+| T14 | Localização do cliente no "Cheguei" | Clientes | Conferir se está na unidade | Execução de contrato (V); minimização (art. 6º, III) | **Não armazenada**: usada na requisição e descartada; não vai para auditoria nem log. Guarda-se só "check-in pelo link" | Ninguém | — |
+
+> T14: o pedido de localização é feito pelo navegador, só ao tocar em "Cheguei", com texto explicando
+> o uso. Sem rastreamento contínuo. Recusar a permissão não impede o atendimento (check-in na recepção).
 
 > T11/T12: telefone e e-mail não vão para auditoria nem logs; busca por telefone só exata (sem
 > texto claro no banco). Exclusão/anonimização a pedido do titular ainda é feita pelo suporte
@@ -31,8 +36,6 @@
 
 ## Tratamentos previstos nas próximas entregas (registrar antes de implementar)
 - Cliente: preferências, histórico de atendimentos, recibos (nome e contato já em T11).
-- Localização do cliente no check-in: **não armazenada** — usada uma vez para checar o raio e descartada;
-  guarda-se só método, horário e "dentro do raio".
 - Consentimento de marketing: separado do operacional, com data, versão do texto e canal.
 - Foto do profissional no painel: somente com autorização registrada.
 

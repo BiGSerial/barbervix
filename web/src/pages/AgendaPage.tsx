@@ -154,7 +154,9 @@ function Grid({ day, canCreate, onPick, onOpen }: { day: AgendaDay; canCreate: b
                       <div aria-hidden className="pointer-events-none absolute inset-x-1 rounded-b-lg bg-[repeating-linear-gradient(135deg,var(--brand-soft)_0_4px,transparent_4px_8px)]" style={box(a.end_min, a.blocked_until_min)} />
                     )}
                     <button type="button" onClick={() => onOpen(a.appointment!)}
-                      className="absolute inset-x-1 overflow-hidden rounded-lg border-l-4 border-brand bg-brand-soft px-2 py-1 text-left shadow-sm transition hover:shadow-card focus-visible:outline-3 focus-visible:outline-brand-text"
+                      title={a.appointment.presence.label ?? undefined}
+                      className={cx('absolute inset-x-1 overflow-hidden rounded-lg border-l-4 bg-brand-soft px-2 py-1 text-left shadow-sm transition hover:shadow-card focus-visible:outline-3 focus-visible:outline-brand-text',
+                        a.appointment.presence.status ? 'border-success' : 'border-brand')}
                       style={box(a.start_min, a.end_min)}>
                       {(a.end_min - a.start_min) * PPM < 52 ? (
                         <span className="block truncate text-sm"><span className="font-semibold tabular-nums text-brand-text">{hhmm(a.start_min)}</span> <span className="font-semibold text-ink">{a.appointment.client.name}</span></span>

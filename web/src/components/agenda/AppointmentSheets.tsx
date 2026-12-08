@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Clock, Phone, Scissors, XCircle } from 'lucide-react'
+import { CalendarClock, Clock, Link2, LogIn, Phone, Scissors, UserX, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { api, ApiError } from '../../api/client'
@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors'
 import { Modal, Sheet } from '../overlay'
 import { Badge, Button, ErrorAlert, Loading, Segmented, SelectField, TextField } from '../ui'
 import { ClientPicker } from './ClientPicker'
+import { copyCheckInLink } from './presence'
 
 export type NewAppointmentPreset = { professionalId?: string; date: string; time?: string }
 
@@ -162,6 +163,14 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
     initialData: { data: initial },
   })
   const a = detail.data.data
+  const presenceAct = useMutation({
+    mutationFn: (action: 'check-in' | 'no-show') => api.post(`/organizations/${orgId}/appointments/${a.id}/${action}`),
+    onSuccess: async (_r, action) => {
+      const fresh = await api.get<{ data: Appointment }>(`/organizations/${orgId}/appointments/${a.id}`)
+      updated(fresh.data, action === 'check-in' ? `${a.client.name} está presente e entrou na fila.` : 'Marcado como não compareceu. O horário ficou livre.')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
   const updated = (next: Appointment, message: string) => {
     client.setQueryData(['appointment', orgId, a.id], { data: next })
     onChanged()
@@ -177,7 +186,9 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
       ) : (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap gap-2">
-            <Badge tone={a.status === 'cancelled' ? 'danger' : 'brand'}>{a.status_label}</Badge>
+            <Badge tone={a.status === 'cancelled' || a.status === 'no_show' ? 'danger' : 'brand'}>{a.status_label}</Badge>
+            {a.presence.label && <Badge tone={a.presence.status ? 'success' : 'neutral'}>{a.presence.label}</Badge>}
+            {a.presence.late && <Badge tone="warn">Chegou atrasado</Badge>}
             <Badge>{a.professional.name}</Badge>
             <Badge>{a.unit.name}</Badge>
           </div>
@@ -206,6 +217,15 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
             </p>
           )}
           <div className="flex flex-wrap gap-2">
+            {a.allowed_actions.includes('check_in') && (
+              <Button icon={<LogIn className="size-4" aria-hidden />} loading={presenceAct.isPending && presenceAct.variables === 'check-in'} onClick={() => presenceAct.mutate('check-in')}>Chegou</Button>
+            )}
+            {a.allowed_actions.includes('check_in_link') && (
+              <Button variant="secondary" icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copyCheckInLink(orgId, a)}>Copiar link de check-in</Button>
+            )}
+            {a.allowed_actions.includes('no_show') && (
+              <Button variant="ghost" icon={<UserX className="size-4" aria-hidden />} loading={presenceAct.isPending && presenceAct.variables === 'no-show'} onClick={() => presenceAct.mutate('no-show')}>Não compareceu</Button>
+            )}
             {a.allowed_actions.includes('reschedule') && (
               <Button variant="secondary" icon={<CalendarClock className="size-4" aria-hidden />} onClick={() => setMode('reschedule')}>Remarcar</Button>
             )}

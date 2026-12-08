@@ -45,6 +45,8 @@ final class UnitOptions
             'checkin_radius' => ['min' => self::RADIUS_MIN, 'max' => self::RADIUS_MAX, 'default' => 150],
             'slot_intervals' => array_map(fn (int $m) => ['value' => $m, 'label' => "De {$m} em {$m} minutos"], self::SLOT_INTERVALS),
             'slot_interval_default' => 15,
+            'late_tolerances' => array_map(fn (int $m) => ['value' => $m, 'label' => $m === 0 ? 'Sem tolerância' : "{$m} minutos"], [0, 5, 10, 15, 20, 30, 45, 60]),
+            'late_tolerance_default' => 15,
         ];
     }
 }

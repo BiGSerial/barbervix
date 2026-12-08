@@ -72,3 +72,18 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Limites: 5 serviços, 180 dias à frente, observação ≤200, paginação de clientes.
 - Mensagens de validação em pt-BR (`lang/pt_BR/validation.php`). Antes apareciam as chaves internas.
 - `composer audit` e `npm audit` sem vulnerabilidades.
+
+## Entrega 1.4 — revisão
+- "Chamar próximo" com `FOR UPDATE SKIP LOCKED` e índice único parcial (um chamado/atendimento por
+  profissional). A dupla chamada é barrada no banco (testado).
+- Idempotência: check-in repetido devolve a mesma passagem; chamada com o mesmo `request_id` devolve a
+  mesma pessoa.
+- Link público: token HMAC (chave do app, domínio `checkin|`), com validade. Não carrega dado pessoal
+  e só dá acesso ao "Cheguei" daquele agendamento. A página mostra só o primeiro nome. Limite por link
+  e por IP. Token adulterado ou vencido dá 404 sem revelar nada.
+- Coordenadas: validadas, usadas no cálculo e descartadas. Não vão para banco, auditoria nem log.
+- Profissional chama só para si; recepção não chama; transições conferidas no servidor por
+  `allowed_actions`.
+- Limitação registrada: localização do navegador pode ser falsificada. O raio é conveniência, e a
+  recepção é a fonte confiável.
+- `composer audit` e `npm audit` sem vulnerabilidades.

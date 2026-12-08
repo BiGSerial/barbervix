@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property-read Professional $professional
  * @property-read Client $client
  * @property-read Collection<int, AppointmentService> $items
+ * @property-read Visit|null $visit
  */
 class Appointment extends Model
 {
@@ -41,6 +43,10 @@ class Appointment extends Model
     public const SCHEDULED = 'scheduled';
 
     public const CANCELLED = 'cancelled';
+
+    public const NO_SHOW = 'no_show';
+
+    public const COMPLETED = 'completed';
 
     public const CANCEL_REASONS = [
         'client_request' => 'Cliente pediu',
@@ -68,6 +74,8 @@ class Appointment extends Model
         return match ($status) {
             self::SCHEDULED => 'Agendado',
             self::CANCELLED => 'Cancelado',
+            self::NO_SHOW => 'Não compareceu',
+            self::COMPLETED => 'Atendido',
             default => $status,
         };
     }
@@ -88,6 +96,12 @@ class Appointment extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /** @return HasOne<Visit, $this> */
+    public function visit(): HasOne
+    {
+        return $this->hasOne(Visit::class);
     }
 
     /** @return HasMany<AppointmentService, $this> */

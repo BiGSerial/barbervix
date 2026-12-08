@@ -28,6 +28,9 @@ enum Permission: string
     case AgendaManage = 'agenda.manage';
     case ClientsView = 'clients.view';
     case ClientsManage = 'clients.manage';
+    case QueueView = 'queue.view';
+    case QueueManage = 'queue.manage';
+    case QueueCall = 'queue.call';
 
     public function label(): string
     {
@@ -49,6 +52,9 @@ enum Permission: string
             self::AgendaManage => 'Agendar, remarcar e cancelar',
             self::ClientsView => 'Ver clientes e contatos',
             self::ClientsManage => 'Cadastrar e alterar clientes',
+            self::QueueView => 'Ver a fila',
+            self::QueueManage => 'Check-in, encaixe e controle da fila',
+            self::QueueCall => 'Chamar e atender clientes da fila',
         };
     }
 

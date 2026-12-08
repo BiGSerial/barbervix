@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToOrganization;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Passagem do cliente pela unidade (presença). Independe da situação do agendamento.
+ *
+ * @property string $id
+ * @property string $organization_id
+ * @property string $unit_id
+ * @property string|null $appointment_id
+ * @property string|null $client_id
+ * @property string|null $walk_in_name
+ * @property list<string>|null $service_ids
+ * @property string|null $preferred_professional_id
+ * @property string|null $professional_id
+ * @property string|null $station_id
+ * @property string $status
+ * @property string $check_in_method
+ * @property bool $late
+ * @property Carbon $checked_in_at
+ * @property Carbon|null $called_at
+ * @property int $call_count
+ * @property string|null $call_request_id
+ * @property Carbon|null $started_at
+ * @property Carbon|null $finished_at
+ * @property string|null $created_by
+ * @property-read Unit $unit
+ * @property-read Appointment|null $appointment
+ * @property-read Client|null $client
+ * @property-read Professional|null $preferredProfessional
+ * @property-read Professional|null $professional
+ * @property-read Station|null $station
+ */
+class Visit extends Model
+{
+    use BelongsToOrganization, HasUuids;
+
+    public const WAITING = 'waiting';
+
+    public const CALLED = 'called';
+
+    public const IN_SERVICE = 'in_service';
+
+    public const DONE = 'done';
+
+    public const MISSED = 'missed';
+
+    public const LEFT = 'left';
+
+    public const MAX_CALLS = 3;
+
+    protected $fillable = [
+        'unit_id', 'appointment_id', 'client_id', 'walk_in_name', 'service_ids', 'preferred_professional_id',
+        'status', 'check_in_method', 'late', 'checked_in_at', 'created_by',
+    ];
+
+    protected $attributes = ['status' => self::WAITING, 'call_count' => 0, 'late' => false];
+
+    protected function casts(): array
+    {
+        return [
+            'service_ids' => 'array', 'late' => 'boolean', 'call_count' => 'integer',
+            'checked_in_at' => 'datetime', 'called_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime',
+        ];
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            self::WAITING => 'Aguardando',
+            self::CALLED => 'Chamado',
+            self::IN_SERVICE => 'Em atendimento',
+            self::DONE => 'Atendido',
+            self::MISSED => 'Ausente',
+            self::LEFT => 'Desistiu',
+            default => $status,
+        };
+    }
+
+    /** Nome completo (uso interno da equipe). */
+    public function personName(): string
+    {
+        return $this->client->name ?? $this->appointment?->client->name ?? (string) $this->walk_in_name;
+    }
+
+    /** "João S." — forma usada em telas públicas (painel). */
+    public function publicName(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->personName())) ?: [];
+        $first = $parts[0] ?? '';
+        $last = count($parts) > 1 ? mb_strtoupper(mb_substr((string) end($parts), 0, 1)).'.' : '';
+
+        return trim($first.' '.$last);
+    }
+
+    /** @return BelongsTo<Unit, $this> */
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    /** @return BelongsTo<Appointment, $this> */
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    /** @return BelongsTo<Client, $this> */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    /** @return BelongsTo<Professional, $this> */
+    public function preferredProfessional(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class, 'preferred_professional_id');
+    }
+
+    /** @return BelongsTo<Professional, $this> */
+    public function professional(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class);
+    }
+
+    /** @return BelongsTo<Station, $this> */
+    public function station(): BelongsTo
+    {
+        return $this->belongsTo(Station::class);
+    }
+}
