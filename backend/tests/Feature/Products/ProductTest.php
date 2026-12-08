@@ -70,7 +70,7 @@ it('só a gerência cadastra e mexe no estoque; a recepção vê produto sem cus
     product($s, ['name' => 'Outro'])->assertForbidden();
     moveStock($s, $id, 'entry', 5)->assertForbidden();
     $list = $this->getJson(api($s['org'], '/products'))->assertOk();
-    expect($list->json('data.0'))->not->toHaveKey('cost_cents')->and($list->json('meta.allowed_actions'))->toBe([]);
+    expect($list->json('data.0'))->not->toHaveKey('cost_cents')->and($list->json('meta.allowed_actions'))->toBe(['staff_consumption']); // recepção lança consumo da equipe (1.15), mas não cadastra
     $this->actingAs($professional)->getJson(api($s['org'], '/products'))->assertForbidden();
     $this->actingAs($s['owner'])->getJson(api($s['org'], '/products'))->assertJsonPath('data.0.cost_label', 'R$ 18,00');
 });

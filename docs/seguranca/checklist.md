@@ -102,6 +102,19 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.15 — revisão
+- Consumo: o profissional só lança para si (o servidor usa o profissional do acesso e recusa outro, 403);
+  recepção/gerência (`tabs.manage`) para qualquer um da unidade; só `tabs.manage` cancela (testado).
+- Preço, data e hora vêm do servidor; preço de venda e custo ficam copiados. Estoque baixa e volta na
+  mesma transação (`staff_use`/`staff_return`), com trava da linha do saldo. Repetir o lançamento com o
+  mesmo `id` não duplica (testado).
+- Vales e bônus: só `commissions.manage`, data limitada (hoje até 31 dias atrás), forma só registrada
+  (ADR-0006). Acerto não aceita mais valores digitados (`lines` proibido): soma só o que está na conta.
+- Acerto trava comissão, consumo, vales e bônus (`FOR UPDATE`) e confere as contagens da prévia; CHECK no
+  banco liga `settled` a `payout_id`. Lançamento já num recibo não é cancelado (testado).
+- Custo do produto não aparece para o profissional (lista do consumo mostra só o preço cobrado).
+- Auditoria de consumo, vale e bônus sem dado pessoal além do nome de exibição do profissional.
+
 ## Entrega 1.14 — revisão
 - Acerto, cancelamento e listagem geral só com `commissions.manage`/`commissions.view` e acesso à
   unidade; o profissional vê só os próprios e é o único que assina ou contesta (testado). Recibo de

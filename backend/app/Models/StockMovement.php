@@ -41,6 +41,10 @@ class StockMovement extends Model
 
     public const SALE_RETURN = 'sale_return';
 
+    public const STAFF_USE = 'staff_use';
+
+    public const STAFF_RETURN = 'staff_return';
+
     public $timestamps = false;
 
     protected $guarded = ['id', 'organization_id'];
@@ -58,6 +62,8 @@ class StockMovement extends Model
             self::LOSS => 'Perda/uso interno',
             self::SALE => 'Venda',
             self::SALE_RETURN => 'Devolução',
+            self::STAFF_USE => 'Consumo da equipe',
+            self::STAFF_RETURN => 'Consumo cancelado',
             default => $kind,
         };
     }

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $barcode_key
  * @property int $price_cents
  * @property int|null $cost_cents
+ * @property int|null $staff_price_cents preço para a equipe (1.15); null = preço normal
  * @property string $status
  */
 class Product extends Model

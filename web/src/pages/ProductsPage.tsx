@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search } from 'lucide-react'
+import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
 import type { ProductDetail, ProductList, ProductRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
+import { TeamConsumptionSheet } from '../components/commission/StaffAccount'
 import { MoneyField } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { BarcodeScanner } from '../components/products/BarcodeScanner'
@@ -32,6 +33,7 @@ export function ProductsPage() {
   const [editing, setEditing] = useState<Editing>(null)
   const [scanning, setScanning] = useState(false)
   const [notFound, setNotFound] = useState<string | null>(null)
+  const [team, setTeam] = useState(false)
 
   const params = new URLSearchParams({ status: filter === 'inactive' ? 'inactive' : 'active', ...(filter === 'low' ? { low: '1' } : {}), ...(q ? { q } : {}), ...(unitId ? { unit_id: unitId } : {}) })
   const list = useQuery({ queryKey: ['products', org.id, params.toString()], queryFn: () => api.get<ProductList>(`/organizations/${org.id}/products?${params}`), placeholderData: (p) => p })
@@ -62,7 +64,10 @@ export function ProductsPage() {
   return (
     <>
       <PageHeader title="Produtos" description="O que a barbearia vende, com estoque por unidade."
-        action={canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>} />
+        action={<div className="flex gap-2">
+          {meta?.allowed_actions.includes('staff_consumption') && <Button variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} onClick={() => setTeam(true)}>Consumo da equipe</Button>}
+          {canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>}
+        </div>} />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end">
         <form onSubmit={onSubmit} className="flex flex-1 gap-2" role="search">
@@ -120,6 +125,7 @@ export function ProductsPage() {
             if (created) setOpenId(p.id)
           }} />
       )}
+      {team && meta && <TeamConsumptionSheet orgId={org.id} unit={meta.unit} onClose={() => setTeam(false)} />}
     </>
   )
 }
@@ -212,6 +218,7 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
             <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-surface-2 p-3 text-sm">
               <div><dt className="text-xs text-muted">Preço de venda</dt><dd className="font-semibold tabular-nums text-ink">{p.price_label}</dd></div>
               <div><dt className="text-xs text-muted">Custo (só gerência)</dt><dd className="font-semibold tabular-nums text-ink">{p.cost_label ?? '—'}</dd></div>
+              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{p.has_staff_price ? p.staff_price_label : 'Igual ao de venda'}</dd></div>
             </dl>
           )}
 
@@ -304,11 +311,12 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
   const [barcode, setBarcode] = useState(product?.barcode ?? initialBarcode ?? '')
   const [price, setPrice] = useState<number | null>(product?.price_cents ?? null)
   const [cost, setCost] = useState<number | null>(product?.cost_cents ?? null)
+  const [staffPrice, setStaffPrice] = useState<number | null>(product?.staff_price_cents ?? null)
   const [active, setActive] = useState(product ? product.status === 'active' : true)
   const [scanning, setScanning] = useState(false)
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, barcode: barcode.trim() || null, price_cents: price, cost_cents: cost, status: active ? 'active' : 'inactive' }
+      const body = { name, barcode: barcode.trim() || null, price_cents: price, cost_cents: cost, staff_price_cents: staffPrice, status: active ? 'active' : 'inactive' }
       return product
         ? api.patch<{ data: ProductRow }>(`/organizations/${orgId}/products/${product.id}`, body)
         : api.post<{ data: ProductRow }>(`/organizations/${orgId}/products`, body)
@@ -335,6 +343,8 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
           <MoneyField label="Preço de venda" cents={price} onChange={setPrice} error={fields.price_cents} />
           <MoneyField label="Custo (opcional)" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Só a gerência vê." />
         </div>
+        <MoneyField label="Preço para a equipe (opcional)" cents={staffPrice} onChange={setStaffPrice} error={fields.staff_price_cents}
+          hint="Quanto o profissional paga quando consome. Vazio: o mesmo preço de venda. Zero: sem custo para a equipe." />
         {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
         <button type="submit" hidden />
       </form>

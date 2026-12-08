@@ -4,6 +4,7 @@ namespace App\Domain\Commission;
 
 use App\Models\CommissionEntry;
 use App\Models\CommissionPayout;
+use App\Models\ProfessionalConsumption;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -26,6 +27,8 @@ final class Earnings
         $sum = fn (iterable $rows, string $field) => (int) collect($rows)->sum($field);
         $card = fn (string $label, int $cents, ?string $hint = null) => ['label' => $label, 'value' => Money::format($cents), 'cents' => $cents, 'hint' => $hint];
 
+        $consumption = ProfessionalConsumption::query()->where('professional_id', $professionalId)->where('status', '!=', ProfessionalConsumption::CANCELLED)
+            ->whereBetween('business_date', [$from, $to])->sum('total_cents');
         $received = (int) $payouts->filter(fn (CommissionPayout $p) => $p->status === CommissionPayout::SIGNED && $p->paid_on->toDateString() >= $from && $p->paid_on->toDateString() <= $to)->sum('net_cents');
         $awaiting = (int) $payouts->where('status', CommissionPayout::PENDING)->sum('net_cents');
 
@@ -39,6 +42,7 @@ final class Earnings
                 $card('Comissão liberada', $sum($entries->where('status', CommissionEntry::RELEASED), 'amount_cents'), 'Caixa fechado'),
                 $card('Recebido', $received, 'Recibos assinados no mês'),
                 $card('Aguardando assinatura', $awaiting, 'Recibos para você conferir'),
+                $card('Consumo do mês', (int) $consumption, 'Descontado no próximo acerto'),
             ],
             'days' => $entries->groupBy(fn (CommissionEntry $e) => $e->business_date->toDateString())->map(fn ($rows, $date) => [
                 'date' => $date, 'date_label' => ucfirst(CarbonImmutable::parse($date)->translatedFormat('D, d/m')),

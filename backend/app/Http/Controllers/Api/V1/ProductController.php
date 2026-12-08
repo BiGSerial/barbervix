@@ -46,6 +46,7 @@ final class ProductController extends Controller
             'units' => array_map(fn (Unit $u) => ['id' => $u->id, 'name' => $u->name], $units),
             'allowed_actions' => array_values(array_filter([
                 $this->context->can(Permission::ProductsManage) ? 'create' : null,
+                $this->context->can(Permission::TabsManage) ? 'staff_consumption' : null, // consumo da equipe (1.15)
                 $this->stockAllowed($unit) ? 'stock' : null,
             ])),
         ]]);
@@ -158,19 +159,20 @@ final class ProductController extends Controller
         ];
     }
 
-    /** @return array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, status?: string} */
+    /** @return array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, staff_price_cents?: int|null, status?: string} */
     private function validated(Request $request, bool $creating): array
     {
         $required = $creating ? 'required' : 'sometimes';
 
-        /** @var array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, status?: string} */
+        /** @var array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, staff_price_cents?: int|null, status?: string} */
         return $request->validate([
             'name' => [$required, 'string', 'min:2', 'max:80'],
             'barcode' => ['sometimes', 'nullable', 'string', 'max:64'],
             'price_cents' => [$required, 'integer', 'between:1,1000000'],
             'cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
+            'staff_price_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
             'status' => ['sometimes', Rule::in([Product::ACTIVE, Product::INACTIVE])],
-        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo']);
+        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe']);
     }
 
     private function stockAllowed(Unit $unit): bool

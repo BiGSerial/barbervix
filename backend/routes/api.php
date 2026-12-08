@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdjustmentController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuditLogController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\CommissionController;
+use App\Http\Controllers\Api\V1\ConsumptionController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -164,6 +166,13 @@ Route::prefix('v1')->group(function () {
                 Route::post('commission-payouts/{payout}/sign', [PayoutController::class, 'sign'])->whereUuid('payout');
                 Route::post('commission-payouts/{payout}/dispute', [PayoutController::class, 'dispute'])->whereUuid('payout');
                 Route::get('my-earnings', [PayoutController::class, 'earnings']);
+                Route::get('adjustments', [AdjustmentController::class, 'index']);
+                Route::post('adjustments', [AdjustmentController::class, 'store']);
+                Route::post('adjustments/{adjustment}/cancel', [AdjustmentController::class, 'cancel'])->whereUuid('adjustment');
+                Route::get('consumptions', [ConsumptionController::class, 'index']);
+                Route::get('consumptions/products', [ConsumptionController::class, 'products']);
+                Route::post('consumptions', [ConsumptionController::class, 'store']);
+                Route::post('consumptions/{consumption}/cancel', [ConsumptionController::class, 'cancel'])->whereUuid('consumption');
                 Route::get('commission-rules', [CommissionController::class, 'rules']);
                 Route::post('commission-rules', [CommissionController::class, 'store']);
                 Route::post('commission-rules/{rule}/end', [CommissionController::class, 'end'])->whereUuid('rule');

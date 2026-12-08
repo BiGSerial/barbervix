@@ -48,12 +48,44 @@
   <tr><th>Emitido por</th><td>{{ $d['issued']['by'] }}</td></tr>
 </table>
 
+@if(! empty($d['service_items']))
+<h2>Serviços</h2>
+<table>
+  <tr><th>Serviço</th><th class="right">Qtd.</th><th class="right">Base</th><th class="right">Comissão</th></tr>
+  @foreach($d['service_items'] as $s)
+    <tr><td>{{ $s['name'] }}</td><td class="right">{{ $s['quantity'] }}</td><td class="right">{{ $s['base'] }}</td><td class="right">{{ $s['commission'] }}</td></tr>
+  @endforeach
+  <tr><td><strong>Total de serviços</strong></td><td class="right"><strong>{{ $d['service_quantity'] }}</strong></td><td class="right">{{ $d['base'] }}</td><td class="right"><strong>{{ $d['totals']['commission'] }}</strong></td></tr>
+</table>
+@endif
+
+@if(! empty($d['consumption_items']))
+<h2>Consumo de produtos</h2>
+<table>
+  <tr><th>Produto</th><th class="right">Qtd.</th><th class="right">Valor</th></tr>
+  @foreach($d['consumption_items'] as $c)
+    <tr><td>{{ $c['name'] }}</td><td class="right">{{ $c['quantity'] }}</td><td class="right">{{ $c['total'] }}</td></tr>
+  @endforeach
+  <tr><td><strong>Total de consumo</strong></td><td class="right"><strong>{{ $d['consumption_quantity'] }}</strong></td><td class="right"><strong>{{ $d['totals']['consumption'] }}</strong></td></tr>
+</table>
+<p class="muted" style="margin:3mm 0 1mm 0;font-size:8.5pt">Lançamentos de consumo</p>
+<table style="font-size:8.5pt">
+  <tr><th>Data e hora</th><th>Produto</th><th class="right">Qtd.</th><th class="right">Unitário</th><th class="right">Total</th></tr>
+  @foreach($d['consumptions'] as $c)
+    <tr><td>{{ $c['at'] }}</td><td>{{ $c['product'] }}</td><td class="right">{{ $c['quantity'] }}</td><td class="right">{{ $c['unit_price'] }}</td><td class="right">{{ $c['total'] }}</td></tr>
+  @endforeach
+</table>
+@endif
+
 <h2>Valores</h2>
 <table>
   <tr><td>Comissão liberada no período</td><td class="right">{{ $d['totals']['commission'] }}</td></tr>
   @foreach($d['lines'] as $l)
     <tr><td>{{ $l['kind'] }}: {{ $l['description'] }}</td><td class="right">{{ $l['amount'] }}</td></tr>
   @endforeach
+  @if(isset($d['totals']['consumption']) && $d['totals']['consumption'] !== 'R$ 0,00')
+    <tr><td>Consumo de produtos</td><td class="right">− {{ $d['totals']['consumption'] }}</td></tr>
+  @endif
   <tr class="total"><td>Valor líquido recebido</td><td class="right">{{ $d['totals']['net'] }}</td></tr>
 </table>
 

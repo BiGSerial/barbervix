@@ -11,7 +11,7 @@ use App\Support\Money;
  */
 final class PayoutDocument
 {
-    public const VERSION = 1;
+    public const VERSION = 2; // 2: serviços e consumo discriminados (1.15)
 
     public const LEGAL = 'Assinatura eletrônica simples, aceita entre as partes (MP 2.200-2/2001, art. 10, § 2º). '
         .'Não é assinatura com certificado ICP-Brasil. Este recibo comprova o pagamento da comissão informada e '

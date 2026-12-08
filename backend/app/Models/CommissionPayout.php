@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $bonus_cents
  * @property int $advance_cents
  * @property int $net_cents
+ * @property int $consumption_cents
  * @property string $method
  * @property Carbon $paid_on
  * @property string|null $note
@@ -72,7 +73,7 @@ class CommissionPayout extends Model
         return [
             'period_from' => 'date', 'period_to' => 'date', 'paid_on' => 'date', 'document' => 'array',
             'issued_at' => 'datetime', 'signed_at' => 'datetime', 'disputed_at' => 'datetime', 'cancelled_at' => 'datetime',
-            'number' => 'integer', 'commission_cents' => 'integer', 'bonus_cents' => 'integer', 'advance_cents' => 'integer', 'net_cents' => 'integer',
+            'number' => 'integer', 'commission_cents' => 'integer', 'bonus_cents' => 'integer', 'advance_cents' => 'integer', 'net_cents' => 'integer', 'consumption_cents' => 'integer',
         ];
     }
 

@@ -54,25 +54,21 @@ class PayoutController extends Controller
     {
         $data = $request->validate([
             'unit_id' => ['required', 'uuid'], 'professional_id' => ['required', 'uuid'], 'until' => ['required', 'date_format:Y-m-d'],
-            'lines' => ['sometimes', 'array', 'max:10'], 'lines.*.kind' => ['required', Rule::in(['advance', 'bonus'])],
-            'lines.*.amount_cents' => ['required', 'integer', 'between:1,10000000'],
         ]);
         [$unit, $professional] = $this->target($data);
 
-        return response()->json(['data' => $manage->preview($unit, $professional, (string) $data['until'], array_values((array) ($data['lines'] ?? [])))]);
+        return response()->json(['data' => $manage->preview($unit, $professional, (string) $data['until'])]);
     }
 
     public function store(Request $request, ManagePayout $manage): JsonResponse
     {
         $data = $request->validate([
             'unit_id' => ['required', 'uuid'], 'professional_id' => ['required', 'uuid'], 'until' => ['required', 'date_format:Y-m-d'],
-            'expected_count' => ['sometimes', 'integer', 'min:0'],
+            'expected_count' => ['sometimes', 'integer', 'min:0'], 'expected_consumption' => ['sometimes', 'integer', 'min:0'],
+            'expected_adjustments' => ['sometimes', 'integer', 'min:0'],
             'method' => ['required', Rule::in(array_keys(CommissionPayout::METHODS))], 'paid_on' => ['required', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'lines' => ['sometimes', 'array', 'max:10'],
-            'lines.*.kind' => ['required', Rule::in(['advance', 'bonus'])],
-            'lines.*.description' => ['required', 'string', 'min:3', 'max:120'],
-            'lines.*.amount_cents' => ['required', 'integer', 'between:1,10000000'],
+            'lines' => ['prohibited'], // vales e bônus são registrados antes, na conta do profissional (1.15, K19)
         ]);
         [$unit, $professional] = $this->target($data);
         $payout = $manage->create($unit, $professional, $data, $this->user($request));

@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, PiggyBank } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CupSoda, PiggyBank } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Earnings } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { PayoutList } from '../components/commission/Payouts'
+import { adjustmentQuery, consumptionQuery } from '../components/commission/accountQueries'
+import { AdjustmentTable, ConsumptionSheet, ConsumptionTable } from '../components/commission/StaffAccount'
 import { Button, Card, EmptyState, ErrorAlert, PageHeader, Skeleton } from '../components/ui'
 import { cx } from '../lib/cx'
 import { useDocumentTitle } from '../lib/hooks'
@@ -27,6 +29,11 @@ export function EarningsPage() {
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
   }
   const pending = data?.payouts.filter((p) => p.allowed_actions.includes('sign')) ?? []
+  // Mês exibido (vem do servidor) → período das listas da conta.
+  const range = data ? { from: `${data.month}-01`, to: lastDay(data.month) } : { from: '', to: '' }
+  const consumptions = useQuery({ ...consumptionQuery(org.id, range), enabled: !!data })
+  const adjustments = useQuery({ ...adjustmentQuery(org.id, range), enabled: !!data })
+  const [launching, setLaunching] = useState(false)
 
   return (
     <>
@@ -67,6 +74,25 @@ export function EarningsPage() {
           </section>
 
           <section>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="font-display text-lg font-semibold text-ink">Minha conta</h2>
+              <Button size="sm" variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} disabled={!consumptions.data?.meta.units.length}
+                onClick={() => setLaunching(true)}>Lancei um consumo</Button>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <p className="border-b border-line px-4 py-2 text-sm font-semibold text-ink">Consumo de produtos</p>
+                {consumptions.isPending ? <Skeleton className="m-4 h-12" /> : consumptions.error ? <ErrorAlert error={consumptions.error} /> : <ConsumptionTable orgId={org.id} rows={consumptions.data?.data ?? []} />}
+              </Card>
+              <Card>
+                <p className="border-b border-line px-4 py-2 text-sm font-semibold text-ink">Vales e bônus</p>
+                {adjustments.isPending ? <Skeleton className="m-4 h-12" /> : adjustments.error ? <ErrorAlert error={adjustments.error} /> : <AdjustmentTable orgId={org.id} rows={adjustments.data?.data ?? []} />}
+              </Card>
+            </div>
+            <p className="mt-2 text-xs text-muted">O que está "em aberto" é descontado (ou somado, no caso de bônus) no próximo acerto e aparece discriminado no recibo.</p>
+          </section>
+
+          <section>
             <h2 className="mb-2 font-display text-lg font-semibold text-ink">Por dia</h2>
             <Card>
               {data.days.length === 0 ? <p className="p-4 text-sm text-muted">Nenhum serviço pago neste mês.</p> : (
@@ -84,6 +110,12 @@ export function EarningsPage() {
           </section>
         </div>
       )}
+      {launching && consumptions.data && <ConsumptionSheet orgId={org.id} units={consumptions.data.meta.units} professionals={[]} onClose={() => setLaunching(false)} />}
     </>
   )
+}
+
+function lastDay(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
 }

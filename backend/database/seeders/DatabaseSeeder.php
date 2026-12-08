@@ -67,8 +67,10 @@ class DatabaseSeeder extends Seeder
         // Regra geral de comissão para a demonstração (1.8).
         CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => now('America/Sao_Paulo')->startOfMonth()->toDateString()]);
         // Produtos de exemplo com estoque (1.10). Códigos fictícios com dígito verificador válido.
-        foreach ([['Pomada matte 120 g', '7891000000014', 3990, 1800, 12, 4], ['Óleo para barba 30 ml', '7891000000021', 4590, 2100, 3, 5], ['Shampoo 2 em 1', '7891000000038', 2990, 1200, 0, 3]] as [$name, $code, $price, $cost, $qty, $min]) {
-            $product = Product::create(['name' => $name, 'barcode' => $code, 'barcode_key' => Barcode::key($code), 'price_cents' => $price, 'cost_cents' => $cost]);
+        foreach ([['Pomada matte 120 g', '7891000000014', 3990, 1800, 12, 4, null], ['Óleo para barba 30 ml', '7891000000021', 4590, 2100, 3, 5, null], ['Shampoo 2 em 1', '7891000000038', 2990, 1200, 0, 3, null],
+            // Bar (1.15): o refrigerante tem preço para a equipe.
+            ['Refrigerante lata 350 ml', '7891000000045', 600, 250, 24, 6, 400], ['Água mineral 500 ml', '7891000000052', 400, 120, 24, 6, null]] as [$name, $code, $price, $cost, $qty, $min, $staff]) {
+            $product = Product::create(['name' => $name, 'barcode' => $code, 'barcode_key' => Barcode::key($code), 'price_cents' => $price, 'cost_cents' => $cost, 'staff_price_cents' => $staff]);
             $stock = StockLedger::lock($product, $unit->id);
             $stock->forceFill(['min_quantity' => $min])->save();
             if ($qty > 0) {

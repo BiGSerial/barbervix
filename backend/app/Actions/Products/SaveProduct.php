@@ -14,7 +14,7 @@ final class SaveProduct
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** @param  array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, status?: string}  $data */
+    /** @param  array{name?: string, barcode?: string|null, price_cents?: int, cost_cents?: int|null, staff_price_cents?: int|null, status?: string}  $data */
     public function __invoke(?Product $product, array $data): Product
     {
         if (array_key_exists('barcode', $data)) {
@@ -67,7 +67,8 @@ final class SaveProduct
     {
         return [
             'name' => $p->name, 'barcode' => $p->barcode, 'price' => Money::format($p->price_cents),
-            'cost' => $p->cost_cents === null ? null : Money::format($p->cost_cents), 'status' => $p->status,
+            'cost' => $p->cost_cents === null ? null : Money::format($p->cost_cents),
+            'staff_price' => $p->staff_price_cents === null ? null : Money::format($p->staff_price_cents), 'status' => $p->status,
         ];
     }
 }

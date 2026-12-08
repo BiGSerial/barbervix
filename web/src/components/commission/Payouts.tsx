@@ -104,7 +104,15 @@ function PayoutSheet({ orgId, id, onClose }: { orgId: string; id: string; onClos
             </dl>
             <ul className="mt-4 divide-y divide-line border-t border-line text-sm">
               <li className="flex justify-between py-2"><span>Comissão liberada</span><span className="tabular-nums">{p.document.totals.commission}</span></li>
-              {p.document.lines.map((l, i) => <li key={i} className="flex justify-between gap-3 py-2"><span className="min-w-0">{l.kind}: {l.description}</span><span className="shrink-0 tabular-nums">{l.amount}</span></li>)}
+              {p.document.lines.map((l, i) => (
+                <li key={i} className="flex justify-between gap-3 py-2">
+                  <span className="min-w-0">{l.date && <span className="text-muted">{l.date} · </span>}{l.kind}: {l.description}{l.method ? <span className="text-muted"> ({l.method})</span> : null}</span>
+                  <span className="shrink-0 tabular-nums">{l.amount}</span>
+                </li>
+              ))}
+              {p.document.totals.consumption && p.document.consumptions && p.document.consumptions.length > 0 && (
+                <li className="flex justify-between py-2"><span>Consumo de produtos</span><span className="tabular-nums">− {p.document.totals.consumption}</span></li>
+              )}
               <li className="flex justify-between py-2 text-base font-bold text-ink"><span>Valor líquido</span><span className="tabular-nums">{p.document.totals.net}</span></li>
             </ul>
           </Card>
@@ -137,6 +145,7 @@ function PayoutSheet({ orgId, id, onClose }: { orgId: string; id: string; onClos
                 onChange={(e) => setReason(e.target.value)} hint={mode === 'dispute' ? 'A gerência vê o motivo e refaz o acerto.' : 'Os lançamentos voltam a ficar disponíveis para outro acerto.'} />
             </section>
           )}
+          {mode === 'view' && <ItemizedReceipt doc={p.document} />}
           {mode === 'view' && p.document.days.length > 0 && (
             <details className="text-sm">
               <summary className="cursor-pointer font-medium text-ink">Serviços por dia ({p.document.days.length})</summary>
@@ -148,5 +157,44 @@ function PayoutSheet({ orgId, id, onClose }: { orgId: string; id: string; onClos
         </div>
       )}
     </Sheet>
+  )
+}
+
+/** Serviços e consumo discriminados (recibo versão 2, 1.15 K12–K13). Recibos antigos não têm. */
+function ItemizedReceipt({ doc }: { doc: PayoutDetail['document'] }) {
+  if (!doc.service_items && !doc.consumption_items) return null
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      {doc.service_items && doc.service_items.length > 0 && (
+        <section>
+          <h3 className="mb-1 font-semibold text-ink">Serviços</h3>
+          <table className="w-full">
+            <thead><tr className="text-left text-xs text-muted"><th className="py-1 font-medium">Serviço</th><th className="py-1 text-right font-medium">Qtd.</th><th className="py-1 text-right font-medium">Comissão</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {doc.service_items.map((s) => <tr key={s.name}><td className="py-1.5">{s.name}</td><td className="py-1.5 text-right tabular-nums">{s.quantity}</td><td className="py-1.5 text-right tabular-nums">{s.commission}</td></tr>)}
+              <tr className="font-semibold text-ink"><td className="py-1.5">Total</td><td className="py-1.5 text-right tabular-nums">{doc.service_quantity}</td><td className="py-1.5 text-right tabular-nums">{doc.totals.commission}</td></tr>
+            </tbody>
+          </table>
+        </section>
+      )}
+      {doc.consumption_items && doc.consumption_items.length > 0 && (
+        <section>
+          <h3 className="mb-1 font-semibold text-ink">Consumo de produtos</h3>
+          <table className="w-full">
+            <thead><tr className="text-left text-xs text-muted"><th className="py-1 font-medium">Produto</th><th className="py-1 text-right font-medium">Qtd.</th><th className="py-1 text-right font-medium">Valor</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {doc.consumption_items.map((c) => <tr key={c.name}><td className="py-1.5">{c.name}</td><td className="py-1.5 text-right tabular-nums">{c.quantity}</td><td className="py-1.5 text-right tabular-nums">{c.total}</td></tr>)}
+              <tr className="font-semibold text-ink"><td className="py-1.5">Total</td><td className="py-1.5 text-right tabular-nums">{doc.consumption_quantity}</td><td className="py-1.5 text-right tabular-nums">{doc.totals.consumption}</td></tr>
+            </tbody>
+          </table>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-muted">Lançamentos com data e hora ({doc.consumptions?.length ?? 0})</summary>
+            <ul className="mt-1 divide-y divide-line">
+              {doc.consumptions?.map((c, i) => <li key={i} className="flex justify-between gap-3 py-1.5"><span>{c.at} · {c.quantity}× {c.product}</span><span className="tabular-nums">{c.total}</span></li>)}
+            </ul>
+          </details>
+        </section>
+      )}
+    </div>
   )
 }

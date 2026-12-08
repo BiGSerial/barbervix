@@ -6,26 +6,8 @@ use App\Models\CommissionEntry;
 use App\Models\CommissionPayout;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /** Entrega 1.14: acerto da comissão, recibo assinado e "Meus ganhos". */
-
-/** Comanda de R$ 80,00 paga e caixa fechado com regra de 40%: R$ 32,00 liberados para o João. */
-function releasedCommission(array $s): void
-{
-    test()->postJson(api($s['org'], '/commission-rules'), ['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => '2027-03-01'])->assertCreated();
-    $tab = payableTab($s);
-    $session = openCash($s);
-    pay($s, $tab, [['method_id' => methods($s)['pix'], 'amount_cents' => $tab['totals']['total_cents']]])->assertOk();
-    $counts = collect(test()->getJson(api($s['org'], "/cash-sessions/{$session}"))->json('data.expected'))
-        ->map(fn ($r) => ['method_id' => $r['method_id'], 'informed_cents' => $r['expected_cents']])->values()->all();
-    test()->postJson(api($s['org'], "/cash-sessions/{$session}/close"), ['request_id' => (string) Str::uuid7(), 'counts' => $counts])->assertOk();
-}
-
-function payoutData(array $s, array $extra = []): array
-{
-    return $extra + ['unit_id' => $s['unit']->id, 'professional_id' => $s['joao'], 'until' => '2027-03-01', 'method' => 'pix', 'paid_on' => '2027-03-01'];
-}
 
 /** PNG com um traço, como o quadro de assinatura envia. */
 function signaturePng(bool $blank = false): string
@@ -44,33 +26,26 @@ function signaturePng(bool $blank = false): string
     return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
 }
 
-function joaoUser(array $s): User
-{
-    $user = makeMember($s['org'], SystemRole::Professional);
-    test()->actingAs($s['owner'])->patchJson(api($s['org'], "/professionals/{$s['joao']}"), ['membership_id' => membershipOf($user, $s['org'])->id])->assertOk();
-
-    return $user;
-}
-
 it('prévia só com liberados; emitir liga os lançamentos, soma vales e bônus e numera (R2–R6)', function () {
     $s = agendaScenario();
     releasedCommission($s);
     $q = http_build_query(['unit_id' => $s['unit']->id, 'professional_id' => $s['joao'], 'until' => '2027-03-01']);
     $this->getJson(api($s['org'], "/commission-payouts/preview?{$q}"))->assertOk()
         ->assertJsonPath('data.count', 2)->assertJsonPath('data.commission_cents', 3200);
-    $this->getJson(api($s['org'], "/commission-payouts/preview?{$q}&".http_build_query(['lines' => [['kind' => 'advance', 'amount_cents' => 1000], ['kind' => 'bonus', 'amount_cents' => 500]]])))
-        ->assertJsonPath('data.net_label', 'R$ 27,00')->assertJsonPath('data.can_issue', true);
+    $big = adjust($s, 'advance', 4000);
+    $this->getJson(api($s['org'], "/commission-payouts/preview?{$q}"))->assertJsonPath('data.can_issue', false);
     $this->getJson(api($s['org'], '/commission-payouts/preview?'.http_build_query(['unit_id' => $s['unit']->id, 'professional_id' => $s['joao'], 'until' => '2027-03-09'])))
         ->assertStatus(422)->assertJsonPath('error.code', 'invalid_until');
 
-    $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['lines' => [['kind' => 'advance', 'description' => 'Vale dia 1', 'amount_cents' => 4000]]]))
-        ->assertStatus(422)->assertJsonPath('error.code', 'invalid_total');
+    $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s))->assertStatus(422)->assertJsonPath('error.code', 'invalid_total');
+    $this->postJson(api($s['org'], "/adjustments/{$big}/cancel"), ['reason' => 'Lançado errado'])->assertOk();
+    $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['lines' => [['kind' => 'bonus', 'description' => 'x', 'amount_cents' => 1]]]))->assertStatus(422);
+    adjust($s, 'advance', 1000, 'Vale dia 1');
+    adjust($s, 'bonus', 500, 'Meta da semana');
+    $this->getJson(api($s['org'], "/commission-payouts/preview?{$q}"))->assertJsonPath('data.net_label', 'R$ 27,00')->assertJsonPath('data.can_issue', true);
     $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['expected_count' => 5]))->assertStatus(409)->assertJsonPath('error.code', 'entries_changed');
 
-    $p = $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['expected_count' => 2, 'lines' => [
-        ['kind' => 'advance', 'description' => 'Vale dia 1', 'amount_cents' => 1000],
-        ['kind' => 'bonus', 'description' => 'Meta da semana', 'amount_cents' => 500],
-    ]]))->assertCreated()->json('data');
+    $p = $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['expected_count' => 2, 'expected_adjustments' => 2]))->assertCreated()->json('data');
     expect($p)->toMatchArray(['code' => 'R-000001', 'net_label' => 'R$ 27,00', 'status' => 'pending_signature', 'intact' => true])
         ->and($p['document']['totals'])->toMatchArray(['commission' => 'R$ 32,00', 'net' => 'R$ 27,00'])
         ->and($p['allowed_actions'])->toBe(['pdf', 'cancel']);
@@ -167,7 +142,8 @@ it('PDF para gerência e para o profissional; 404 para outro profissional e rece
 it('meus ganhos mostra só o do profissional vinculado (R17)', function () {
     $s = agendaScenario();
     releasedCommission($s);
-    $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s, ['lines' => [['kind' => 'advance', 'description' => 'Vale', 'amount_cents' => 200]]]))->assertCreated();
+    adjust($s, 'advance', 200);
+    $this->postJson(api($s['org'], '/commission-payouts'), payoutData($s))->assertCreated();
     $joao = joaoUser($s);
 
     $data = $this->actingAs($joao)->getJson(api($s['org'], '/my-earnings?month=2027-03'))->assertOk()->json('data');

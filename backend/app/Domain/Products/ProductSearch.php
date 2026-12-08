@@ -54,6 +54,9 @@ final class ProductSearch
         return [
             'id' => $p->id, 'name' => $p->name, 'barcode' => $p->barcode,
             'price_cents' => $p->price_cents, 'price_label' => Money::format($p->price_cents),
+            // Preço para a equipe (1.15): o que o colaborador paga no consumo.
+            'staff_price_cents' => $p->staff_price_cents, 'staff_price_label' => Money::format($p->staff_price_cents ?? $p->price_cents),
+            'has_staff_price' => $p->staff_price_cents !== null,
             'status' => $p->status, 'status_label' => $p->status === Product::ACTIVE ? 'Ativo' : 'Inativo',
             'stock' => ['quantity' => $quantity, 'min' => $min, 'level' => $level, 'level_label' => ProductStock::levelLabel($level)],
         ] + ($withCost ? [

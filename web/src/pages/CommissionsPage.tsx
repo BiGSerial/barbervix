@@ -6,6 +6,7 @@ import type { CommissionStatement, Option, PayoutRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { NewPayoutSheet } from '../components/commission/NewPayoutSheet'
 import { PayoutList } from '../components/commission/Payouts'
+import { StaffAccountSection } from '../components/commission/StaffAccount'
 import { Badge, Button, Card, EmptyState, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { useDocumentTitle } from '../lib/hooks'
@@ -72,6 +73,10 @@ export function CommissionsPage() {
               {payouts.isPending ? <Skeleton className="h-20 w-full rounded-2xl" /> : payouts.error ? <ErrorAlert error={payouts.error} />
                 : <PayoutList orgId={org.id} rows={payouts.data?.data ?? []} showProfessional empty="Nenhum acerto ainda. Depois de fechar o caixa, a comissão liberada pode ser acertada aqui." />}
             </section>
+          )}
+          {meta?.scope === 'all' && (
+            <StaffAccountSection orgId={org.id} units={meta.units} professionals={meta.professionals} canAdjust={payouts.data?.meta.can_create ?? false}
+              filters={{ unit_id: filters.unit_id, professional_id: filters.professional_id, from: filters.from || data.period.from, to: filters.to || data.period.to }} />
           )}
           {data.professionals.length === 0 ? (
             <EmptyState icon={<HandCoins className="size-6" aria-hidden />} title="Nenhuma comissão no período" description={`Período: ${data.period.label}.`} />

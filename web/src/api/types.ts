@@ -501,6 +501,10 @@ export type ProductRow = {
   stock: StockLevel
   cost_cents?: number | null
   cost_label?: string | null
+  /** Preço para a equipe (1.15): o que o colaborador paga no consumo. */
+  staff_price_cents: number | null
+  staff_price_label: string
+  has_staff_price: boolean
 }
 
 export type ProductDetail = ProductRow & {
@@ -539,8 +543,15 @@ export type PayoutDocument = {
   services: number
   base: string
   days: { date: string; services: number; base: string; commission: string }[]
-  lines: { kind: string; description: string; amount: string }[]
-  totals: { commission: string; bonus: string; advance: string; net: string }
+  lines: { kind: string; description: string; amount: string; date?: string; method?: string | null }[]
+  totals: { commission: string; bonus: string; advance: string; net: string; consumption?: string }
+  /** Versão 2 (1.15): serviços e consumo discriminados. Recibos antigos não têm. */
+  version?: number
+  service_items?: { name: string; quantity: number; base: string; commission: string }[]
+  service_quantity?: number
+  consumption_items?: { name: string; quantity: number; total: string }[]
+  consumption_quantity?: number
+  consumptions?: { at: string; product: string; quantity: number; unit_price: string; total: string }[]
   payment: { method: string; paid_on: string; note: string | null }
   issued: { by: string; at: string }
   declaration: string
@@ -568,6 +579,10 @@ export type PayoutPreview = {
   notice: string | null
   bonus_label: string
   advance_label: string
+  adjustment_count: number
+  consumption_count: number
+  consumption_cents: number
+  consumption_label: string
   net_cents: number
   net_label: string
   can_issue: boolean
@@ -582,3 +597,47 @@ export type Earnings = {
   days: { date: string; date_label: string; services: number; base_label: string; commission_label: string }[]
   payouts: PayoutRow[]
 }
+
+/** Consumo do profissional (1.15). */
+export type ConsumptionRow = {
+  id: string
+  professional: Option
+  product: string
+  quantity: number
+  unit_price_label: string
+  total_cents: number
+  total_label: string
+  staff_price: boolean
+  at_label: string
+  by: string | null
+  status: 'open' | 'settled' | 'cancelled'
+  status_label: string
+  cancel_reason: string | null
+  allowed_actions: 'cancel'[]
+}
+
+export type ConsumptionList = {
+  data: ConsumptionRow[]
+  meta: { from: string; to: string; open_label: string; total_label: string; can_create_for_others: boolean; own_professional_id: string | null; units: Option[]; professionals: Option[] }
+}
+
+/** Vale/adiantamento ou bônus registrado na conta do profissional (1.15). */
+export type AdjustmentRow = {
+  id: string
+  professional: Option
+  kind: 'advance' | 'bonus'
+  kind_label: string
+  amount_cents: number
+  amount_label: string
+  method_label: string | null
+  description: string
+  date_label: string
+  registered_label: string
+  by: string | null
+  status: 'open' | 'settled' | 'cancelled'
+  status_label: string
+  cancel_reason: string | null
+  allowed_actions: 'cancel'[]
+}
+
+export type AdjustmentList = { data: AdjustmentRow[]; meta: { from: string; to: string; can_manage: boolean; max_days_back: number } }

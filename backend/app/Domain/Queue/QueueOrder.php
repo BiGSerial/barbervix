@@ -34,6 +34,7 @@ final class QueueOrder
             ->orderByRaw('CASE WHEN appointments.starts_at IS NOT NULL AND appointments.starts_at <= ? THEN 0 ELSE 1 END', [$due])
             ->orderByRaw('CASE WHEN appointments.starts_at IS NOT NULL AND appointments.starts_at <= ? THEN appointments.starts_at END', [$due])
             ->orderBy('visits.checked_in_at')
+            ->orderBy('visits.id') // desempate estável: UUID v7 segue a ordem de criação
             ->select('visits.*');
     }
 
