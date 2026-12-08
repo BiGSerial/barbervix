@@ -2,6 +2,8 @@
 
 namespace App\Domain\Audit;
 
+use App\Support\Money;
+
 /**
  * Textos legíveis do histórico (auditoria). Ficam no servidor para que web,
  * Android e relatórios mostrem a mesma descrição.
@@ -12,7 +14,9 @@ final class AuditCatalog
     public const CATEGORIES = [
         'access' => ['Acessos', ['auth.']],
         'team' => ['Equipe', ['member.']],
-        'units' => ['Unidades', ['unit.']],
+        'units' => ['Unidades', ['unit.', 'station.']],
+        'catalog' => ['Serviços e profissionais', ['service.', 'professional.']],
+        'blocks' => ['Folgas e bloqueios', ['time_block.']],
         'organization' => ['Barbearia', ['organization.']],
     ];
 
@@ -32,6 +36,16 @@ final class AuditCatalog
         'member.updated' => 'Acesso alterado',
         'member.disabled' => 'Acesso desativado',
         'member.active' => 'Acesso reativado',
+        'unit.hours_updated' => 'Horário de funcionamento alterado',
+        'station.created' => 'Cadeira criada',
+        'station.updated' => 'Cadeira alterada',
+        'service.created' => 'Serviço criado',
+        'service.updated' => 'Serviço alterado',
+        'professional.created' => 'Profissional cadastrado',
+        'professional.updated' => 'Profissional alterado',
+        'professional.schedule_updated' => 'Expediente alterado',
+        'time_block.created' => 'Folga ou bloqueio lançado',
+        'time_block.deleted' => 'Folga ou bloqueio removido',
     ];
 
     private const FIELDS = [
@@ -55,6 +69,22 @@ final class AuditCatalog
         'units' => 'Unidades',
         'user_id' => 'Pessoa',
         'reason' => 'Motivo',
+        'description' => 'Descrição',
+        'duration_min' => 'Duração (min)',
+        'buffer_min' => 'Intervalo após (min)',
+        'price_cents' => 'Preço',
+        'services' => 'Serviços',
+        'schedule' => 'Expediente',
+        'hours' => 'Horário',
+        'unit' => 'Unidade',
+        'unit_id' => 'Unidade',
+        'professional_id' => 'Profissional',
+        'station_id' => 'Cadeira',
+        'membership_id' => 'Acesso vinculado',
+        'sector' => 'Setor',
+        'kind' => 'Tipo',
+        'starts_at' => 'Início',
+        'ends_at' => 'Fim',
     ];
 
     private const VALUES = [
@@ -84,8 +114,8 @@ final class AuditCatalog
             $changes[] = [
                 'field' => $field,
                 'label' => self::FIELDS[$field] ?? $field,
-                'from' => $old === null ? null : self::format($old[$field] ?? null),
-                'to' => $new === null ? null : self::format($new[$field] ?? null),
+                'from' => $old === null ? null : self::format($old[$field] ?? null, $field),
+                'to' => $new === null ? null : self::format($new[$field] ?? null, $field),
             ];
         }
 
@@ -98,8 +128,19 @@ final class AuditCatalog
         return self::CATEGORIES[$category][1] ?? null;
     }
 
-    private static function format(mixed $value): ?string
+    private static function format(mixed $value, string $field = ''): ?string
     {
+        if ($field === 'price_cents' && is_int($value)) {
+            return Money::format($value);
+        }
+        if (is_array($value) && ! array_is_list($value)) {
+            // Mapa (ex.: preço por unidade): "Centro: padrão, Praia: R$ 55,00".
+            return implode(', ', array_map(
+                fn ($k, $v) => $k.': '.($v === null ? 'padrão' : (is_int($v) && $field === 'units' ? Money::format($v) : (is_scalar($v) ? (string) $v : json_encode($v)))),
+                array_keys($value), $value,
+            ));
+        }
+
         return match (true) {
             $value === null => null,
             is_bool($value) => $value ? 'Sim' : 'Não',

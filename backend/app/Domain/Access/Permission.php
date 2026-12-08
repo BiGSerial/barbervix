@@ -17,6 +17,12 @@ enum Permission: string
     case MembersView = 'members.view';
     case MembersManage = 'members.manage';
     case AuditView = 'audit.view';
+    case ServicesView = 'services.view';
+    case ServicesManage = 'services.manage';
+    case ProfessionalsView = 'professionals.view';
+    case ProfessionalsManage = 'professionals.manage';
+    case SchedulesManage = 'schedules.manage';
+    case BlocksManage = 'blocks.manage';
 
     public function label(): string
     {
@@ -26,7 +32,13 @@ enum Permission: string
             self::UnitsManage => 'Cadastrar e alterar unidades',
             self::MembersView => 'Ver equipe',
             self::MembersManage => 'Cadastrar e alterar equipe e perfis',
-            self::AuditView => 'Ver auditoria',
+            self::AuditView => 'Ver histórico',
+            self::ServicesView => 'Ver serviços e preços',
+            self::ServicesManage => 'Cadastrar serviços e preços',
+            self::ProfessionalsView => 'Ver profissionais',
+            self::ProfessionalsManage => 'Cadastrar profissionais',
+            self::SchedulesManage => 'Definir horários, expedientes e folgas',
+            self::BlocksManage => 'Bloquear horários e marcar feriados',
         };
     }
 

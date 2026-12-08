@@ -12,6 +12,9 @@ use App\Models\Membership;
 enum Screen: string
 {
     case Home = 'home';
+    case Services = 'services';
+    case Professionals = 'professionals';
+    case TimeBlocks = 'time_blocks';
     case Units = 'units';
     case Members = 'members';
     case Audit = 'audit';
@@ -21,6 +24,9 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => 'Início',
+            self::Services => 'Serviços',
+            self::Professionals => 'Profissionais',
+            self::TimeBlocks => 'Folgas e bloqueios',
             self::Units => 'Unidades',
             self::Members => 'Equipe',
             self::Audit => 'Histórico',
@@ -32,6 +38,9 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => 'inicio',
+            self::Services => 'servicos',
+            self::Professionals => 'profissionais',
+            self::TimeBlocks => 'folgas-e-bloqueios',
             self::Units => 'unidades',
             self::Members => 'equipe',
             self::Audit => 'auditoria',
@@ -42,7 +51,10 @@ enum Screen: string
     /** Agrupamento no menu. */
     public function section(): string
     {
-        return $this === self::Branding ? 'settings' : 'main';
+        return match ($this) {
+            self::Branding, self::Units, self::Members, self::Audit => 'settings',
+            default => 'main',
+        };
     }
 
     /** Permissão exigida; null = qualquer pessoa ativa da organização. */
@@ -50,6 +62,9 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => null,
+            self::Services => Permission::ServicesView,
+            self::Professionals => Permission::ProfessionalsView,
+            self::TimeBlocks => Permission::ProfessionalsView,
             self::Units => Permission::UnitsView,
             self::Members => Permission::MembersView,
             self::Audit => Permission::AuditView,

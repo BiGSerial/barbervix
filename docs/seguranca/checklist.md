@@ -45,3 +45,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Implantação: o host da SPA precisa permitir `geolocation=(self)` na `Permissions-Policy` para o botão
   "Usar minha localização atual" (a API mantém `geolocation=()`).
 - `composer audit` e `npm audit` sem vulnerabilidades.
+
+## Entrega 1.2 — revisão
+- Todo recurso novo usa `BelongsToOrganization`. Unidade, profissional, serviço e cadeira de outra
+  organização ou fora do acesso dão "não encontrado" (testado).
+- Gerente com acesso restrito só altera preço e expediente das próprias unidades. O sync preserva as
+  demais unidades, o que impede apagar dados de unidades que a pessoa não vê.
+- Permissões separadas: recepção bloqueia horário, mas não lança férias nem mexe em expediente (testado).
+- Sobreposição de expediente barrada na aplicação **e** no banco (`EXCLUDE USING gist`). Concorrência
+  vira `schedule_overlap` 409.
+- Limites: duração, intervalo, preço máximo, período de bloqueio (366 dias), tamanho da observação.
+- Auditoria de preço, expediente, horário da unidade e folgas na mesma transação. Observação livre
+  **não** vai para a auditoria.
+- `composer audit` e `npm audit` sem vulnerabilidades.

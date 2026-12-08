@@ -34,10 +34,16 @@ enum SystemRole: string
                 Permission::UnitsView, Permission::UnitsManage,
                 Permission::MembersView, Permission::MembersManage,
                 Permission::AuditView,
+                Permission::ServicesView, Permission::ServicesManage,
+                Permission::ProfessionalsView, Permission::ProfessionalsManage,
+                Permission::SchedulesManage, Permission::BlocksManage,
             ],
-            self::Cashier => [Permission::UnitsView, Permission::MembersView],
-            self::Professional => [Permission::UnitsView],
-            self::Viewer => [Permission::UnitsView, Permission::MembersView],
+            self::Cashier => [
+                Permission::UnitsView, Permission::MembersView,
+                Permission::ServicesView, Permission::ProfessionalsView, Permission::BlocksManage,
+            ],
+            self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView],
+            self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView],
         };
     }
 }

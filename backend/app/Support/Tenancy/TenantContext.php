@@ -68,6 +68,26 @@ final class TenantContext
     }
 
     /**
+     * Unidades que a pessoa acessa (null = todas da organização).
+     *
+     * @return list<string>|null
+     */
+    public function accessibleUnitIds(): ?array
+    {
+        $membership = $this->membership();
+
+        return $membership->all_units ? null : array_values($membership->units->pluck('id')->all());
+    }
+
+    /** Unidade da organização que a pessoa acessa, ou null (tratado como "não encontrado"). */
+    public function accessibleUnit(string $id): ?Unit
+    {
+        $unit = Unit::query()->find($id);
+
+        return $unit && $this->canAccessUnit($unit) ? $unit : null;
+    }
+
+    /**
      * Executa código de sistema (comandos, jobs de plataforma) sem o filtro de tenant.
      * Uso restrito: nunca chamar a partir de código acionado por requisição de usuário.
      *

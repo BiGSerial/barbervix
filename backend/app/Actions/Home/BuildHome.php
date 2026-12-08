@@ -4,8 +4,12 @@ namespace App\Actions\Home;
 
 use App\Domain\Access\Permission;
 use App\Models\Membership;
+use App\Models\Professional;
+use App\Models\Service;
 use App\Models\Unit;
+use App\Models\UnitHour;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 
@@ -48,6 +52,45 @@ final class BuildHome
                 'path' => 'unidades',
             ];
         }
+        if ($this->context->can(Permission::SchedulesManage)) {
+            $unitsWithHours = UnitHour::query()->distinct()->pluck('unit_id')->all();
+            $steps[] = [
+                'key' => 'unit_hours',
+                'title' => 'Informe o horário de funcionamento',
+                'description' => 'A agenda só oferece horários em que a unidade está aberta.',
+                'done' => $activeUnits->isNotEmpty() && $activeUnits->every(fn (Unit $u) => in_array($u->id, $unitsWithHours, true)),
+                'path' => 'unidades',
+            ];
+        }
+        $activeProfessionals = Professional::query()->where('status', Professional::STATUS_ACTIVE)->pluck('id');
+        if ($this->context->can(Permission::ServicesManage)) {
+            $steps[] = [
+                'key' => 'services',
+                'title' => 'Cadastre seus serviços',
+                'description' => 'Corte, barba, sobrancelha… com preço e quanto tempo levam.',
+                'done' => Service::query()->where('status', Service::STATUS_ACTIVE)->exists(),
+                'path' => 'servicos',
+            ];
+        }
+        if ($this->context->can(Permission::ProfessionalsManage)) {
+            $steps[] = [
+                'key' => 'professionals',
+                'title' => 'Cadastre quem atende',
+                'description' => 'Os profissionais que aparecem na agenda e no painel.',
+                'done' => $activeProfessionals->isNotEmpty(),
+                'path' => 'profissionais',
+            ];
+        }
+        if ($this->context->can(Permission::SchedulesManage)) {
+            $withSchedule = WorkSchedule::query()->where('kind', WorkSchedule::WORK)->distinct()->pluck('professional_id');
+            $steps[] = [
+                'key' => 'schedules',
+                'title' => 'Defina o expediente de cada profissional',
+                'description' => 'Dias e horários de trabalho, com as pausas.',
+                'done' => $activeProfessionals->isNotEmpty() && $activeProfessionals->diff($withSchedule)->isEmpty(),
+                'path' => 'profissionais',
+            ];
+        }
         if ($this->context->can(Permission::MembersManage)) {
             $steps[] = [
                 'key' => 'team',
@@ -59,6 +102,15 @@ final class BuildHome
         }
 
         $actions = [];
+        if ($this->context->can(Permission::BlocksManage)) {
+            $actions[] = ['key' => 'add_block', 'label' => 'Bloquear horário', 'path' => 'folgas-e-bloqueios?novo=1'];
+        }
+        if ($this->context->can(Permission::ServicesManage)) {
+            $actions[] = ['key' => 'add_service', 'label' => 'Novo serviço', 'path' => 'servicos?novo=1'];
+        }
+        if ($this->context->can(Permission::ProfessionalsManage)) {
+            $actions[] = ['key' => 'add_professional', 'label' => 'Novo profissional', 'path' => 'profissionais?novo=1'];
+        }
         if ($this->context->can(Permission::MembersManage)) {
             $actions[] = ['key' => 'add_member', 'label' => 'Adicionar pessoa', 'path' => 'equipe?novo=1'];
         }
@@ -69,6 +121,12 @@ final class BuildHome
         $stats = [];
         if ($this->context->can(Permission::UnitsView)) {
             $stats[] = ['key' => 'units', 'label' => 'Unidades ativas', 'value' => $activeUnits->count(), 'path' => 'unidades'];
+        }
+        if ($this->context->can(Permission::ProfessionalsView)) {
+            $stats[] = ['key' => 'professionals', 'label' => 'Profissionais ativos', 'value' => $activeProfessionals->count(), 'path' => 'profissionais'];
+        }
+        if ($this->context->can(Permission::ServicesView)) {
+            $stats[] = ['key' => 'services', 'label' => 'Serviços oferecidos', 'value' => Service::query()->where('status', Service::STATUS_ACTIVE)->count(), 'path' => 'servicos'];
         }
         if ($this->context->can(Permission::MembersView)) {
             $stats[] = ['key' => 'team', 'label' => 'Pessoas na equipe', 'value' => $teamSize, 'path' => 'equipe'];

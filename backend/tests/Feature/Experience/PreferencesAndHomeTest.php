@@ -31,7 +31,7 @@ it('menu e tela inicial respeitam as permissões de cada perfil', function () {
 
     $res = $this->actingAs($pro)->withHeaders(SPA)->getJson('/api/v1/me')->assertOk();
 
-    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'units'])
+    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'services', 'professionals', 'time_blocks', 'units'])
         // Preferiu uma tela que não pode ver: cai na primeira disponível.
         ->and($res->json('data.organizations.0.start_path'))->toBe('inicio');
 });
@@ -43,9 +43,9 @@ it('início mostra passo a passo só para quem pode agir', function () {
 
     $this->actingAs($owner)->withHeaders(SPA)->getJson(api($org, '/home'))
         ->assertOk()
-        ->assertJsonPath('data.setup.total', 3)
+        ->assertJsonPath('data.setup.total', 7)
         ->assertJsonPath('data.setup.completed', 1) // equipe já tem 2 pessoas
-        ->assertJsonCount(2, 'data.quick_actions');
+        ->assertJsonCount(5, 'data.quick_actions');
 
     $this->actingAs($pro)->getJson(api($org, '/home'))
         ->assertOk()

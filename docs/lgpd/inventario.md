@@ -16,6 +16,11 @@
 | T6 | Coordenadas da **unidade** | — (não é dado pessoal) | Check-in por proximidade | — | `units.latitude/longitude` | `units.view` | — |
 | T7 | Preferências de exibição (tema, tamanho do texto, densidade, tela inicial, reduzir animações) | Equipe | Acessibilidade e conforto de uso | Execução de contrato (V) | `users.preferences` (jsonb, lista fechada de valores) | Só a própria pessoa | Até exclusão da conta |
 | T8 | Logo da barbearia | — (dado da empresa) | Identidade visual | — | Disco privado, regravado como PNG ≤512 px **sem metadados** (EXIF/GPS descartados) | Membros ativos da organização | Até troca/remoção (arquivo antigo é apagado) |
+| T9 | Nome de exibição do profissional | Equipe | Agenda, painel e app do cliente | Execução de contrato (V) | `professionals.display_name` (o profissional escolhe como aparece, ex.: "João S.") | Membros da organização; futuramente clientes e painel | Enquanto ativo + histórico de atendimentos |
+| T10 | Expediente, folgas e férias | Equipe | Organizar a agenda | Execução de contrato (V) | `work_schedules`, `time_blocks` | `professionals.view`; observação só para quem gerencia | A definir (`retencao.md`) |
+
+> T10: o tipo "Ausência" **não** registra motivo. A observação (≤200 caracteres) traz o aviso para não
+> registrar saúde ou outro dado sensível (art. 11). Atestados ficam fora do sistema.
 
 ## Tratamentos previstos nas próximas entregas (registrar antes de implementar)
 - Cliente: nome, telefone, e-mail (cifrados), preferências, histórico de atendimentos, recibos.

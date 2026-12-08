@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Crosshair, MapPin, MapPinOff, MoreHorizontal, Pencil, Phone, Plus, Power } from 'lucide-react'
+import { Armchair, Building2, Clock, Crosshair, MapPin, MapPinOff, MoreHorizontal, Pencil, Phone, Plus, Power } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
+import { StationsSheet, UnitHoursSheet } from './UnitExtras'
 
 type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: UnitFormOptions } }
 
@@ -40,6 +41,7 @@ export function UnitsPage() {
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<Unit | 'new' | null>(null)
   const [confirming, setConfirming] = useState<Unit | null>(null)
+  const [extra, setExtra] = useState<{ unit: Unit; kind: 'hours' | 'stations' } | null>(null)
   useDocumentTitle('Unidades')
 
   const key = ['units', org.id]
@@ -107,17 +109,19 @@ export function UnitsPage() {
                     </div>
                     <p className="mt-0.5 truncate text-muted">{address || 'Endereço não informado'}</p>
                   </div>
-                  {canEdit && (
+                  {(
                     <Menu
                       label={`Opções de ${u.name}`}
                       trigger={(p) => <Button {...p} variant="ghost" size="icon"><MoreHorizontal className="size-5" /></Button>}
                     >
                       {(close) => (
                         <>
-                          <MenuItem icon={<Pencil className="size-4" />} onSelect={() => { close(); setEditing(u) }}>Editar</MenuItem>
-                          {u.status === 'active'
+                          <MenuItem icon={<Clock className="size-4" />} onSelect={() => { close(); setExtra({ unit: u, kind: 'hours' }) }}>Horário de funcionamento</MenuItem>
+                          <MenuItem icon={<Armchair className="size-4" />} onSelect={() => { close(); setExtra({ unit: u, kind: 'stations' }) }}>Cadeiras</MenuItem>
+                          {canEdit && <MenuItem icon={<Pencil className="size-4" />} onSelect={() => { close(); setEditing(u) }}>Editar dados</MenuItem>}
+                          {canEdit && (u.status === 'active'
                             ? <MenuItem icon={<Power className="size-4" />} tone="danger" onSelect={() => { close(); setConfirming(u) }}>Desativar</MenuItem>
-                            : <MenuItem icon={<Power className="size-4" />} onSelect={() => { close(); setStatus.mutate({ unit: u, status: 'active' }) }}>Reativar</MenuItem>}
+                            : <MenuItem icon={<Power className="size-4" />} onSelect={() => { close(); setStatus.mutate({ unit: u, status: 'active' }) }}>Reativar</MenuItem>)}
                         </>
                       )}
                     </Menu>
@@ -152,6 +156,9 @@ export function UnitsPage() {
           }}
         />
       )}
+
+      {extra?.kind === 'hours' && <UnitHoursSheet orgId={org.id} unit={extra.unit} onClose={() => setExtra(null)} />}
+      {extra?.kind === 'stations' && <StationsSheet orgId={org.id} unit={extra.unit} onClose={() => setExtra(null)} />}
 
       <ConfirmDialog
         open={!!confirming}

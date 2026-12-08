@@ -7,3 +7,6 @@ export const MembersPage = lazy(() => import('./MembersPage').then((m) => ({ def
 export const HistoryPage = lazy(() => import('./HistoryPage').then((m) => ({ default: m.HistoryPage })))
 export const BrandingPage = lazy(() => import('./BrandingPage').then((m) => ({ default: m.BrandingPage })))
 export const PreferencesPage = lazy(() => import('./PreferencesPage').then((m) => ({ default: m.PreferencesPage })))
+export const ServicesPage = lazy(() => import('./ServicesPage').then((m) => ({ default: m.ServicesPage })))
+export const ProfessionalsPage = lazy(() => import('./ProfessionalsPage').then((m) => ({ default: m.ProfessionalsPage })))
+export const TimeBlocksPage = lazy(() => import('./TimeBlocksPage').then((m) => ({ default: m.TimeBlocksPage })))

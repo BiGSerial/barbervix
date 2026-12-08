@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $id
@@ -47,5 +48,17 @@ class Unit extends Model
         return [
             'checkin_radius_m' => 'integer',
         ];
+    }
+
+    /** @return HasMany<Station, $this> */
+    public function stations(): HasMany
+    {
+        return $this->hasMany(Station::class);
+    }
+
+    /** @return HasMany<UnitHour, $this> */
+    public function hours(): HasMany
+    {
+        return $this->hasMany(UnitHour::class);
     }
 }

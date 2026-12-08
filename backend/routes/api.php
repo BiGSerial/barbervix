@@ -7,8 +7,13 @@ use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\PreferencesController;
+use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\ServiceController;
+use App\Http\Controllers\Api\V1\StationController;
+use App\Http\Controllers\Api\V1\TimeBlockController;
 use App\Http\Controllers\Api\V1\UnitController;
+use App\Http\Controllers\Api\V1\UnitHoursController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\ResolveOrganization;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +44,28 @@ Route::prefix('v1')->group(function () {
                 Route::post('units', [UnitController::class, 'store']);
                 Route::get('units/{unit}', [UnitController::class, 'show'])->whereUuid('unit');
                 Route::patch('units/{unit}', [UnitController::class, 'update'])->whereUuid('unit');
+
+                Route::get('units/{unit}/hours', [UnitHoursController::class, 'show'])->whereUuid('unit');
+                Route::put('units/{unit}/hours', [UnitHoursController::class, 'update'])->whereUuid('unit');
+                Route::get('units/{unit}/stations', [StationController::class, 'index'])->whereUuid('unit');
+                Route::post('units/{unit}/stations', [StationController::class, 'store'])->whereUuid('unit');
+                Route::patch('units/{unit}/stations/{station}', [StationController::class, 'update'])->whereUuid(['unit', 'station']);
+
+                Route::get('services', [ServiceController::class, 'index']);
+                Route::post('services', [ServiceController::class, 'store']);
+                Route::patch('services/{service}', [ServiceController::class, 'update'])->whereUuid('service');
+
+                Route::get('professionals', [ProfessionalController::class, 'index']);
+                Route::post('professionals', [ProfessionalController::class, 'store']);
+                Route::get('professionals/{professional}', [ProfessionalController::class, 'show'])->whereUuid('professional');
+                Route::patch('professionals/{professional}', [ProfessionalController::class, 'update'])->whereUuid('professional');
+                Route::get('professionals/{professional}/schedule', [ProfessionalController::class, 'schedule'])->whereUuid('professional');
+                Route::put('professionals/{professional}/schedule', [ProfessionalController::class, 'updateSchedule'])
+                    ->whereUuid('professional')->name('professionals.schedule.update');
+
+                Route::get('time-blocks', [TimeBlockController::class, 'index']);
+                Route::post('time-blocks', [TimeBlockController::class, 'store']);
+                Route::delete('time-blocks/{block}', [TimeBlockController::class, 'destroy'])->whereUuid('block');
 
                 Route::get('roles', [RoleController::class, 'index']);
 

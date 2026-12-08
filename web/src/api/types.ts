@@ -122,3 +122,62 @@ export type BrandingDetails = Branding & {
 }
 
 export type CollectionMeta = { allowed_actions: string[] }
+
+export type Option = { id: string; name: string }
+
+export type Service = {
+  id: string
+  name: string
+  description: string | null
+  duration_min: number
+  buffer_min: number
+  price_cents: number
+  price_label: string
+  status: 'active' | 'inactive'
+  units: { id: string; name: string; price_cents: number | null; effective_price_cents: number; effective_price_label: string }[]
+  allowed_actions: string[]
+}
+
+export type Professional = {
+  id: string
+  display_name: string
+  status: 'active' | 'inactive'
+  member: { id: string; name: string } | null
+  units: Option[]
+  services: { id: string; name: string; custom_duration_min: number | null; duration_min: number }[]
+  allowed_actions: string[]
+}
+
+export type ProfessionalFormOptions = {
+  units: Option[]
+  services: { id: string; name: string; duration_min: number }[]
+  members: Option[]
+}
+
+export type Interval = { start: string; end: string }
+export type UnitHoursDay = { weekday: number; label: string; intervals: Interval[] }
+export type WorkDay = { weekday: number; label: string; work: Interval[]; breaks: Interval[] }
+
+export type Station = { id: string; unit_id: string; name: string; sector: string | null; status: 'active' | 'inactive'; allowed_actions: string[] }
+
+export type TimeBlock = {
+  id: string
+  kind: string
+  kind_label: string
+  unit: Option | null
+  professional: Option | null
+  station: Option | null
+  starts_at: string
+  ends_at: string
+  all_day: boolean
+  period_label: string
+  note: string | null
+  allowed_actions: string[]
+}
+
+export type TimeBlockMeta = {
+  allowed_actions: string[]
+  kinds: { key: string; label: string; needs_professional: boolean; unit_only: boolean }[]
+  units: Option[]
+  professionals: { id: string; name: string; unit_ids: string[] }[]
+}
