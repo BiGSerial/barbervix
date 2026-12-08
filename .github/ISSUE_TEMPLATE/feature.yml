@@ -1,0 +1,14 @@
+name: Sugestão
+description: Ideia de melhoria ou nova funcionalidade.
+labels: [melhoria]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Qual necessidade da barbearia isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Como você imagina

@@ -3,8 +3,8 @@
 Gestão para barbearias e salões: agenda, presença e fila, atendimento, comanda, caixa, comissões
 e painel de chamadas. Entrega por etapas — ver `docs/etapa-1/plano.md`.
 
-**Estado atual:** Etapa 1 · entrega 1.1 (Fundação) — login da equipe, organizações, unidades,
-perfis e permissões, auditoria imutável, base de segurança e LGPD.
+**Estado atual:** Etapa 1 · entrega 1.16 (ficha técnica do serviço e margem). O andamento está em
+`docs/etapa-1/plano.md`.
 
 ## Rodando localmente
 
@@ -38,4 +38,17 @@ Nova organização (onboarding, sem cadastro público na Etapa 1):
 php artisan barbervix:create-organization "Barbearia X" --owner-name="Fulano" --owner-email=fulano@exemplo.com
 ```
 
-Documentação: [`docs/`](docs/README.md) · Regras para contribuir: [`AGENTS.md`](AGENTS.md).
+Documentação: [`docs/`](docs/README.md) · Regras do repositório: [`AGENTS.md`](AGENTS.md).
+
+## Contribuir e segurança
+
+- Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md) e [código de conduta](CODE_OF_CONDUCT.md).
+- Vulnerabilidades: relato privado, conforme o [`SECURITY.md`](SECURITY.md).
+
+## Licença
+
+Copyright (C) 2026 Vixforge Softwares.
+
+Distribuído sob a [GNU Affero General Public License v3.0 ou posterior](LICENSE). Quem modificar o
+BarberVix e oferecer o sistema a outras pessoas pela rede precisa disponibilizar o código-fonte dessas
+modificações sob a mesma licença. Para outro tipo de licenciamento, fale com a Vixforge Softwares.

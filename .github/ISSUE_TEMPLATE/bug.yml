@@ -1,0 +1,25 @@
+name: Problema (bug)
+description: Algo não funciona como deveria.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Não inclua dados reais de clientes ou funcionários** (nomes, telefones, e-mails, CPF). Use dados fictícios."
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+      placeholder: "1. Entrar como recepção\n2. Abrir Comandas\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão ou commit
