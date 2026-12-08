@@ -5,11 +5,13 @@ use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
+use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
@@ -120,7 +122,21 @@ Route::prefix('v1')->group(function () {
                     Route::post('close', [TabController::class, 'close'])->name('tabs.close');
                     Route::post('reopen', [TabController::class, 'reopen'])->name('tabs.reopen');
                     Route::post('cancel', [TabController::class, 'cancel'])->name('tabs.cancel');
+                    Route::post('payment-preview', [CashController::class, 'preview']);
+                    Route::post('pay', [CashController::class, 'pay']);
+                    Route::post('refund', [CashController::class, 'refund'])->middleware('throttle:sensitive');
+                    Route::get('receipt', [CashController::class, 'receipt']);
                 });
+
+                Route::get('cash', [CashController::class, 'show']);
+                Route::post('cash/open', [CashController::class, 'open']);
+                Route::get('cash-sessions/{session}', [CashController::class, 'session'])->whereUuid('session');
+                Route::post('cash-sessions/{session}/movements', [CashController::class, 'movement'])->whereUuid('session');
+                Route::post('cash-sessions/{session}/close', [CashController::class, 'close'])->whereUuid('session');
+
+                Route::get('units/{unit}/payment-methods', [PaymentMethodController::class, 'index'])->whereUuid('unit');
+                Route::post('units/{unit}/payment-methods', [PaymentMethodController::class, 'store'])->whereUuid('unit');
+                Route::patch('units/{unit}/payment-methods/{method}', [PaymentMethodController::class, 'update'])->whereUuid(['unit', 'method']);
 
                 Route::get('queue', [QueueController::class, 'show']);
                 Route::post('queue/call-next', [QueueController::class, 'callNext']);

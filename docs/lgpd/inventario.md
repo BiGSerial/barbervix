@@ -22,11 +22,14 @@
 | T12 | Agendamentos do cliente | Clientes | Organizar o atendimento; histórico para a recepção | Execução de contrato (V) | `appointments`, `appointment_services` (observação ≤200, sem dado sensível) | Quem vê a agenda (profissional: só os próprios) | A definir (`retencao.md`) |
 | T13 | Presença na unidade (horário de chegada, chamada, atendimento) | Clientes | Organizar a fila e o atendimento | Execução de contrato (V) | `visits` (sem localização) | Equipe da unidade com `queue.view` | A definir (`retencao.md`) |
 | T14 | Localização do cliente no "Cheguei" | Clientes | Conferir se está na unidade | Execução de contrato (V); minimização (art. 6º, III) | **Não armazenada**: usada na requisição e descartada; não vai para auditoria nem log. Guarda-se só "check-in pelo link" | Ninguém | — |
-
 | T15 | Nome reduzido no painel da TV ("João S.", "João" ou "J. S.") | Clientes | Chamar o cliente para o atendimento | Execução de contrato (V); minimização | Não armazenado à parte: calculado a cada consulta; aparece só no dia, enquanto há chamada | Qualquer pessoa no salão (tela pública) | Some ao fim do dia |
 | T16 | Aparelho da TV (hash do token, último acesso) | — (aparelho da barbearia) | Segurança do painel | Legítimo interesse (IX) | `displays` | Gerência | Enquanto a tela existir |
-
 | T17 | Comanda: serviços consumidos, valores, descontos e motivos, tempos do atendimento | Clientes | Cobrança e prestação de contas | Execução de contrato (V); obrigação legal/regulatória para registros financeiros (II) | `tabs`, `tab_items` | Recepção/gerência; profissional só as próprias | A definir com a contabilidade (`retencao.md`) |
+| T18 | Pagamento registrado: forma informada, valores, troco, referência opcional (NSU/final do Pix), quem registrou; caixa: contagens e justificativas | Clientes (via comanda); equipe (operador do caixa) | Prestação de contas e conferência do caixa | Execução de contrato (V); obrigação legal/regulatória para registros financeiros (II); legítimo interesse na prevenção de fraude (IX) | `payments`, `cash_sessions`, `cash_movements`, `cash_session_counts`, `tabs.paid_*` | Recepção/gerência; esperado e histórico só gerência | A definir com a contabilidade (`retencao.md`) |
+
+> T18: **nenhum dado de cartão** é coletado; a referência recusa números longos. O recibo leva só o
+> nome do cliente, itens e formas. Justificativas e motivos são texto livre com aviso para não
+> registrar dado sensível.
 
 > T17: o motivo de desconto/cortesia é texto livre: a tela pede para não registrar dado sensível
 > (saúde etc.). Profissional não vê comandas de outros. Valores não vão para log, só para a auditoria.

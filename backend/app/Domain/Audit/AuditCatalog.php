@@ -21,6 +21,7 @@ final class AuditCatalog
         'queue' => ['Presença e fila', ['visit.']],
         'displays' => ['Painel da TV', ['display.']],
         'tabs' => ['Comandas', ['tab.']],
+        'cash' => ['Caixa', ['cash.', 'payment_method.']],
         'clients' => ['Clientes', ['client.']],
         'organization' => ['Barbearia', ['organization.']],
     ];
@@ -57,6 +58,14 @@ final class AuditCatalog
         'appointment.no_show' => 'Marcado como não compareceu',
         'visit.checked_in' => 'Check-in feito',
         'visit.walk_in' => 'Encaixe na fila',
+        'tab.paid' => 'Comanda paga (forma informada pelo caixa)',
+        'tab.refunded' => 'Pagamento estornado',
+        'cash.opened' => 'Caixa aberto',
+        'cash.supply' => 'Reforço no caixa',
+        'cash.withdrawal' => 'Sangria do caixa',
+        'cash.closed' => 'Caixa fechado',
+        'payment_method.created' => 'Forma de pagamento criada',
+        'payment_method.updated' => 'Forma de pagamento alterada',
         'tab.opened' => 'Comanda aberta',
         'tab.item_added' => 'Serviço lançado na comanda',
         'tab.item_removed' => 'Serviço removido da comanda',
@@ -143,6 +152,11 @@ final class AuditCatalog
         'history_count' => 'Chamadas anteriores',
         'sectors' => 'Setores',
         'validade' => 'Validade',
+        'opening' => 'Fundo de troco',
+        'amount' => 'Valor',
+        'methods' => 'Formas',
+        'change' => 'Troco',
+        'active' => 'Ativa',
     ];
 
     private const VALUES = [

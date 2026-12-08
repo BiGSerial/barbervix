@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Armchair, Building2, Clock, Crosshair, MapPin, MapPinOff, MoreHorizontal, Pencil, Phone, Plus, Power } from 'lucide-react'
+import { Armchair, Building2, Clock, Crosshair, MapPin, MapPinOff, MoreHorizontal, Pencil, Phone, Plus, Power, Wallet } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,7 +10,7 @@ import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
-import { StationsSheet, UnitHoursSheet } from './UnitExtras'
+import { PaymentMethodsSheet, StationsSheet, UnitHoursSheet } from './UnitExtras'
 
 type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: UnitFormOptions } }
 
@@ -47,7 +47,7 @@ export function UnitsPage() {
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<Unit | 'new' | null>(null)
   const [confirming, setConfirming] = useState<Unit | null>(null)
-  const [extra, setExtra] = useState<{ unit: Unit; kind: 'hours' | 'stations' } | null>(null)
+  const [extra, setExtra] = useState<{ unit: Unit; kind: 'hours' | 'stations' | 'payments' } | null>(null)
   useDocumentTitle('Unidades')
 
   const key = ['units', org.id]
@@ -124,6 +124,7 @@ export function UnitsPage() {
                         <>
                           <MenuItem icon={<Clock className="size-4" />} onSelect={() => { close(); setExtra({ unit: u, kind: 'hours' }) }}>Horário de funcionamento</MenuItem>
                           <MenuItem icon={<Armchair className="size-4" />} onSelect={() => { close(); setExtra({ unit: u, kind: 'stations' }) }}>Cadeiras</MenuItem>
+                          <MenuItem icon={<Wallet className="size-4" />} onSelect={() => { close(); setExtra({ unit: u, kind: 'payments' }) }}>Formas de pagamento</MenuItem>
                           {canEdit && <MenuItem icon={<Pencil className="size-4" />} onSelect={() => { close(); setEditing(u) }}>Editar dados</MenuItem>}
                           {canEdit && (u.status === 'active'
                             ? <MenuItem icon={<Power className="size-4" />} tone="danger" onSelect={() => { close(); setConfirming(u) }}>Desativar</MenuItem>
@@ -165,6 +166,7 @@ export function UnitsPage() {
 
       {extra?.kind === 'hours' && <UnitHoursSheet orgId={org.id} unit={extra.unit} onClose={() => setExtra(null)} />}
       {extra?.kind === 'stations' && <StationsSheet orgId={org.id} unit={extra.unit} onClose={() => setExtra(null)} />}
+      {extra?.kind === 'payments' && <PaymentMethodsSheet orgId={org.id} unit={extra.unit} onClose={() => setExtra(null)} />}
 
       <ConfirmDialog
         open={!!confirming}

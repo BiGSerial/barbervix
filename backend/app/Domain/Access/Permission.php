@@ -37,6 +37,8 @@ enum Permission: string
     case TabsManage = 'tabs.manage';
     case TabsDiscount = 'tabs.discount';
     case TabsCancel = 'tabs.cancel';
+    case CashOperate = 'cash.operate';
+    case CashManage = 'cash.manage';
 
     public function label(): string
     {
@@ -67,6 +69,8 @@ enum Permission: string
             self::TabsManage => 'Abrir, lançar itens, fechar e reabrir comandas',
             self::TabsDiscount => 'Dar desconto, cortesia e acréscimo',
             self::TabsCancel => 'Cancelar comandas',
+            self::CashOperate => 'Abrir e fechar o caixa e registrar pagamentos',
+            self::CashManage => 'Ver o esperado do caixa, estornar e fechar caixa de outra pessoa',
         };
     }
 

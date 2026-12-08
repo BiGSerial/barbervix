@@ -17,3 +17,5 @@ export const PublicCheckInPage = lazy(() => import('./PublicCheckInPage').then((
 export const DisplaysPage = lazy(() => import('./DisplaysPage').then((m) => ({ default: m.DisplaysPage })))
 export const TvPage = lazy(() => import('./TvPage').then((m) => ({ default: m.TvPage })))
 export const TabsPage = lazy(() => import('./TabsPage').then((m) => ({ default: m.TabsPage })))
+export const CashPage = lazy(() => import('./CashPage').then((m) => ({ default: m.CashPage })))
+export const ReceiptPage = lazy(() => import('./ReceiptPage').then((m) => ({ default: m.ReceiptPage })))

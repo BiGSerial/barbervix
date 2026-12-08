@@ -2,9 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Cash\ManageCash;
 use App\Domain\Agenda\Availability;
+use App\Domain\Cash\CashAccess;
 use App\Domain\Tabs\TabAccess;
 use App\Domain\Tabs\TabTotals;
+use App\Models\Payment;
 use App\Models\Service;
 use App\Models\Tab;
 use App\Models\TabItem;
@@ -97,7 +100,15 @@ final class TabResource extends JsonResource
             ],
             'visit_status_label' => Visit::statusLabel($visit->status),
             'cancel_reason' => $this->cancel_reason,
-            'allowed_actions' => $actions = $access->actions($this->resource),
+            'allowed_actions' => $actions = array_merge($access->actions($this->resource),
+                app(CashAccess::class)->tabActions($this->resource, ManageCash::openSession($this->unit))),
+            'paid_label' => $this->paid_at ? CarbonImmutable::instance($this->paid_at)->setTimezone($tz)->format('d/m H:i') : null,
+            'payments' => $this->relationLoaded('payments') ? $this->payments->map(fn (Payment $p) => [
+                'id' => $p->id, 'kind' => $p->kind, 'kind_label' => $p->kind === 'payment' ? 'Pagamento' : 'Estorno',
+                'method' => $p->method_name, 'amount_label' => Money::format($p->amount_cents),
+                'change_label' => $p->change_cents > 0 ? Money::format($p->change_cents) : null, 'reference' => $p->reference,
+                'reason' => $p->reason, 'by' => $p->author?->name, 'time' => $local($p->created_at)?->format('d/m H:i'),
+            ])->values()->all() : [],
             // Opções para lançar serviço: só o que a unidade oferece hoje, com o preço que será congelado.
             'options' => in_array('add_item', $actions, true) ? self::options($this->resource) : null,
         ];

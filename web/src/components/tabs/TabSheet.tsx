@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCircle2, Gift, LockOpen, Percent, Plus, Receipt, Trash2, UserRound } from 'lucide-react'
+import { Ban, CheckCircle2, Gift, HandCoins, LockOpen, Percent, Plus, Receipt, RotateCcw, Trash2, UserRound } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api } from '../../api/client'
-import type { TabDetail, TabItem } from '../../api/types'
+import type { CashState, TabDetail, TabItem } from '../../api/types'
+import { PaySheet, ReceiptLink } from '../cash/PaySheet'
 import { errorMessage } from '../../lib/errors'
 import { MoneyField } from '../forms'
 import { Modal, Sheet } from '../overlay'
@@ -20,12 +21,20 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
   const key = ['tab', orgId, tabId]
   const query = useQuery({ queryKey: key, queryFn: () => api.get<{ data: TabDetail }>(`/organizations/${orgId}/tabs/${tabId}`) })
   const tab = query.data?.data
-  const [dialog, setDialog] = useState<null | 'add' | 'adjust' | 'cancel' | { item: TabItem }>(null)
+  const [dialog, setDialog] = useState<null | 'add' | 'adjust' | 'cancel' | 'refund' | { item: TabItem }>(null)
+  const [paying, setPaying] = useState(false)
+  // Formas ativas da unidade, só quando for receber.
+  const cash = useQuery({
+    queryKey: ['cash', orgId, tab?.unit.id ?? ''],
+    queryFn: () => api.get<{ data: CashState }>(`/organizations/${orgId}/cash?unit_id=${tab!.unit.id}`),
+    enabled: paying && !!tab,
+  })
 
   const done = (res: { data: TabDetail }, message?: string) => {
     client.setQueryData(key, res)
     void client.invalidateQueries({ queryKey: ['tabs', orgId] })
     void client.invalidateQueries({ queryKey: ['queue', orgId] })
+    void client.invalidateQueries({ queryKey: ['cash', orgId] })
     if (message) toast.success(message)
   }
   const fail = (e: unknown) => {
@@ -48,7 +57,10 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
       footer={tab && (
         <div className="flex w-full flex-wrap items-center gap-2">
           {can('cancel') && <Button variant="ghost" icon={<Ban className="size-4" aria-hidden />} onClick={() => setDialog('cancel')}>Cancelar comanda</Button>}
+          {can('refund') && <Button variant="ghost" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => setDialog('refund')}>Estornar</Button>}
           <span className="flex-1" />
+          {can('receipt') && <ReceiptLink orgId={orgId} tabId={tab.id} />}
+          {can('pay') && <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => setPaying(true)}>Receber {tab.totals.total_label}</Button>}
           {can('reopen') && <Button variant="secondary" icon={<LockOpen className="size-4" aria-hidden />} loading={send.isPending && send.variables?.path === '/reopen'}
             onClick={() => send.mutate({ path: '/reopen', message: 'Comanda reaberta.' })}>Reabrir</Button>}
           {can('close') && <Button icon={<CheckCircle2 className="size-4" aria-hidden />} loading={send.isPending && send.variables?.path === '/close'}
@@ -116,7 +128,23 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
             </div>
             {can('adjust') && <Button className="mt-3" size="sm" variant="secondary" icon={<Receipt className="size-4" aria-hidden />} onClick={() => setDialog('adjust')}>Desconto geral ou acréscimo</Button>}
           </section>
-          <p className="text-xs text-muted">Valores calculados pelo sistema. O pagamento é registrado no caixa.</p>
+          {tab.payments.length > 0 && (
+            <section>
+              <h3 className="mb-2 font-semibold text-ink">Pagamentos {tab.paid_label && <span className="text-sm font-normal text-muted">· pago em {tab.paid_label}</span>}</h3>
+              <ul className="divide-y divide-line rounded-2xl border border-line text-sm">
+                {tab.payments.map((p) => (
+                  <li key={p.id} className="flex items-start gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-ink">{p.kind_label} · {p.method}{p.reference ? ` · ${p.reference}` : ''}</p>
+                      <p className="text-muted">{p.time} · {p.by}{p.change_label ? ` · troco ${p.change_label}` : ''}{p.reason ? ` · ${p.reason}` : ''}</p>
+                    </div>
+                    <span className={`font-semibold tabular-nums ${p.kind === 'reversal' ? 'text-danger' : 'text-ink'}`}>{p.amount_label}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <p className="text-xs text-muted">Valores calculados pelo sistema. Formas de pagamento apenas registradas pelo caixa.</p>
         </div>
       )}
 
@@ -135,6 +163,17 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
           initialCents={tab.discount_reason ? tab.totals.discount_cents : null} initialSurcharge={tab.totals.surcharge_cents || null}
           error={send.error} onClose={() => setDialog(null)}
           onSubmit={(body) => send.mutate({ path: '/adjust', body, message: 'Ajuste aplicado.' }, { onSuccess: () => setDialog(null) })} />
+      )}
+      {tab && paying && cash.data && (
+        cash.data.data.session
+          ? <PaySheet orgId={orgId} tab={tab} methods={cash.data.data.payment_methods} onClose={() => setPaying(false)}
+              onPaid={(paid) => { setPaying(false); done({ data: paid }) }} />
+          : <Modal open onOpenChange={() => setPaying(false)} title="Caixa fechado" description="Abra o caixa da unidade para receber."><Button onClick={() => setPaying(false)}>Entendi</Button></Modal>
+      )}
+      {tab && dialog === 'refund' && (
+        <ReasonDialog title="Estornar pagamento" description="Gera estorno das formas registradas no caixa aberto agora. A comanda volta a aguardar pagamento."
+          confirm="Estornar" loading={send.isPending} onClose={() => setDialog(null)}
+          onConfirm={(reason) => send.mutate({ path: '/refund', body: { reason, request_id: crypto.randomUUID() }, message: 'Pagamento estornado.' }, { onSuccess: () => setDialog(null) })} />
       )}
       {tab && dialog === 'cancel' && (
         <CancelDialog loading={send.isPending} onClose={() => setDialog(null)}
@@ -245,6 +284,21 @@ function CancelDialog({ loading, onClose, onConfirm }: { loading: boolean; onClo
           <Button variant="secondary" onClick={onClose}>Voltar</Button>
           <Button className="border-transparent bg-danger text-white hover:bg-danger hover:opacity-90 dark:text-black" loading={loading}
             disabled={reason.trim().length < 3} onClick={() => onConfirm(reason)}>Cancelar comanda</Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function ReasonDialog({ title, description, confirm, loading, onClose, onConfirm }: { title: string; description: string; confirm: string; loading: boolean; onClose: () => void; onConfirm: (reason: string) => void }) {
+  const [reason, setReason] = useState('')
+  return (
+    <Modal open onOpenChange={(o) => !o && onClose()} title={title} description={description}>
+      <div className="flex flex-col gap-4">
+        <TextField label="Motivo" maxLength={200} hint="Fica no histórico. Não registre dado sensível." value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>Voltar</Button>
+          <Button loading={loading} disabled={reason.trim().length < 3} onClick={() => onConfirm(reason)}>{confirm}</Button>
         </div>
       </div>
     </Modal>

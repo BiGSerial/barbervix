@@ -384,6 +384,58 @@ export type TabDetail = TabSummary & {
   times: { checked_in: string | null; called: string | null; started: string | null; finished: string | null; waiting_min: number | null; duration_min: number | null; in_progress: boolean }
   visit_status_label: string
   cancel_reason: string | null
+  paid_label: string | null
+  payments: { id: string; kind: string; kind_label: string; method: string; amount_label: string; change_label: string | null; reference: string | null; reason: string | null; by: string | null; time: string | null }[]
   allowed_actions: string[]
   options: { services: { id: string; name: string; price_label: string }[]; professionals: Option[] } | null
+}
+
+export type CashSessionView = {
+  id: string
+  unit: Option
+  status: 'open' | 'closed'
+  status_label: string
+  opened_by: string | null
+  opened_label: string
+  opening_label: string
+  closed_by: string | null
+  closed_label: string | null
+  difference_cents: number
+  difference_label: string | null
+  movements?: { id: string; kind: string; kind_label: string; amount_label: string; reason: string; by: string | null; time: string }[]
+  payments?: { id: string; kind: string; tab: { id: string; label: string; name: string }; method: string; amount_cents: number; amount_label: string; change_label: string | null; reference: string | null; reason: string | null; by: string | null; time: string }[]
+  expected?: { method_id: string; method: string; payments_label: string; expected_cents: number; expected_label: string }[] | null
+  methods_to_count?: { id: string; name: string; kind: string }[]
+  counts?: { method: string; expected_label: string; informed_label: string; difference_cents: number; difference_label: string; justification: string | null }[]
+  allowed_actions?: string[]
+}
+
+export type PaymentMethodOption = { id: string; name: string; kind: string }
+
+export type CashState = {
+  unit: Option
+  session: CashSessionView | null
+  pending_tabs: TabSummary[]
+  payment_methods: PaymentMethodOption[]
+  history: CashSessionView[]
+  allowed_actions: string[]
+  notice: string
+}
+
+export type PaymentPreview = {
+  total_cents: number; total_label: string; paid_label: string; remaining_cents: number; remaining_label: string
+  change_cents: number; change_label: string; errors: Record<string, string[]>; valid: boolean
+}
+
+export type Receipt = {
+  organization: { name: string; legal_name: string; logo_url: string | null }
+  unit: { name: string; address: string }
+  number: string
+  date_label: string
+  client: string
+  items: { name: string; professional: string; gross_label: string; adjust_label: string | null }[]
+  totals: { label: string; value: string }[]
+  total_label: string
+  payments: { method: string; amount_label: string; received_label: string | null; change_label: string | null; reference: string | null }[]
+  notice: string
 }

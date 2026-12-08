@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Cash\PaymentMethodDefaults;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -66,5 +67,11 @@ class Unit extends Model
     public function hours(): HasMany
     {
         return $this->hasMany(UnitHour::class);
+    }
+
+    protected static function booted(): void
+    {
+        // Toda unidade nasce com as formas de pagamento padrão (1.7), por qualquer caminho de criação.
+        static::created(fn (self $unit) => PaymentMethodDefaults::insertFor($unit->organization_id, $unit->id));
     }
 }

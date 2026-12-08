@@ -23,7 +23,7 @@
 | Presença e fila | 1.4 | **implementado** |
 | Painel de chamadas | 1.5 | **implementado** |
 | Atendimento e comanda | 1.6 | **implementado** |
-| Caixa | 1.7 | planejado |
+| Caixa | 1.7 | **implementado** |
 | Comissão básica | 1.8 | planejado |
 | Contingência offline / PWA | 1.9 | desenho aceito (ADR-0007) |
 

@@ -102,6 +102,20 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.7 — revisão
+- Sem integração de pagamento: nenhum dado de cartão trafega ou é guardado. A referência aceita só
+  letras/números (≤ 20) e recusa sequências de 12+ dígitos (`reference_looks_like_card`, testado).
+- Somas, troco, esperado e diferença calculados no servidor; a tela pede a prévia e não calcula.
+- Um caixa aberto por unidade garantido por índice único parcial; uma forma Dinheiro por unidade
+  idem. `CHECK` no banco: valor positivo no pagamento e negativo no estorno, recebido = valor + troco,
+  um estorno por linha.
+- Idempotência: pagamento pelo `paid_request_id` (único) e fechamento pelo `close_request_id` (único).
+  Repetição não duplica (testado).
+- Conferência cega: quem só opera não recebe o esperado do caixa aberto, nem pela mensagem de erro do
+  fechamento (testado). Estorno e fechamento do caixa de outra pessoa só pela gerência (testado).
+- Trava de linha no caixa e na comanda; `version` da comanda em pagamento e estorno.
+- Estorno com `throttle:sensitive`; tudo auditado na mesma transação, sem dado pessoal.
+
 ## Entrega 1.6 — revisão
 - Totais, rateio e limites calculados só no servidor. A tela recebe valores prontos (`*_label`) e as
   ações possíveis (`allowed_actions`, inclusive por item).

@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Comandas (entrega 1.6). Controller só autoriza, valida e serializa; regras em ManageTab. */
 final class TabController extends Controller
 {
-    private const WITH = ['unit', 'visit', 'client', 'professional', 'items.professional'];
+    private const WITH = ['unit', 'visit', 'client', 'professional', 'items.professional', 'payments.author'];
 
     public function __construct(private readonly TenantContext $context, private readonly TabAccess $access) {}
 

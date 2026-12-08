@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { CollectionMeta, Station, Unit, UnitHoursDay } from '../api/types'
+import { Switch } from '../components/ui'
 import { WeekEditor, type WeekDayValue } from '../components/forms'
 import { Sheet } from '../components/overlay'
 import { Badge, Button, ErrorAlert, Loading, TextField } from '../components/ui'
@@ -116,6 +117,52 @@ export function StationsSheet({ orgId, unit, onClose }: { orgId: string; unit: U
           </form>
         )}
       </div>
+    </Sheet>
+  )
+}
+
+type MethodRow = { id: string; name: string; kind: string; kind_label: string; active: boolean; allowed_actions: string[] }
+type MethodsResponse = { data: MethodRow[]; meta: { kinds: { value: string; label: string }[]; allowed_actions: string[]; notice: string } }
+
+/** Formas de pagamento da unidade (1.7): só registro, sem integração. */
+export function PaymentMethodsSheet({ orgId, unit, onClose }: { orgId: string; unit: Unit; onClose: () => void }) {
+  const client = useQueryClient()
+  const key = ['payment-methods', orgId, unit.id]
+  const list = useQuery({ queryKey: key, queryFn: () => api.get<MethodsResponse>(`/organizations/${orgId}/units/${unit.id}/payment-methods`) })
+  const [name, setName] = useState('')
+  const refresh = () => { void client.invalidateQueries({ queryKey: key }); void client.invalidateQueries({ queryKey: ['cash', orgId] }) }
+  const add = useMutation({
+    mutationFn: () => api.post(`/organizations/${orgId}/units/${unit.id}/payment-methods`, { name, kind: 'other' }),
+    onSuccess: () => { setName(''); refresh(); toast.success('Forma incluída.') },
+  })
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) => api.patch(`/organizations/${orgId}/units/${unit.id}/payment-methods/${id}`, body),
+    onSuccess: refresh,
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const submit = (e: FormEvent) => { e.preventDefault(); add.mutate() }
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={`Formas de pagamento · ${unit.name}`} description={list.data?.meta.notice}>
+      {list.isPending ? <Loading /> : list.error ? <ErrorAlert error={list.error} /> : (
+        <div className="flex flex-col gap-5">
+          <ul className="flex flex-col gap-2">
+            {list.data.data.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 rounded-2xl border border-line p-3">
+                <div className="min-w-0 flex-1"><p className="font-medium text-ink">{m.name}</p><p className="text-sm text-muted">{m.kind_label}</p></div>
+                {m.allowed_actions.includes('toggle')
+                  ? <Switch label={m.active ? 'Ativa' : 'Inativa'} checked={m.active} onChange={(v) => update.mutate({ id: m.id, body: { active: v } })} />
+                  : <Badge>{m.active ? 'Sempre ativa' : 'Inativa'}</Badge>}
+              </li>
+            ))}
+          </ul>
+          {list.data.meta.allowed_actions.includes('create') && (
+            <form onSubmit={submit} className="flex items-end gap-2">
+              <div className="flex-1"><TextField label="Outra forma" placeholder="Ex.: Vale-presente" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors(add.error).name} /></div>
+              <Button type="submit" icon={<Plus className="size-4" aria-hidden />} loading={add.isPending} disabled={name.trim().length < 2}>Incluir</Button>
+            </form>
+          )}
+        </div>
+      )}
     </Sheet>
   )
 }

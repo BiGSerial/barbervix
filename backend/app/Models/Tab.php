@@ -35,6 +35,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancelled_by
  * @property string|null $cancel_reason
  * @property string|null $created_by
+ * @property Carbon|null $paid_at
+ * @property string|null $paid_by
+ * @property int|null $paid_total_cents
+ * @property string|null $paid_request_id
  * @property Carbon $created_at
  * @property-read Unit $unit
  * @property-read Visit $visit
@@ -64,7 +68,7 @@ class Tab extends Model
     {
         return [
             'business_date' => 'date', 'number' => 'integer', 'discount_cents' => 'integer', 'surcharge_cents' => 'integer',
-            'version' => 'integer', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime',
+            'version' => 'integer', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'paid_at' => 'datetime', 'paid_total_cents' => 'integer',
         ];
     }
 
@@ -100,6 +104,12 @@ class Tab extends Model
     public function professional(): BelongsTo
     {
         return $this->belongsTo(Professional::class);
+    }
+
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('created_at');
     }
 
     /** @return HasMany<TabItem, $this> */
