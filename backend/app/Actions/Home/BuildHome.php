@@ -3,6 +3,7 @@
 namespace App\Actions\Home;
 
 use App\Domain\Access\Permission;
+use App\Models\Appointment;
 use App\Models\Membership;
 use App\Models\Professional;
 use App\Models\Service;
@@ -102,6 +103,9 @@ final class BuildHome
         }
 
         $actions = [];
+        if ($this->context->can(Permission::AgendaManage)) {
+            $actions[] = ['key' => 'add_appointment', 'label' => 'Novo agendamento', 'path' => 'agenda?novo=1'];
+        }
         if ($this->context->can(Permission::BlocksManage)) {
             $actions[] = ['key' => 'add_block', 'label' => 'Bloquear horário', 'path' => 'folgas-e-bloqueios?novo=1'];
         }
@@ -119,6 +123,15 @@ final class BuildHome
         }
 
         $stats = [];
+        if ($this->context->can(Permission::AgendaView)) {
+            $accessible = $this->context->accessibleUnitIds();
+            $tz = $activeUnits->first()->timezone ?? 'America/Sao_Paulo';
+            $today = CarbonImmutable::now($tz)->startOfDay();
+            $stats[] = ['key' => 'appointments_today', 'label' => 'Agendamentos hoje', 'path' => 'agenda',
+                'value' => Appointment::query()->where('status', Appointment::SCHEDULED)
+                    ->when($accessible !== null, fn ($q) => $q->whereIn('unit_id', $accessible ?? []))
+                    ->where('starts_at', '>=', $today)->where('starts_at', '<', $today->addDay())->count()];
+        }
         if ($this->context->can(Permission::UnitsView)) {
             $stats[] = ['key' => 'units', 'label' => 'Unidades ativas', 'value' => $activeUnits->count(), 'path' => 'unidades'];
         }

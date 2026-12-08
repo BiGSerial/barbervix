@@ -4,15 +4,25 @@ namespace Database\Seeders;
 
 use App\Actions\Organizations\CreateOrganization;
 use App\Actions\Units\SaveUnit;
+use App\Domain\Access\SystemRole;
+use App\Models\Client;
+use App\Models\Membership;
 use App\Models\Organization;
+use App\Models\Professional;
+use App\Models\Role;
+use App\Models\Service;
+use App\Models\Unit;
+use App\Models\UnitHour;
 use App\Models\User;
+use App\Models\WorkSchedule;
+use App\Support\Contact\Phone;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
  * Dados de DEMONSTRAÇÃO para desenvolvimento local. Nunca rodar em produção.
- * Login: dono@demo.barbervix.local / demo12345
+ * Logins (senha demo12345): dono@, recepcao@ e joao@demo.barbervix.local
  */
 class DatabaseSeeder extends Seeder
 {
@@ -35,7 +45,7 @@ class DatabaseSeeder extends Seeder
         $owner->forceFill(['password' => 'demo12345', 'must_change_password' => false])->save();
 
         $context->set($result['organization'], null);
-        $saveUnit(null, [
+        $unit = $saveUnit(null, [
             'name' => 'Centro',
             'timezone' => 'America/Sao_Paulo',
             'city' => 'Vitória',
@@ -44,6 +54,56 @@ class DatabaseSeeder extends Seeder
             'longitude' => -40.3378,
             'checkin_radius_m' => 150,
         ]);
+        $this->catalog($unit);
         $context->clear();
+    }
+
+    /** Funcionamento, serviços, profissionais, expediente, equipe e clientes de exemplo. */
+    private function catalog(Unit $unit): void
+    {
+        // Seg–sex 09–19, sábado 08–14.
+        foreach ([1, 2, 3, 4, 5] as $d) {
+            UnitHour::create(['unit_id' => $unit->id, 'weekday' => $d, 'start_min' => 540, 'end_min' => 1140]);
+        }
+        UnitHour::create(['unit_id' => $unit->id, 'weekday' => 6, 'start_min' => 480, 'end_min' => 840]);
+
+        $services = [];
+        foreach ([
+            ['Corte masculino', 30, 0, 4500],
+            ['Barba', 20, 10, 3500],
+            ['Corte + Barba', 50, 10, 7000],
+            ['Sobrancelha', 10, 0, 1500],
+            ['Pigmentação', 40, 10, 6000],
+        ] as [$name, $duration, $buffer, $price]) {
+            $service = Service::create(['name' => $name, 'duration_min' => $duration, 'buffer_min' => $buffer, 'price_cents' => $price]);
+            $service->units()->attach($unit->id, ['price_cents' => null]);
+            $services[] = $service->id;
+        }
+
+        $roles = fn (SystemRole $r) => Role::query()->where('key', $r->value)->value('id');
+        $member = function (string $name, string $email, SystemRole $role) use ($roles): Membership {
+            $user = User::create(['name' => $name, 'email' => $email, 'password' => 'demo12345', 'status' => User::STATUS_ACTIVE]);
+
+            return Membership::create(['user_id' => $user->id, 'role_id' => $roles($role), 'all_units' => true, 'status' => Membership::STATUS_ACTIVE]);
+        };
+        $member('Recepção Demo', 'recepcao@demo.barbervix.local', SystemRole::Cashier);
+        $joaoAccess = $member('João Silva', 'joao@demo.barbervix.local', SystemRole::Professional);
+
+        foreach ([['João S.', $joaoAccess->id, [1, 2, 3, 4, 5, 6]], ['Pedro A.', null, [2, 3, 4, 5, 6]], ['Lucas M.', null, [1, 3, 5, 6]]] as [$name, $membershipId, $days]) {
+            $pro = Professional::create(['display_name' => $name, 'membership_id' => $membershipId]);
+            $pro->units()->attach($unit->id);
+            $pro->services()->attach(array_fill_keys($services, ['duration_min' => null]));
+            foreach ($days as $d) {
+                [$start, $end] = $d === 6 ? [480, 840] : [540, 1140];
+                WorkSchedule::create(['professional_id' => $pro->id, 'unit_id' => $unit->id, 'weekday' => $d, 'kind' => 'work', 'start_min' => $start, 'end_min' => $end]);
+                if ($d !== 6) {
+                    WorkSchedule::create(['professional_id' => $pro->id, 'unit_id' => $unit->id, 'weekday' => $d, 'kind' => 'break', 'start_min' => 720, 'end_min' => 780]);
+                }
+            }
+        }
+
+        foreach (['Carlos Lima' => '27999998888', 'Rafael Souza' => '27988887777', 'Bruno Alves' => null] as $name => $phone) {
+            Client::create(['name' => $name, 'phone' => $phone ? Phone::normalize($phone) : null]);
+        }
     }
 }

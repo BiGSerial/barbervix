@@ -11,12 +11,15 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly fields: FieldErrors
+  /** Dados extras do servidor (ex.: cliente já cadastrado com o mesmo telefone). */
+  readonly details: Record<string, unknown>
 
-  constructor(status: number, code: string, message: string, fields: FieldErrors = {}) {
+  constructor(status: number, code: string, message: string, fields: FieldErrors = {}, details: Record<string, unknown> = {}) {
     super(message)
     this.status = status
     this.code = code
     this.fields = fields
+    this.details = details
   }
 }
 
@@ -70,6 +73,7 @@ async function request<T>(method: Method, path: string, body?: unknown, retried 
       error?.code ?? 'http_error',
       error?.message ?? 'Erro inesperado. Tente novamente.',
       error?.fields ?? {},
+      error?.details ?? {},
     )
   }
 

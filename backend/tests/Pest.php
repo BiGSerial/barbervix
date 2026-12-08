@@ -86,3 +86,5 @@ function api(Organization $org, string $path = ''): string
 {
     return "/api/v1/organizations/{$org->id}".$path;
 }
+
+require_once __DIR__.'/Helpers/agenda.php';

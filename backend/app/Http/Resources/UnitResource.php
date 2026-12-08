@@ -27,6 +27,7 @@ final class UnitResource extends JsonResource
             'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'checkin_radius_m' => $this->checkin_radius_m,
+            'slot_interval_min' => $this->slot_interval_min,
             'status' => $this->status,
             'allowed_actions' => $context->can(Permission::UnitsManage) ? ['update'] : [],
         ];

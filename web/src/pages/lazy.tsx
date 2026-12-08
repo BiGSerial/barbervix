@@ -10,3 +10,5 @@ export const PreferencesPage = lazy(() => import('./PreferencesPage').then((m) =
 export const ServicesPage = lazy(() => import('./ServicesPage').then((m) => ({ default: m.ServicesPage })))
 export const ProfessionalsPage = lazy(() => import('./ProfessionalsPage').then((m) => ({ default: m.ProfessionalsPage })))
 export const TimeBlocksPage = lazy(() => import('./TimeBlocksPage').then((m) => ({ default: m.TimeBlocksPage })))
+export const AgendaPage = lazy(() => import('./AgendaPage').then((m) => ({ default: m.AgendaPage })))
+export const ClientsPage = lazy(() => import('./ClientsPage').then((m) => ({ default: m.ClientsPage })))

@@ -1,4 +1,4 @@
-import { Building2, CalendarOff, Contact, History, Home, Palette, Scissors, Settings2, Users } from 'lucide-react'
+import { Building2, CalendarCheck, CalendarDays, CalendarOff, Contact, History, Home, Palette, Scissors, Settings2, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** Ícone de cada tela (a lista de telas vem do servidor). */
@@ -6,6 +6,9 @@ export function screenIcon(key: string, className = 'size-5'): ReactNode {
   const props = { className, 'aria-hidden': true }
   switch (key) {
     case 'home': return <Home {...props} />
+    case 'agenda': return <CalendarDays {...props} />
+    case 'appointments_today': return <CalendarCheck {...props} />
+    case 'clients': return <UserRound {...props} />
     case 'units': return <Building2 {...props} />
     case 'members': return <Users {...props} />
     case 'audit': return <History {...props} />

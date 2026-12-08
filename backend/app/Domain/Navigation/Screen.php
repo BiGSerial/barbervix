@@ -12,6 +12,8 @@ use App\Models\Membership;
 enum Screen: string
 {
     case Home = 'home';
+    case Agenda = 'agenda';
+    case Clients = 'clients';
     case Services = 'services';
     case Professionals = 'professionals';
     case TimeBlocks = 'time_blocks';
@@ -24,6 +26,8 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => 'Início',
+            self::Agenda => 'Agenda',
+            self::Clients => 'Clientes',
             self::Services => 'Serviços',
             self::Professionals => 'Profissionais',
             self::TimeBlocks => 'Folgas e bloqueios',
@@ -38,6 +42,8 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => 'inicio',
+            self::Agenda => 'agenda',
+            self::Clients => 'clientes',
             self::Services => 'servicos',
             self::Professionals => 'profissionais',
             self::TimeBlocks => 'folgas-e-bloqueios',
@@ -62,6 +68,8 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => null,
+            self::Agenda => Permission::AgendaOwn,
+            self::Clients => Permission::ClientsView,
             self::Services => Permission::ServicesView,
             self::Professionals => Permission::ProfessionalsView,
             self::TimeBlocks => Permission::ProfessionalsView,

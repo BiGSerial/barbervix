@@ -18,12 +18,19 @@
 | T8 | Logo da barbearia | — (dado da empresa) | Identidade visual | — | Disco privado, regravado como PNG ≤512 px **sem metadados** (EXIF/GPS descartados) | Membros ativos da organização | Até troca/remoção (arquivo antigo é apagado) |
 | T9 | Nome de exibição do profissional | Equipe | Agenda, painel e app do cliente | Execução de contrato (V) | `professionals.display_name` (o profissional escolhe como aparece, ex.: "João S.") | Membros da organização; futuramente clientes e painel | Enquanto ativo + histórico de atendimentos |
 | T10 | Expediente, folgas e férias | Equipe | Organizar a agenda | Execução de contrato (V) | `work_schedules`, `time_blocks` | `professionals.view`; observação só para quem gerencia | A definir (`retencao.md`) |
+| T11 | Cliente: nome, celular, e-mail | Clientes | Agendar e avisar sobre o horário | Execução de contrato / procedimentos preliminares (V) | `clients.name`; `phone`/`email` **cifrados** + índice cego (HMAC) | Nome: quem vê a agenda; contato: `clients.view` (recepção, gerência) | A definir (`retencao.md`) |
+| T12 | Agendamentos do cliente | Clientes | Organizar o atendimento; histórico para a recepção | Execução de contrato (V) | `appointments`, `appointment_services` (observação ≤200, sem dado sensível) | Quem vê a agenda (profissional: só os próprios) | A definir (`retencao.md`) |
+
+> T11/T12: telefone e e-mail não vão para auditoria nem logs; busca por telefone só exata (sem
+> texto claro no banco). Exclusão/anonimização a pedido do titular ainda é feita pelo suporte
+> (ferramenta prevista na Etapa 2). Sem consentimento de marketing nesta entrega: o contato é usado
+> só para o próprio agendamento.
 
 > T10: o tipo "Ausência" **não** registra motivo. A observação (≤200 caracteres) traz o aviso para não
 > registrar saúde ou outro dado sensível (art. 11). Atestados ficam fora do sistema.
 
 ## Tratamentos previstos nas próximas entregas (registrar antes de implementar)
-- Cliente: nome, telefone, e-mail (cifrados), preferências, histórico de atendimentos, recibos.
+- Cliente: preferências, histórico de atendimentos, recibos (nome e contato já em T11).
 - Localização do cliente no check-in: **não armazenada** — usada uma vez para checar o raio e descartada;
   guarda-se só método, horário e "dentro do raio".
 - Consentimento de marketing: separado do operacional, com data, versão do texto e canal.

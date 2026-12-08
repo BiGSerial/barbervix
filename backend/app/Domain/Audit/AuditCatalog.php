@@ -17,6 +17,8 @@ final class AuditCatalog
         'units' => ['Unidades', ['unit.', 'station.']],
         'catalog' => ['Serviços e profissionais', ['service.', 'professional.']],
         'blocks' => ['Folgas e bloqueios', ['time_block.']],
+        'agenda' => ['Agenda', ['appointment.']],
+        'clients' => ['Clientes', ['client.']],
         'organization' => ['Barbearia', ['organization.']],
     ];
 
@@ -46,6 +48,11 @@ final class AuditCatalog
         'professional.schedule_updated' => 'Expediente alterado',
         'time_block.created' => 'Folga ou bloqueio lançado',
         'time_block.deleted' => 'Folga ou bloqueio removido',
+        'appointment.created' => 'Agendamento criado',
+        'appointment.rescheduled' => 'Agendamento remarcado',
+        'appointment.cancelled' => 'Agendamento cancelado',
+        'client.created' => 'Cliente cadastrado',
+        'client.updated' => 'Cliente alterado',
     ];
 
     private const FIELDS = [
@@ -85,6 +92,9 @@ final class AuditCatalog
         'kind' => 'Tipo',
         'starts_at' => 'Início',
         'ends_at' => 'Fim',
+        'client' => 'Cliente',
+        'professional' => 'Profissional',
+        'slot_interval_min' => 'Intervalo da agenda (min)',
     ];
 
     private const VALUES = [

@@ -63,6 +63,7 @@ export type Unit = {
   latitude: number | null
   longitude: number | null
   checkin_radius_m: number
+  slot_interval_min: number
   status: 'active' | 'inactive'
   allowed_actions: string[]
 }
@@ -71,6 +72,8 @@ export type UnitFormOptions = {
   timezones: { key: string; label: string }[]
   states: string[]
   checkin_radius: { min: number; max: number; default: number }
+  slot_intervals: { value: number; label: string }[]
+  slot_interval_default: number
 }
 
 export type Role = {
@@ -180,4 +183,73 @@ export type TimeBlockMeta = {
   kinds: { key: string; label: string; needs_professional: boolean; unit_only: boolean }[]
   units: Option[]
   professionals: { id: string; name: string; unit_ids: string[] }[]
+}
+
+export type Client = {
+  id: string
+  name: string
+  phone: string | null
+  phone_label: string | null
+  email: string | null
+  status: 'active' | 'inactive'
+  allowed_actions: string[]
+}
+
+export type Appointment = {
+  id: string
+  unit: Option
+  professional: Option
+  client: { id: string; name: string; phone_label: string | null }
+  starts_at: string
+  ends_at: string
+  date: string
+  time: string
+  when_label: string
+  duration_min: number
+  status: 'scheduled' | 'cancelled'
+  status_label: string
+  services: { service_id: string; name: string; duration_min: number; price_label: string }[]
+  estimated_total_cents: number
+  estimated_total_label: string
+  note: string | null
+  cancellation: { reason_label: string | null; note: string | null } | null
+  allowed_actions: string[]
+}
+
+export type MinuteRange = { start_min: number; end_min: number }
+
+export type AgendaColumn = {
+  id: string
+  name: string
+  active: boolean
+  work: MinuteRange[]
+  breaks: MinuteRange[]
+  blocks: (MinuteRange & { label: string })[]
+  appointments: (MinuteRange & { blocked_until_min: number; other_unit: string | null; appointment: Appointment | null })[]
+}
+
+export type AgendaDay = {
+  unit: { id: string; name: string; timezone: string }
+  date: string
+  date_label: string
+  previous_date: string
+  next_date: string
+  today: string
+  is_today: boolean
+  now_min: number | null
+  range: MinuteRange
+  slot_interval_min: number
+  closed_label: string | null
+  scope: 'unit' | 'own'
+  professionals: AgendaColumn[]
+  allowed_actions: string[]
+}
+
+export type Availability = {
+  date: string
+  date_label: string
+  estimated_total_label: string
+  professionals: { id: string; name: string; duration_min: number; slots: string[]; reason: string | null; reason_label: string | null }[]
+  times: { time: string; professional_ids: string[] }[]
+  message: string | null
 }

@@ -29,6 +29,9 @@ final class UnitOptions
         'America/Noronha' => 'Fernando de Noronha',
     ];
 
+    /** Intervalos possíveis da grade da agenda (minutos). */
+    public const SLOT_INTERVALS = [5, 10, 15, 20, 30, 60];
+
     /** @return array<string, mixed> */
     public static function forForm(): array
     {
@@ -40,6 +43,8 @@ final class UnitOptions
             ),
             'states' => self::STATES,
             'checkin_radius' => ['min' => self::RADIUS_MIN, 'max' => self::RADIUS_MAX, 'default' => 150],
+            'slot_intervals' => array_map(fn (int $m) => ['value' => $m, 'label' => "De {$m} em {$m} minutos"], self::SLOT_INTERVALS),
+            'slot_interval_default' => 15,
         ];
     }
 }

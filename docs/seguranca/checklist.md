@@ -58,3 +58,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Auditoria de preço, expediente, horário da unidade e folgas na mesma transação. Observação livre
   **não** vai para a auditoria.
 - `composer audit` e `npm audit` sem vulnerabilidades.
+
+## Entrega 1.3 — revisão
+- Disponibilidade só no servidor. Criar e remarcar recalculam o horário dentro da transação; a
+  dupla reserva é barrada no banco (`EXCLUDE USING gist` com `tstzrange`), testado também pulando a
+  aplicação.
+- Idempotência por `id` do cliente da API. Um id de outra pessoa dá `duplicate_id` e não revela o
+  agendamento.
+- Profissional vê só os próprios agendamentos (os demais dão 404) e nunca recebe telefone/e-mail.
+  Horário em outra unidade aparece sem dados do cliente.
+- Cliente: contato cifrado e índice cego com domínio próprio (`phone`). Busca parcial de telefone
+  não existe de propósito. Contatos redigidos na auditoria.
+- Limites: 5 serviços, 180 dias à frente, observação ≤200, paginação de clientes.
+- Mensagens de validação em pt-BR (`lang/pt_BR/validation.php`). Antes apareciam as chaves internas.
+- `composer audit` e `npm audit` sem vulnerabilidades.

@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AgendaController;
+use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
+use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
@@ -66,6 +69,18 @@ Route::prefix('v1')->group(function () {
                 Route::get('time-blocks', [TimeBlockController::class, 'index']);
                 Route::post('time-blocks', [TimeBlockController::class, 'store']);
                 Route::delete('time-blocks/{block}', [TimeBlockController::class, 'destroy'])->whereUuid('block');
+
+                Route::get('agenda', [AgendaController::class, 'day']);
+                Route::get('availability', [AgendaController::class, 'availability']);
+                Route::post('appointments', [AppointmentController::class, 'store'])->name('appointments.store');
+                Route::get('appointments/{appointment}', [AppointmentController::class, 'show'])->whereUuid('appointment');
+                Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->whereUuid('appointment');
+                Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->whereUuid('appointment');
+
+                Route::get('clients', [ClientController::class, 'index']);
+                Route::post('clients', [ClientController::class, 'store']);
+                Route::get('clients/{client}', [ClientController::class, 'show'])->whereUuid('client');
+                Route::patch('clients/{client}', [ClientController::class, 'update'])->whereUuid('client');
 
                 Route::get('roles', [RoleController::class, 'index']);
 

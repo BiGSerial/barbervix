@@ -23,6 +23,11 @@ enum Permission: string
     case ProfessionalsManage = 'professionals.manage';
     case SchedulesManage = 'schedules.manage';
     case BlocksManage = 'blocks.manage';
+    case AgendaOwn = 'agenda.own';
+    case AgendaView = 'agenda.view';
+    case AgendaManage = 'agenda.manage';
+    case ClientsView = 'clients.view';
+    case ClientsManage = 'clients.manage';
 
     public function label(): string
     {
@@ -39,6 +44,11 @@ enum Permission: string
             self::ProfessionalsManage => 'Cadastrar profissionais',
             self::SchedulesManage => 'Definir horários, expedientes e folgas',
             self::BlocksManage => 'Bloquear horários e marcar feriados',
+            self::AgendaOwn => 'Abrir a agenda (a própria, para profissionais)',
+            self::AgendaView => 'Ver a agenda da unidade',
+            self::AgendaManage => 'Agendar, remarcar e cancelar',
+            self::ClientsView => 'Ver clientes e contatos',
+            self::ClientsManage => 'Cadastrar e alterar clientes',
         };
     }
 

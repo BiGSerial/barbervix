@@ -29,6 +29,12 @@ final class BlindIndex
         return $this->hash('email', self::normalizeEmail($email));
     }
 
+    /** @param  string  $phone  já normalizado (E.164) */
+    public function phone(string $phone): string
+    {
+        return $this->hash('phone', $phone);
+    }
+
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));

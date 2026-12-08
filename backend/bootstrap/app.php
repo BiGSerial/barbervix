@@ -46,7 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => true);
         $exceptions->dontReport([BusinessRuleException::class]);
 
-        $exceptions->render(fn (BusinessRuleException $e) => $error($e->errorCode, $e->getMessage(), $e->status));
+        $exceptions->render(fn (BusinessRuleException $e) => $error($e->errorCode, $e->getMessage(), $e->status, array_filter([
+            'fields' => $e->fields,
+            'details' => $e->details,
+        ])));
         $exceptions->render(fn (ValidationException $e) => $error(
             'validation_failed', 'Verifique os campos informados.', 422, ['fields' => $e->errors()],
         ));

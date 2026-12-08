@@ -16,7 +16,7 @@ type UnitsResponse = { data: Unit[]; meta: CollectionMeta & { form_options: Unit
 
 type FormState = {
   name: string; timezone: string; phone: string; address_line: string; city: string; state: string
-  latitude: string; longitude: string; checkin_radius_m: string
+  latitude: string; longitude: string; checkin_radius_m: string; slot_interval_min: string
 }
 
 const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
@@ -24,6 +24,7 @@ const toForm = (u: Unit | null, o: UnitFormOptions): FormState => ({
   address_line: u?.address_line ?? '', city: u?.city ?? '', state: u?.state ?? '',
   latitude: u?.latitude?.toString() ?? '', longitude: u?.longitude?.toString() ?? '',
   checkin_radius_m: String(u?.checkin_radius_m ?? o.checkin_radius.default),
+  slot_interval_min: String(u?.slot_interval_min ?? o.slot_interval_default),
 })
 
 /** Converte o formulário para o corpo da requisição (sem validar: quem valida é o servidor). */
@@ -33,6 +34,7 @@ const toPayload = (f: FormState) => ({
   latitude: f.latitude === '' ? null : Number(f.latitude.replace(',', '.')),
   longitude: f.longitude === '' ? null : Number(f.longitude.replace(',', '.')),
   checkin_radius_m: Number(f.checkin_radius_m),
+  slot_interval_min: Number(f.slot_interval_min),
 })
 
 export function UnitsPage() {
@@ -248,6 +250,10 @@ function UnitSheet({ orgId, unit, options, onClose, onSaved }: {
           </div>
           <SelectField label="Fuso horário" value={form.timezone} onChange={set('timezone')} error={errors.timezone}>
             {options.timezones.map((tz) => <option key={tz.key} value={tz.key}>{tz.label}</option>)}
+          </SelectField>
+          <SelectField label="Horários da agenda" hint="De quanto em quanto tempo a agenda oferece horários." value={form.slot_interval_min}
+            onChange={set('slot_interval_min')} error={errors.slot_interval_min}>
+            {options.slot_intervals.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </SelectField>
         </section>
 
