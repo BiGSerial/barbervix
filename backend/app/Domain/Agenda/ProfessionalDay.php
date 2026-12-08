@@ -57,7 +57,7 @@ final class ProfessionalDay
                 $b,
             ])->all());
 
-        $appointments = Appointment::query()->with(['client', 'items', 'unit', 'visit'])
+        $appointments = Appointment::query()->with(['client', 'items', 'unit', 'visit', 'professional'])
             ->where('professional_id', $professional->id)->whereIn('status', [Appointment::SCHEDULED, Appointment::COMPLETED])
             ->where('starts_at', '<', $dayEnd)->where('blocked_until', '>', $dayStart)
             ->orderBy('starts_at')->get();

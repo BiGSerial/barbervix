@@ -118,6 +118,17 @@ it('agenda do dia posiciona expediente, pausa e agendamentos', function () {
         ->and($col['appointments'][0]['appointment']['client']['phone_label'])->toBe('(27) 99999-8888');
 });
 
+it('agenda do dia mostra vários horários do mesmo profissional', function () {
+    // Regressão: com dois ou mais horários do mesmo profissional, o carregamento preguiçoso derrubava a agenda (500).
+    $s = agendaScenario();
+    book($s['org'], $s, '09:00', [$s['barba']])->assertCreated();
+    book($s['org'], $s, '10:00', [$s['corte']])->assertCreated();
+
+    $col = $this->getJson(api($s['org'], '/agenda?date=2027-03-01'))->assertOk()->json('data.professionals.0');
+    expect($col['appointments'])->toHaveCount(2)
+        ->and($col['appointments'][1]['appointment']['professional']['name'])->toBe($col['name']);
+});
+
 it('profissional vê só a própria agenda, sem telefone, e não agenda', function () {
     $s = agendaScenario();
     $user = makeMember($s['org'], SystemRole::Professional);
