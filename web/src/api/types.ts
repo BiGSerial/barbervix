@@ -511,3 +511,74 @@ export type ProductDetail = ProductRow & {
 }
 
 export type ProductList = { data: ProductRow[]; meta: { exact_id: string | null; unit: Option; units: Option[]; allowed_actions: string[] } }
+
+/** Acerto de comissão e recibo (1.14). */
+export type PayoutRow = {
+  id: string
+  code: string
+  professional: Option
+  unit: Option
+  period_label: string
+  net_cents: number
+  net_label: string
+  method_label: string
+  paid_on_label: string
+  status: 'pending_signature' | 'signed' | 'disputed' | 'cancelled'
+  status_label: string
+  issued_label: string
+  signed_label: string | null
+  allowed_actions: ('pdf' | 'sign' | 'dispute' | 'cancel')[]
+}
+
+export type PayoutDocument = {
+  code: string
+  organization: { name: string; legal_name: string }
+  unit: { name: string; address: string }
+  professional: { name: string; full_name: string | null }
+  period: { from: string; to: string }
+  services: number
+  base: string
+  days: { date: string; services: number; base: string; commission: string }[]
+  lines: { kind: string; description: string; amount: string }[]
+  totals: { commission: string; bonus: string; advance: string; net: string }
+  payment: { method: string; paid_on: string; note: string | null }
+  issued: { by: string; at: string }
+  declaration: string
+  legal: string
+}
+
+export type PayoutDetail = PayoutRow & {
+  document: PayoutDocument
+  document_hash: string
+  intact: boolean
+  declaration: string
+  verification_code: string | null
+  signer_name: string | null
+  dispute_reason: string | null
+  cancel_reason: string | null
+}
+
+export type PayoutPreview = {
+  count: number
+  from: string | null
+  to: string | null
+  commission_cents: number
+  commission_label: string
+  expected_label: string
+  notice: string | null
+  bonus_label: string
+  advance_label: string
+  net_cents: number
+  net_label: string
+  can_issue: boolean
+  problem: string | null
+}
+
+export type Earnings = {
+  month: string
+  month_label: string
+  services: number
+  cards: { label: string; value: string; cents: number; hint: string | null }[]
+  days: { date: string; date_label: string; services: number; base_label: string; commission_label: string }[]
+  payouts: PayoutRow[]
+}

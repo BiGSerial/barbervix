@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
-import { HandCoins } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { FilePlus2, HandCoins } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client'
-import type { CommissionStatement, Option } from '../api/types'
+import type { CommissionStatement, Option, PayoutRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { Badge, Card, EmptyState, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
+import { NewPayoutSheet } from '../components/commission/NewPayoutSheet'
+import { PayoutList } from '../components/commission/Payouts'
+import { Badge, Button, Card, EmptyState, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { useDocumentTitle } from '../lib/hooks'
 
@@ -24,6 +26,12 @@ export function CommissionsPage() {
   const data = res.data?.data
   const meta = res.data?.meta
   const set = (patch: Partial<typeof filters>) => setFilters({ ...filters, ...patch })
+  const client = useQueryClient()
+  const payouts = useQuery({
+    queryKey: ['payouts', org.id, filters.unit_id, filters.professional_id], enabled: meta?.scope === 'all',
+    queryFn: () => api.get<{ data: PayoutRow[]; meta: { can_create: boolean } }>(`/organizations/${org.id}/commission-payouts?${new URLSearchParams(Object.entries({ unit_id: filters.unit_id, professional_id: filters.professional_id }).filter(([, v]) => v !== ''))}`),
+  })
+  const [creating, setCreating] = useState<string | null>(null) // data de hoje ao abrir
 
   return (
     <>
@@ -52,6 +60,19 @@ export function CommissionsPage() {
             <Total label="Previsto" hint="Caixa ainda aberto" value={data.totals.expected_label} />
             <Total label="Liberado" hint="Caixa fechado e conferido" value={data.totals.released_label} strong />
           </div>
+          {meta?.scope === 'all' && (
+            <section>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="font-display text-lg font-semibold text-ink">Acertos e recibos</h2>
+                {payouts.data?.meta.can_create && (
+                  <Button size="sm" icon={<FilePlus2 className="size-4" aria-hidden />}
+                    onClick={() => setCreating(new Date().toLocaleDateString('sv-SE'))}>Novo acerto</Button>
+                )}
+              </div>
+              {payouts.isPending ? <Skeleton className="h-20 w-full rounded-2xl" /> : payouts.error ? <ErrorAlert error={payouts.error} />
+                : <PayoutList orgId={org.id} rows={payouts.data?.data ?? []} showProfessional empty="Nenhum acerto ainda. Depois de fechar o caixa, a comissão liberada pode ser acertada aqui." />}
+            </section>
+          )}
           {data.professionals.length === 0 ? (
             <EmptyState icon={<HandCoins className="size-6" aria-hidden />} title="Nenhuma comissão no período" description={`Período: ${data.period.label}.`} />
           ) : data.professionals.map((g) => (
@@ -80,6 +101,10 @@ export function CommissionsPage() {
             </section>
           ))}
         </div>
+      )}
+      {creating && meta && (
+        <NewPayoutSheet orgId={org.id} units={meta.units} professionals={meta.professionals} today={creating}
+          onClose={() => setCreating(null)} onSaved={() => { setCreating(null); void client.invalidateQueries({ queryKey: ['payouts', org.id] }) }} />
       )}
     </>
   )

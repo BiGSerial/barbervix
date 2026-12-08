@@ -102,6 +102,23 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   `allowed_origins` restrito ao domínio.
 - `composer audit` e `npm audit` sem vulnerabilidades.
 
+## Entrega 1.14 — revisão
+- Acerto, cancelamento e listagem geral só com `commissions.manage`/`commissions.view` e acesso à
+  unidade; o profissional vê só os próprios e é o único que assina ou contesta (testado). Recibo de
+  outra pessoa responde 404 (não revela que existe).
+- Assinatura exige a **senha** do próprio usuário (5 tentativas a cada 15 min, depois 429) e a
+  declaração aceita. A imagem é conferida no servidor (PNG real, até 200 KB, tamanho razoável, com
+  traço) e reencodada; nada além do PNG decodificado é guardado.
+- Documento congelado com SHA-256 em JSON canônico; o hash é conferido antes de assinar. A evidência
+  liga documento, momento, usuário e imagem. Gatilhos no banco recusam alterar recibo assinado e apagar
+  qualquer recibo (testado).
+- IP e navegador ficam só no banco, como prova: fora da API, da auditoria e do PDF.
+- PDF gerado no servidor sem acesso à internet (dompdf com remoto, PHP e JavaScript desligados e chroot
+  na pasta do modelo); entregue com `no-store` e `nosniff`.
+- Totais, prévia e líquido calculados só no servidor; a tela só coleta. Pagamento é só registro
+  (ADR-0006).
+- Dependência nova: `dompdf/dompdf` 3.1 (`composer audit` sem alertas).
+
 ## Entrega 1.13 — revisão
 - Cadeira do dia: o profissional só define a própria; com `queue.manage`, a de qualquer um da unidade
   (testado). Cadeira validada no servidor (mesma unidade e em uso). Mudança auditada.

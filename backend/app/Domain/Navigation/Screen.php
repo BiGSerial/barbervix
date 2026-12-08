@@ -4,6 +4,7 @@ namespace App\Domain\Navigation;
 
 use App\Domain\Access\Permission;
 use App\Models\Membership;
+use App\Models\Professional;
 
 /**
  * Telas da área da equipe. O servidor decide quais aparecem para cada pessoa
@@ -18,6 +19,7 @@ enum Screen: string
     case Cash = 'cash';
     case Products = 'products';
     case Commissions = 'commissions';
+    case Earnings = 'earnings';
     case CommissionRules = 'commission_rules';
     case Offline = 'offline';
     case Clients = 'clients';
@@ -40,6 +42,7 @@ enum Screen: string
             self::Cash => 'Caixa',
             self::Products => 'Produtos',
             self::Commissions => 'Comissões',
+            self::Earnings => 'Meus ganhos',
             self::CommissionRules => 'Regras de comissão',
             self::Offline => 'Contingência offline',
             self::Clients => 'Clientes',
@@ -64,6 +67,7 @@ enum Screen: string
             self::Cash => 'caixa',
             self::Products => 'produtos',
             self::Commissions => 'comissoes',
+            self::Earnings => 'meus-ganhos',
             self::CommissionRules => 'configuracoes/comissao',
             self::Offline => 'configuracoes/offline',
             self::Clients => 'clientes',
@@ -97,7 +101,8 @@ enum Screen: string
             self::Tabs => Permission::TabsOwn,
             self::Cash => Permission::CashOperate,
             self::Products => Permission::ProductsView,
-            self::Commissions => Permission::CommissionsOwn,
+            self::Commissions => Permission::CommissionsView, // gerência (1.14); o profissional usa "Meus ganhos"
+            self::Earnings => Permission::CommissionsOwn,
             self::CommissionRules => Permission::CommissionsManage,
             self::Offline => Permission::QueueManage,
             self::Clients => Permission::ClientsView,
@@ -121,10 +126,14 @@ enum Screen: string
     /** @return list<self> */
     public static function availableTo(Membership $membership): array
     {
+        // "Meus ganhos" só para quem tem profissional vinculado (1.14).
+        $linked = Professional::query()->withoutGlobalScope('organization')->where('membership_id', $membership->id)->exists();
+
         return array_values(array_filter(
             self::cases(),
             fn (self $s) => $membership->isActive()
-                && ($s->permission() === null || $membership->hasPermission($s->permission())),
+                && ($s->permission() === null || $membership->hasPermission($s->permission()))
+                && ($s !== self::Earnings || $linked),
         ));
     }
 

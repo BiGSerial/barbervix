@@ -6,6 +6,7 @@
 |---|---|---|
 | Conta de equipe desativada | Anonimizar nome/e-mail após prazo definido, mantendo o ID na auditoria | Preserva rastreabilidade sem identificar |
 | Auditoria (`audit_logs`) | Manter enquanto houver obrigação de guarda dos registros financeiros relacionados | Descarte por rotina dedicada que desativa o gatilho de imutabilidade dentro de transação auditada |
+| Recibo de comissão assinado (`commission_payouts`) | Guardar com os registros financeiros (sugestão: 5 anos após o pagamento); o banco impede alterar ou apagar | IP e navegador da assinatura: avaliar anonimizar depois do prazo de contestação |
 | IP em auditoria | Prazo menor que o restante do registro (ex.: anonimizar IP após alguns meses) | A decidir |
 | Sessões | Expiram em 8h (`SESSION_LIFETIME=480`) | Já ativo |
 | Tokens de dispositivo | Expiram em 30 dias | Já ativo |

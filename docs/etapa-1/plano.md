@@ -18,6 +18,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.11 ✓ | Painel da TV com cards dos profissionais — situação em cores, fila de cada um, card que se expande ao chamar | Pedro chama e o card dele ocupa a TV com o nome do cliente |
 | 1.12 ✓ | Chamada no painel — nome de exibição, cadeira com setor, 2ª chamada, TV com indicadores e lista de chamados | Bruno escolhe "Brunão"; não aparece, volta como próximo; na 2ª chamada sai da fila |
 | 1.13 ✓ | Cadeira do dia — o profissional confirma a cadeira ao abrir a agenda ou a fila, com a última já marcada | João abre a agenda, confirma a Cadeira 2 e a TV mostra "Cadeira 2" em toda chamada |
+| 1.14 ✓ | Acerto da comissão com recibo assinado pelo profissional no app, PDF para os dois e "Meus ganhos" | Gerência paga R$ 26,00 (R$ 36,00 − vale de R$ 10,00); João assina no celular e os dois baixam o PDF |
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.

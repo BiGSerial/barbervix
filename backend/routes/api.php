@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
+use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -154,6 +155,15 @@ Route::prefix('v1')->group(function () {
                 Route::put('products/{product}/minimum', [ProductController::class, 'minimum'])->whereUuid('product');
 
                 Route::get('commissions', [CommissionController::class, 'statement']);
+                Route::get('commission-payouts', [PayoutController::class, 'index']);
+                Route::get('commission-payouts/preview', [PayoutController::class, 'preview']);
+                Route::post('commission-payouts', [PayoutController::class, 'store']);
+                Route::get('commission-payouts/{payout}', [PayoutController::class, 'show'])->whereUuid('payout');
+                Route::get('commission-payouts/{payout}/pdf', [PayoutController::class, 'pdf'])->whereUuid('payout');
+                Route::post('commission-payouts/{payout}/cancel', [PayoutController::class, 'cancel'])->whereUuid('payout');
+                Route::post('commission-payouts/{payout}/sign', [PayoutController::class, 'sign'])->whereUuid('payout');
+                Route::post('commission-payouts/{payout}/dispute', [PayoutController::class, 'dispute'])->whereUuid('payout');
+                Route::get('my-earnings', [PayoutController::class, 'earnings']);
                 Route::get('commission-rules', [CommissionController::class, 'rules']);
                 Route::post('commission-rules', [CommissionController::class, 'store']);
                 Route::post('commission-rules/{rule}/end', [CommissionController::class, 'end'])->whereUuid('rule');

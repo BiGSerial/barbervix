@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reversal_of
  * @property Carbon|null $released_at
  * @property Carbon $created_at
+ * @property string|null $payout_id
  * @property-read Tab $tab
  * @property-read Professional $professional
  */
