@@ -16,7 +16,7 @@ Começar pela prova de conceito direta da NFS-e nacional em Produção Restrita;
 
 Interface interna FiscalProvider: capabilities, validateConfiguration, issue, query, cancel, downloadXml, downloadPdf, syncReceived; eventos e substituição conforme capacidade. NationalNfseProvider e eventual FocusNfeProvider. Credenciais e configuração por entidade fiscal/CNPJ/tenant, ambiente e versão; segredos cifrados, mTLS/certificado conforme exigência, monitorar expiração; A1 jamais em log, repositório, cliente web ou exportação. Revisar proteção e rotação com arquitetura existente.
 
-Fluxo: comanda/evento fiscal → revisão/classificação e tomador → DPS/payload versionado → job idempotente → autorização/rejeição/estado indeterminado → consulta por identificador antes de repetir → XML e DANFSe oficial → pacote contábil. Operação fiscal não depende de recebimento efetivo nem da conclusão de pagamento: data do fato gerador e exigibilidade conforme regra validada. Nunca emitir automaticamente em duplicidade após timeout, nem trocar de provedor em estado indeterminado. Webhooks, quando disponíveis, autenticados e idempotentes; polling de confirmação. Sem emissão real nos testes.
+Fluxo: comanda/evento fiscal → revisão/classificação e tomador → DPS/payload versionado → job idempotente → autorização/rejeição/estado indeterminado → consulta por identificador antes de repetir → XML oficial e DANFSe renderizado localmente conforme NT008 → pacote contábil. Operação fiscal não depende de recebimento efetivo nem da conclusão de pagamento: data do fato gerador e exigibilidade conforme regra validada. Nunca emitir automaticamente em duplicidade após timeout, nem trocar de provedor em estado indeterminado. Webhooks, quando disponíveis, autenticados e idempotentes; polling de confirmação. Sem emissão real nos testes.
 
 PoC: empresa habilitada e autorização do titular, ambiente restrito, CPF/tomador opcional quando permitido, CNPJ alfanumérico, caso serviço/cota-parte validado pelo contador, emissão, rejeição, consulta, cancelamento, XML/DANFSe, duplicidade, timeout, isolamento entre empresas, certificados expirados, IBS/CBS e versões de schema. Nenhuma credencial ou contrato foi obtido; antes de produção validar classificação, parceria, regras de emissão, retenção e segurança.
 
@@ -33,3 +33,7 @@ PoC: empresa habilitada e autorização do titular, ambiente restrito, CPF/tomad
 - https://docs.plugnotas.com.br/
 - https://dev.acbr.api.br/docs/
 - https://atendimento.enotas.com.br/hc/pt-br/articles/35773756727565-Quais-s%C3%A3o-os-planos-e-as-funcionalidades-oferecidas-pela-eNotas
+
+## Especificação técnica detalhada
+
+[NFS-e Nacional — integração direta](nfse-nacional.md): endpoints, procuração, autenticação, DPS, estados e PoC. A API do DANFSe foi desativada em 03/08/2026; não depender dela.
