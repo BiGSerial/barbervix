@@ -119,6 +119,11 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.22 — revisão (detalhe do pagamento)
+- Nenhum dado novo: o caixa só aponta para a comanda; quem abre passa pela mesma checagem de
+  `GET /tabs/{id}` (unidade e permissão de ver comandas). `can_open` é calculado no servidor.
+- LGPD: nenhum dado pessoal novo exposto; o nome do cliente já aparecia no movimento.
+
 ## Base SaaS S4 — revisão (demonstração restaurável)
 - Restaurar só em barbearia marcada **no cadastro** como demonstração; a marca não é editável depois
   (testado: `PATCH demo` ignorado e restaurar barbearia real → 404). Proprietário com senha (limite

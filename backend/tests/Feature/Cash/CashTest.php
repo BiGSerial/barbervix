@@ -135,3 +135,16 @@ it('profissional não opera o caixa; dinheiro não pode ser desativado', functio
     $this->postJson(api($s['org'], "/units/{$s['unit']->id}/payment-methods"), ['name' => 'Vale-presente', 'kind' => 'other'])->assertCreated();
     $this->postJson(api($s['org'], "/units/{$s['unit']->id}/payment-methods"), ['name' => 'Dinheiro 2', 'kind' => 'cash'])->assertStatus(409);
 });
+
+it('cada pagamento do movimento do caixa aponta para a comanda com o que foi comprado (1.22)', function () {
+    $s = agendaScenario();
+    $tab = payableTab($s);
+    $m = methods($s);
+    $session = openCash($s);
+    pay($s, $tab, [['method_id' => $m['pix'], 'amount_cents' => 8000]])->assertOk();
+
+    $payment = $this->getJson(api($s['org'], "/cash-sessions/{$session}"))->assertOk()->json('data.payments.0');
+    expect($payment['tab'])->toMatchArray(['id' => $tab['id'], 'can_open' => true]);
+    $items = $this->getJson(api($s['org'], "/tabs/{$payment['tab']['id']}"))->assertOk()->json('data.items');
+    expect(collect($items)->pluck('name')->all())->toContain('Corte', 'Barba');
+});

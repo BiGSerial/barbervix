@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Cash\CashAccess;
 use App\Domain\Cash\CashLedger;
+use App\Domain\Tabs\TabAccess;
 use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\CashSessionCount;
@@ -23,6 +24,9 @@ final class CashSessionResource extends JsonResource
     public function toArray(Request $request): array
     {
         $access = app(CashAccess::class);
+        // 1.22: quem vê as comandas da unidade abre a comanda de cada pagamento (mesma unidade do caixa).
+        $tabs = app(TabAccess::class);
+        $canOpenTabs = $tabs->canViewUnit($this->unit) && ! $tabs->ownOnly();
         $tz = $this->unit->timezone;
         $local = fn (?\DateTimeInterface $t, string $f = 'd/m H:i') => $t ? CarbonImmutable::instance($t)->setTimezone($tz)->format($f) : null;
         $showExpected = $access->canSeeExpected($this->resource);
@@ -51,7 +55,7 @@ final class CashSessionResource extends JsonResource
                 'amount_label' => Money::format($m->amount_cents), 'reason' => $m->reason, 'by' => $m->author?->name, 'time' => $local($m->created_at, 'H:i'),
             ])->values()->all(),
             'payments' => $this->payments->map(fn (Payment $p) => [
-                'id' => $p->id, 'kind' => $p->kind, 'tab' => ['id' => $p->tab_id, 'label' => '#'.$p->tab->number, 'name' => $p->tab->personName()],
+                'id' => $p->id, 'kind' => $p->kind, 'tab' => ['id' => $p->tab_id, 'label' => '#'.$p->tab->number, 'name' => $p->tab->personName(), 'can_open' => $canOpenTabs],
                 'method' => $p->method_name, 'amount_cents' => $p->amount_cents, 'amount_label' => Money::format($p->amount_cents),
                 'change_label' => $p->change_cents > 0 ? Money::format($p->change_cents) : null, 'reference' => $p->reference,
                 'reason' => $p->reason, 'by' => $p->author?->name, 'time' => $local($p->created_at, 'H:i'),

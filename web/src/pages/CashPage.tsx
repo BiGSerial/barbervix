@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ArrowUpFromLine, Lock, Unlock, Wallet } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Lock, Unlock, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -102,26 +102,7 @@ export function CashPage() {
                 )}
                 <div>
                   <h2 className="mb-2 text-sm font-semibold text-muted">Movimento do caixa</h2>
-                  <Card>
-                    {(session.payments?.length ?? 0) + (session.movements?.length ?? 0) === 0 ? <p className="p-4 text-sm text-muted">Nada registrado ainda.</p> : (
-                      <ul className="divide-y divide-line text-sm">
-                        {session.movements?.map((m) => (
-                          <li key={m.id} className="flex items-center gap-3 p-3 sm:px-4">
-                            <span className="w-12 tabular-nums text-muted">{m.time}</span>
-                            <span className="min-w-0 flex-1 truncate text-ink">{m.kind_label} · {m.reason}</span>
-                            <span className={cx('font-semibold tabular-nums', m.kind === 'supply' ? 'text-success' : 'text-danger')}>{m.kind === 'supply' ? '+' : '−'} {m.amount_label}</span>
-                          </li>
-                        ))}
-                        {session.payments?.map((p) => (
-                          <li key={p.id} className="flex items-center gap-3 p-3 sm:px-4">
-                            <span className="w-12 tabular-nums text-muted">{p.time}</span>
-                            <span className="min-w-0 flex-1 truncate text-ink">{p.tab.label} {p.tab.name} · {p.method}{p.kind === 'reversal' ? ' (estorno)' : ''}{p.change_label ? ` · troco ${p.change_label}` : ''}</span>
-                            <span className={cx('font-semibold tabular-nums', p.amount_cents < 0 ? 'text-danger' : 'text-ink')}>{p.amount_label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Card>
+                  <Card><Movements session={session} onOpenTab={(id) => setParams({ comanda: id }, { replace: true })} /></Card>
                 </div>
               </section>
             )}
@@ -151,7 +132,7 @@ export function CashPage() {
       {tabId && <TabSheet orgId={org.id} tabId={tabId} onClose={() => { setParams({}, { replace: true }); refresh() }} />}
       {movement && session && <MovementDialog orgId={org.id} sessionId={session.id} kind={movement} onClose={() => setMovement(null)} onDone={() => { setMovement(null); refresh() }} />}
       {closing && session && <CloseCashSheet orgId={org.id} session={session} onClose={() => setClosing(false)} onClosed={(s) => { setClosing(false); setClosed(s); refresh() }} />}
-      {closed && <ClosedReport session={closed} onClose={() => setClosed(null)} />}
+      {closed && <ClosedReport session={closed} onClose={() => setClosed(null)} onOpenTab={(id) => { setClosed(null); setParams({ comanda: id }, { replace: true }) }} />}
     </>
   )
 }
@@ -231,7 +212,41 @@ function CloseCashSheet({ orgId, session, onClose, onClosed }: { orgId: string; 
   )
 }
 
-function ClosedReport({ session, onClose }: { session: CashSessionView; onClose: () => void }) {
+/** Movimento do caixa (1.22): cada pagamento abre a comanda com o que foi comprado. */
+function Movements({ session, onOpenTab }: { session: CashSessionView; onOpenTab: (tabId: string) => void }) {
+  if ((session.payments?.length ?? 0) + (session.movements?.length ?? 0) === 0) return <p className="p-4 text-sm text-muted">Nada registrado ainda.</p>
+  return (
+    <ul className="divide-y divide-line text-sm">
+      {session.movements?.map((m) => (
+        <li key={m.id} className="flex items-center gap-3 p-3 sm:px-4">
+          <span className="w-12 tabular-nums text-muted">{m.time}</span>
+          <span className="min-w-0 flex-1 truncate text-ink">{m.kind_label} · {m.reason}</span>
+          <span className={cx('font-semibold tabular-nums', m.kind === 'supply' ? 'text-success' : 'text-danger')}>{m.kind === 'supply' ? '+' : '−'} {m.amount_label}</span>
+        </li>
+      ))}
+      {session.payments?.map((p) => {
+        const body = (
+          <>
+            <span className="w-12 tabular-nums text-muted">{p.time}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{p.tab.label} {p.tab.name} · {p.method}{p.kind === 'reversal' ? ' (estorno)' : ''}{p.change_label ? ` · troco ${p.change_label}` : ''}</span>
+            <span className={cx('font-semibold tabular-nums', p.amount_cents < 0 ? 'text-danger' : 'text-ink')}>{p.amount_label}</span>
+            {p.tab.can_open && <ChevronRight className="size-4 text-muted" aria-hidden />}
+          </>
+        )
+        return (
+          <li key={p.id}>
+            {p.tab.can_open ? (
+              <button type="button" onClick={() => onOpenTab(p.tab.id)} aria-label={`Ver comanda ${p.tab.label} de ${p.tab.name}`}
+                className="flex w-full items-center gap-3 p-3 text-left hover:bg-surface-2 sm:px-4">{body}</button>
+            ) : <div className="flex items-center gap-3 p-3 sm:px-4">{body}</div>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function ClosedReport({ session, onClose, onOpenTab }: { session: CashSessionView; onClose: () => void; onOpenTab: (tabId: string) => void }) {
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title="Fechamento do caixa" description={`${session.opened_label} → ${session.closed_label} · ${session.closed_by ?? ''}`}>
       <table className="w-full text-sm">
@@ -248,6 +263,8 @@ function ClosedReport({ session, onClose }: { session: CashSessionView; onClose:
         </tbody>
       </table>
       <p className="mt-4 text-xs text-muted">Formas informadas pelo caixa. Sem integração bancária: diferenças devem ser conferidas na maquininha e no extrato.</p>
+      <h3 className="mb-2 mt-6 font-semibold text-ink">Movimento</h3>
+      <div className="rounded-xl border border-line"><Movements session={session} onOpenTab={onOpenTab} /></div>
     </Sheet>
   )
 }

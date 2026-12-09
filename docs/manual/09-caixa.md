@@ -1,6 +1,6 @@
 # 9. Caixa
 
-[← Manual](README.md) · Entrega 1.7 · Perfis: recepção/caixa e gerência
+[← Manual](README.md) · Entregas 1.7 e 1.22 · Perfis: recepção/caixa e gerência
 
 > **O BarberVix não cobra.** Não há integração com Pix, cartão ou banco. O caixa **registra** a forma
 > que o cliente informou e confere depois na maquininha ou no extrato.
@@ -35,6 +35,18 @@ Depois de paga, a comanda não muda mais. Só a gerência pode estornar, com mot
 abre um recibo não fiscal para imprimir.
 
 <img src="img/09-recibo.png" alt="Recibo não fiscal" width="560">
+
+## Ver o que foi pago
+
+No **Movimento do caixa**, toque em qualquer pagamento. Abre a comanda daquele cliente com:
+- os serviços e produtos comprados e quem atendeu;
+- descontos e o total;
+- as formas de pagamento informadas;
+- o botão **Recibo**.
+
+Funciona também nos fechamentos anteriores: abra o fechamento e toque no pagamento.
+
+![Detalhe do pagamento](img/09-pagamento-detalhe.png)
 
 ## Fechar o caixa
 

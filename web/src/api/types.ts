@@ -504,7 +504,7 @@ export type CashSessionView = {
   difference_cents: number
   difference_label: string | null
   movements?: { id: string; kind: string; kind_label: string; amount_label: string; reason: string; by: string | null; time: string }[]
-  payments?: { id: string; kind: string; tab: { id: string; label: string; name: string }; method: string; amount_cents: number; amount_label: string; change_label: string | null; reference: string | null; reason: string | null; by: string | null; time: string }[]
+  payments?: { id: string; kind: string; tab: { id: string; label: string; name: string; can_open: boolean }; method: string; amount_cents: number; amount_label: string; change_label: string | null; reference: string | null; reason: string | null; by: string | null; time: string }[]
   expected?: { method_id: string; method: string; payments_label: string; expected_cents: number; expected_label: string }[] | null
   methods_to_count?: { id: string; name: string; kind: string }[]
   counts?: { method: string; expected_label: string; informed_label: string; difference_cents: number; difference_label: string; justification: string | null }[]

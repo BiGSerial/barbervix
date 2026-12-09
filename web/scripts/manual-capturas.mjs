@@ -284,6 +284,14 @@ await step('atendimentos pagos', async () => {
   }
 })
 
+// Cada pagamento do movimento abre a comanda com o que foi comprado (1.22).
+await step('detalhe do pagamento (1.22)', async () => {
+  await owner.goto(`${base}/caixa`); await settle(owner)
+  await owner.getByRole('button', { name: /^Ver comanda/ }).first().click(); await owner.waitForTimeout(800)
+  await shot(owner, '09-pagamento-detalhe')
+  await owner.keyboard.press('Escape')
+})
+
 // Fechamento com conferência cega: a comissão só é liberada com o caixa fechado (1.8).
 await step('fechar caixa', async () => {
   await owner.goto(`${base}/caixa`); await settle(owner)
