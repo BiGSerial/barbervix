@@ -12,3 +12,5 @@
 - [API v1](api/v1.md)
 - LGPD: [Inventário de tratamentos](lgpd/inventario.md) · [Retenção](lgpd/retencao.md)
 - Segurança: [Checklist por entrega](seguranca/checklist.md)
+
+- Financeiro e fiscal: [BarberVix Contábil](etapa-1/contabil.md) · [Levantamento de APIs fiscais](etapa-1/fiscal-apis.md)
