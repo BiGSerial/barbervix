@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $brand_color
  * @property string|null $logo_path
  * @property Carbon|null $logo_updated_at
+ * @property array<string, mixed>|null $pricing regras de preço (1.20)
  */
 class Organization extends Model
 {
@@ -31,7 +32,7 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array'];
     }
 
     public function isActive(): bool

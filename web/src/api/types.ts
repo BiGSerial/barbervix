@@ -572,14 +572,49 @@ export type ProductRow = {
   /** Preço para a equipe (1.15): o que o colaborador paga no consumo. */
   staff_price_cents: number | null
   staff_price_label: string | null
+  /** De onde vem o preço da equipe: valor fixo ou regra da barbearia (1.20). */
+  staff_price_source: string
   has_staff_price: boolean
+  package_units: number | null
+  package_label: string | null
+  // Só para quem vê custo (1.20)
+  pricing?: 'fixed' | 'markup'
+  pricing_label?: string
+  markup_percent?: number | null
+  effective_markup?: number
+  margin?: Margin
+  staff_price_warning?: string | null
+}
+
+export type Margin = { markup_label: string | null; margin_label: string | null; profit_label: string | null }
+
+export type CostHistoryRow = { id: string; date: string; unit_cost_label: string; package_label: string | null; variation_label: string | null; direction: -1 | 0 | 1 | null; unit: string | null }
+
+export type PricingPolicy = {
+  default_markup_percent: number
+  rounding: string
+  staff_rule: 'sale' | 'cost' | 'cost_plus'
+  staff_markup_percent: number
+  example: string
+  options: { rounding: { value: string; label: string }[]; staff_rule: { value: string; label: string }[] }
+}
+
+export type PriceSuggestion = { markup_percent: number; suggested_cents: number | null; suggested_label: string | null; suggested_margin: Margin; price_margin: Margin; below_cost: boolean }
+
+export type RepricePreview = {
+  items: { id: string; name: string; old_label: string; new_label: string; change_label: string; cost_label: string | null; margin: Margin }[]
+  skipped: { id: string; name: string; reason: string }[]
+  preview_id: string
+  summary: string
+  rule_label: string
 }
 
 export type ProductDetail = ProductRow & {
   unit: Option
   units: { id: string; name: string; quantity: number; level_label: string | null }[]
-  movements: { id: string; kind: string; kind_label: string; quantity: number; quantity_label: string; balance_after: number; reason: string | null; tab_label: string | null; cost_label: string | null; by: string | null; time: string }[]
+  movements: { id: string; kind: string; kind_label: string; quantity: number; quantity_label: string; balance_after: number; reason: string | null; tab_label: string | null; cost_label: string | null; package_label: string | null; by: string | null; time: string }[]
   allowed_actions: string[]
+  cost_history?: CostHistoryRow[]
 }
 
 export type ProductList = { data: ProductRow[]; meta: { exact_id: string | null; unit: Option; units: Option[]; allowed_actions: string[] } }

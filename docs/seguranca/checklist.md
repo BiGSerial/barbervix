@@ -119,6 +119,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.20 — revisão (custo por reposição e preço pela margem)
+- Custo, margem, histórico de custo, regras e reajuste exigem `products.manage` (testado). Valor de
+  custo na entrada enviado por quem não vê custo é descartado no servidor.
+- Reajuste em lote: o servidor recalcula na aplicação, com trava dos produtos, e confere o código da
+  prévia (hash dos preços mostrados); diferença → `preview_outdated` (testado). Nenhum preço enviado
+  pela tela é aplicado. Limite de 1.000 produtos.
+- Dinheiro só em inteiros (centavos); arredondamento para cima documentado; limites no banco (CHECK).
+- Auditoria na mesma transação: `product.cost_updated`, `product.price_recalculated`,
+  `product.prices_adjusted`, `pricing.updated`.
+- LGPD: nenhum dado pessoal novo.
+
 ## Entrega 1.19b — revisão (foto de perfil)
 - Upload: tipos fechados (sem SVG), limite de tamanho e dimensões, `throttle:sensitive`; arquivo
   decodificado e regravado como JPEG (EXIF/GPS/conteúdo escondido descartados; testado com bloco

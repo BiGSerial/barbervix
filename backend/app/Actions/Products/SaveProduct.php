@@ -4,17 +4,19 @@ namespace App\Actions\Products;
 
 use App\Audit\AuditLogger;
 use App\Domain\Products\Barcode;
+use App\Domain\Products\Pricing;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Product;
 use App\Support\Money;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /** Cadastro e alteração de produto (E1–E4). */
 final class SaveProduct
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
-    /** @param  array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string}  $data */
+    /** @param  array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null}  $data */
     public function __invoke(?Product $product, array $data): Product
     {
         if (array_key_exists('barcode', $data)) {
@@ -44,6 +46,7 @@ final class SaveProduct
 
             if ($product === null) {
                 $product = new Product($data);
+                $this->applyMarkup($product);
                 self::assertUsage($product);
                 $product->save();
                 $this->audit->record('product.created', $product, null, self::snapshot($product));
@@ -54,6 +57,7 @@ final class SaveProduct
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $before = self::snapshot($locked);
             $locked->fill($data);
+            $this->applyMarkup($locked);
             self::assertUsage($locked);
             $locked->save();
             $after = self::snapshot($locked);
@@ -64,6 +68,24 @@ final class SaveProduct
 
             return $locked;
         });
+    }
+
+    /** R6–R7: produto "pela margem" tem o preço calculado pelo servidor; o preço enviado é ignorado. */
+    private function applyMarkup(Product $p): void
+    {
+        if ($p->usage === Product::SUPPLY) {
+            $p->pricing = Product::FIXED;
+
+            return;
+        }
+        if ($p->pricing !== Product::MARKUP) {
+            return;
+        }
+        if ($p->cost_cents === null) {
+            throw new BusinessRuleException('cost_required', 'Para calcular o preço pela margem, informe o custo.', 422, ['cost_cents' => ['Informe o custo.']]);
+        }
+        $p->price_cents = Pricing::priceFor($p, $this->context->organization())
+            ?? throw new BusinessRuleException('price_out_of_range', 'O preço calculado passa de R$ 10.000,00. Reduza a margem.', 422, ['markup_percent' => ['Margem alta demais.']]);
     }
 
     /** F5: insumo tem custo e não tem preço de venda; venda exige preço. */
@@ -89,6 +111,8 @@ final class SaveProduct
             'name' => $p->name, 'barcode' => $p->barcode, 'price' => $p->price_cents === null ? null : Money::format($p->price_cents), 'usage' => Product::usageLabel($p->usage),
             'cost' => $p->cost_cents === null ? null : Money::format($p->cost_cents),
             'staff_price' => $p->staff_price_cents === null ? null : Money::format($p->staff_price_cents), 'status' => $p->status,
+            'pricing' => $p->pricing === Product::MARKUP ? 'Pela margem' : 'Preço fixo', 'markup' => $p->markup_percent === null ? null : $p->markup_percent.'%',
+            'package' => $p->package_units === null ? null : trim(($p->package_label ?? 'Embalagem').' com '.$p->package_units),
         ];
     }
 }

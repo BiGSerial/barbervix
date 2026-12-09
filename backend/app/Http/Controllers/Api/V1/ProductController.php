@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Products\ManageStock;
+use App\Actions\Products\RepriceProducts;
 use App\Actions\Products\SaveProduct;
+use App\Actions\Products\UpdatePricingPolicy;
 use App\Domain\Access\Permission;
+use App\Domain\Products\Pricing;
 use App\Domain\Products\ProductSearch;
 use App\Domain\Tabs\TabAccess;
 use App\Http\Controllers\Controller;
@@ -46,6 +49,7 @@ final class ProductController extends Controller
             'units' => array_map(fn (Unit $u) => ['id' => $u->id, 'name' => $u->name], $units),
             'allowed_actions' => array_values(array_filter([
                 $this->context->can(Permission::ProductsManage) ? 'create' : null,
+                $this->context->can(Permission::ProductsManage) ? 'pricing' : null, // regras de preço e reajuste em lote (1.20)
                 $this->context->can(Permission::TabsManage) ? 'staff_consumption' : null, // consumo da equipe (1.15)
                 $this->stockAllowed($unit) ? 'stock' : null,
             ])),
@@ -84,15 +88,34 @@ final class ProductController extends Controller
         $data = $request->validate([
             'unit_id' => ['required', 'uuid'],
             'kind' => ['required', Rule::in(['entry', 'count', 'loss'])],
-            'quantity' => ['required', 'integer', $request->input('kind') === 'count' ? 'between:0,99999' : 'between:1,9999'],
+            // R1: entrada em unidades OU em embalagens.
+            'quantity' => ['required_without:package_count', 'prohibits:package_count', 'integer', $request->input('kind') === 'count' ? 'between:0,99999' : 'between:1,9999'],
+            'package_count' => ['sometimes', 'integer', 'between:1,999', Rule::prohibitedIf($request->input('kind') !== 'entry'), 'required_with:package_units'],
+            'package_units' => ['sometimes', 'integer', 'between:1,10000', 'required_with:package_count'],
+            'package_cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000', 'prohibits:unit_cost_cents'],
+            'package_label' => ['sometimes', 'nullable', 'string', 'min:2', 'max:30'],
             'unit_cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000', Rule::prohibitedIf($request->input('kind') !== 'entry')],
+            // Reposição pelo valor total pago pelas unidades que entram (R1).
+            'total_cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,10000000', 'prohibits:unit_cost_cents,package_count', Rule::prohibitedIf($request->input('kind') !== 'entry')],
             'reason' => [$request->input('kind') === 'entry' ? 'nullable' : 'required', 'string', 'min:3', 'max:200'],
-        ], [], ['quantity' => 'quantidade', 'reason' => 'motivo', 'unit_cost_cents' => 'custo']);
+        ], [], ['quantity' => 'quantidade', 'reason' => 'motivo', 'unit_cost_cents' => 'custo', 'package_count' => 'embalagens',
+            'package_units' => 'unidades por embalagem', 'package_cost_cents' => 'custo da embalagem', 'total_cost_cents' => 'valor total', 'package_label' => 'nome da embalagem']);
+        if (! $this->context->can(Permission::ProductsManage)) {
+            unset($data['package_cost_cents'], $data['total_cost_cents']); // custo só para quem vê custo (como na 1.10)
+        }
         $unit = $this->unitOr404((string) $data['unit_id']);
-        $quantity = (int) $data['quantity'];
+        $quantity = (int) ($data['quantity'] ?? 0);
+        $package = isset($data['package_count']) ? [
+            'count' => (int) $data['package_count'], 'units' => (int) $data['package_units'],
+            'cost_cents' => isset($data['package_cost_cents']) ? (int) $data['package_cost_cents'] : null,
+            'label' => isset($data['package_label']) ? trim((string) $data['package_label']) : null,
+        ] : null;
+        if (isset($data['total_cost_cents']) && isset($data['quantity'])) {
+            $package = ['count' => 1, 'units' => (int) $data['quantity'], 'cost_cents' => (int) $data['total_cost_cents'], 'label' => null, 'remember' => false];
+        }
         $reason = isset($data['reason']) ? trim((string) $data['reason']) : null;
         match ($data['kind']) {
-            'entry' => $stock->entry($model, $unit, $quantity, isset($data['unit_cost_cents']) ? (int) $data['unit_cost_cents'] : null, $reason ?: null),
+            'entry' => $stock->entry($model, $unit, $quantity, isset($data['unit_cost_cents']) ? (int) $data['unit_cost_cents'] : null, $reason ?: null, $package),
             'count' => $stock->count($model, $unit, $quantity, (string) $reason),
             default => $stock->loss($model, $unit, $quantity, (string) $reason),
         };
@@ -108,6 +131,132 @@ final class ProductController extends Controller
         $stock->setMinimum($model, $unit, (int) $data['min_quantity']);
 
         return response()->json(['data' => $this->detail($model, $unit, $this->units())]);
+    }
+
+    /** Regras de preço da barbearia (R9) e opções. */
+    public function pricing(): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+
+        return response()->json(['data' => $this->pricingData()]);
+    }
+
+    public function updatePricing(Request $request, UpdatePricingPolicy $update): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+        /** @var array{default_markup_percent?: int, rounding?: string, staff_rule?: string, staff_markup_percent?: int} $data */
+        $data = $request->validate([
+            'default_markup_percent' => ['sometimes', 'integer', 'between:0,1000'],
+            'rounding' => ['sometimes', Rule::in(array_keys(Pricing::ROUNDINGS))],
+            'staff_rule' => ['sometimes', Rule::in(array_keys(Pricing::STAFF_RULES))],
+            'staff_markup_percent' => ['sometimes', 'integer', 'between:0,1000'],
+        ], [], ['default_markup_percent' => 'margem padrão', 'staff_markup_percent' => 'margem mínima']);
+        $update($this->context->organization(), $data);
+
+        return response()->json(['data' => $this->pricingData()]);
+    }
+
+    /** R8: sugestão e margem para o formulário, calculadas aqui. */
+    public function suggestion(Request $request): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+        $data = $request->validate([
+            'cost_cents' => ['nullable', 'integer', 'between:0,1000000'],
+            'price_cents' => ['nullable', 'integer', 'between:0,1000000'],
+            'markup_percent' => ['nullable', 'integer', 'between:0,1000'],
+        ]);
+        $policy = Pricing::policy($this->context->organization());
+        $markup = isset($data['markup_percent']) ? (int) $data['markup_percent'] : $policy['default_markup_percent'];
+        $cost = isset($data['cost_cents']) ? (int) $data['cost_cents'] : null;
+        $suggested = $cost === null ? null : Pricing::fromCost($cost, $markup, $policy['rounding']);
+        $price = isset($data['price_cents']) ? (int) $data['price_cents'] : null;
+
+        return response()->json(['data' => [
+            'markup_percent' => $markup,
+            'suggested_cents' => $suggested, 'suggested_label' => $suggested === null ? null : Money::format($suggested),
+            'suggested_margin' => Pricing::margins($suggested, $cost),
+            'price_margin' => Pricing::margins($price, $cost),
+            'below_cost' => $price !== null && $cost !== null && $price < $cost,
+        ]]);
+    }
+
+    public function repricePreview(Request $request, RepriceProducts $reprice): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+
+        return response()->json(['data' => $reprice->preview($this->repriceRule($request)) + ['rule_label' => RepriceProducts::describe($this->repriceRule($request))]]);
+    }
+
+    public function reprice(Request $request, RepriceProducts $reprice): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+        $id = $request->validate(['preview_id' => ['required', 'string', 'size:64']])['preview_id'];
+        $count = $reprice->apply($this->repriceRule($request), (string) $id);
+
+        return response()->json(['data' => ['count' => $count, 'message' => $count === 1 ? '1 preço reajustado.' : "{$count} preços reajustados."]]);
+    }
+
+    /** @return array{scope: string, mode: string, percent?: int|null, markup?: string|null, rounding: string} */
+    private function repriceRule(Request $request): array
+    {
+        /** @var array{scope: string, mode: string, percent?: int|null, markup?: string|null, rounding: string} */
+        return $request->validate([
+            'scope' => ['required', Rule::in(['all', 'markup', 'fixed'])],
+            'mode' => ['required', Rule::in(['markup', 'percent'])],
+            'percent' => ['required_if:mode,percent', 'nullable', 'integer', 'between:-50,200'],
+            'markup' => ['sometimes', 'nullable', Rule::in(['own', 'default'])],
+            'rounding' => ['required', Rule::in(array_keys(Pricing::ROUNDINGS))],
+        ], [], ['percent' => 'percentual', 'rounding' => 'arredondamento']);
+    }
+
+    /** @return array<string, mixed> */
+    private function pricingData(): array
+    {
+        $policy = Pricing::policy($this->context->organization());
+        $opts = fn (array $labels) => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys($labels), array_values($labels));
+
+        return $policy + [
+            'example' => 'Custo R$ 10,00 com '.$policy['default_markup_percent'].'% → '.Money::format((int) Pricing::fromCost(1000, $policy['default_markup_percent'], $policy['rounding'])),
+            'options' => ['rounding' => $opts(Pricing::ROUNDING_LABELS), 'staff_rule' => $opts(Pricing::STAFF_RULES)],
+        ];
+    }
+
+    /**
+     * Histórico de custo (R5): últimas entradas com custo, da barbearia toda, com a variação.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function costHistory(Product $product, string $tz): array
+    {
+        $rows = StockMovement::query()->with('unit')->where('product_id', $product->id)->where('kind', StockMovement::ENTRY)
+            ->whereNotNull('unit_cost_cents')->orderByDesc('created_at')->orderByDesc('id')->limit(25)->get()->values();
+        $out = [];
+        foreach ($rows->take(24) as $i => $m) {
+            $prev = $rows->get($i + 1);
+            $out[] = [
+                'id' => $m->id, 'date' => CarbonImmutable::instance($m->created_at)->setTimezone($tz)->format('d/m/Y'),
+                'unit_cost_label' => Money::format((int) $m->unit_cost_cents),
+                'package_label' => self::packageLabel($m, true),
+                'variation_label' => $prev === null || ! $prev->unit_cost_cents ? null : ManageStock::variation((int) $prev->unit_cost_cents, (int) $m->unit_cost_cents),
+                'direction' => $prev === null ? null : ($m->unit_cost_cents <=> $prev->unit_cost_cents),
+                'unit' => $m->unit?->name,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** "2 × 100 un. a R$ 18,90" (embalagens) ou "12 un. por R$ 199,90" (valor total). */
+    private static function packageLabel(StockMovement $m, bool $withCost): ?string
+    {
+        if ($m->package_count === null) {
+            return null;
+        }
+        $cost = $withCost && $m->package_cost_cents !== null ? Money::format($m->package_cost_cents) : null;
+
+        return $m->cost_mode === 'total'
+            ? "{$m->package_units} un.".($cost === null ? '' : " por {$cost}")
+            : "{$m->package_count} × {$m->package_units} un.".($cost === null ? '' : " a {$cost}");
     }
 
     /** Busca para vender na comanda: só quem pode lançar itens nela (E9, E16). */
@@ -137,7 +286,7 @@ final class ProductController extends Controller
         $current = $stocks->get($unit->id);
         $tz = $unit->timezone;
         $movements = StockMovement::query()->with(['author', 'tab'])->where('product_id', $product->id)->where('unit_id', $unit->id)
-            ->orderByDesc('created_at')->limit(50)->get();
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get();
 
         return ProductSearch::row($product, (int) $current?->quantity, (int) $current?->min_quantity, $withCost) + [
             'unit' => ['id' => $unit->id, 'name' => $unit->name],
@@ -151,20 +300,21 @@ final class ProductController extends Controller
                 'balance_after' => $m->balance_after, 'reason' => $m->reason,
                 'tab_label' => $m->tab ? '#'.$m->tab->number : null,
                 'cost_label' => $withCost && $m->unit_cost_cents !== null ? Money::format($m->unit_cost_cents) : null,
+                'package_label' => self::packageLabel($m, false),
                 'by' => $m->author?->name, 'time' => CarbonImmutable::instance($m->created_at)->setTimezone($tz)->format('d/m H:i'),
             ])->all()),
             'allowed_actions' => array_values(array_filter([
                 $withCost ? 'edit' : null, $this->stockAllowed($unit) ? 'stock' : null,
             ])),
-        ];
+        ] + ($withCost ? ['cost_history' => $this->costHistory($product, $tz)] : []);
     }
 
-    /** @return array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string} */
+    /** @return array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null} */
     private function validated(Request $request, bool $creating): array
     {
         $required = $creating ? 'required' : 'sometimes';
 
-        /** @var array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string} */
+        /** @var array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null} */
         return $request->validate([
             'name' => [$required, 'string', 'min:2', 'max:80'],
             'barcode' => ['sometimes', 'nullable', 'string', 'max:64'],
@@ -172,8 +322,12 @@ final class ProductController extends Controller
             'price_cents' => [$creating ? 'required_unless:usage,supply' : 'sometimes', 'nullable', 'integer', 'between:1,1000000'],
             'cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
             'staff_price_cents' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
+            'pricing' => ['sometimes', Rule::in([Product::FIXED, Product::MARKUP])],
+            'markup_percent' => ['sometimes', 'nullable', 'integer', 'between:0,1000'],
+            'package_units' => ['sometimes', 'nullable', 'integer', 'between:1,10000'],
+            'package_label' => ['sometimes', 'nullable', 'string', 'min:2', 'max:30'],
             'status' => ['sometimes', Rule::in([Product::ACTIVE, Product::INACTIVE])],
-        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe', 'usage' => 'uso']);
+        ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe', 'usage' => 'uso', 'markup_percent' => 'margem', 'package_units' => 'unidades por embalagem', 'package_label' => 'nome da embalagem']);
     }
 
     private function stockAllowed(Unit $unit): bool

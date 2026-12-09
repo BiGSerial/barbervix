@@ -5,6 +5,7 @@ namespace App\Domain\Products;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Support\Money;
+use App\Support\Tenancy\TenantContext;
 
 /** Busca de produtos por código ou nome, com o saldo da unidade (E16). */
 final class ProductSearch
@@ -53,19 +54,28 @@ final class ProductSearch
     public static function row(Product $p, int $quantity, int $min, bool $withCost): array
     {
         $level = ProductStock::level($quantity, $min);
+        $org = app(TenantContext::class)->organization();
+        $staff = Pricing::staffPrice($p, $org);
 
         return [
             'id' => $p->id, 'name' => $p->name, 'barcode' => $p->barcode,
             'price_cents' => $p->price_cents, 'price_label' => $p->price_cents === null ? null : Money::format($p->price_cents),
             'usage' => $p->usage, 'usage_label' => Product::usageLabel($p->usage), 'for_sale' => $p->forSale(),
             // Preço para a equipe (1.15): o que o colaborador paga no consumo.
+            // Preço para a equipe (1.15/1.20): valor fixo do produto ou regra da barbearia (R9).
             'staff_price_cents' => $p->staff_price_cents,
-            'staff_price_label' => ($p->staff_price_cents ?? $p->price_cents) === null ? null : Money::format((int) ($p->staff_price_cents ?? $p->price_cents)),
+            'staff_price_label' => $staff['cents'] === null ? null : Money::format($staff['cents']),
+            'staff_price_source' => $staff['label'],
             'has_staff_price' => $p->staff_price_cents !== null,
+            'package_units' => $p->package_units, 'package_label' => $p->package_label,
             'status' => $p->status, 'status_label' => $p->status === Product::ACTIVE ? 'Ativo' : 'Inativo',
             'stock' => ['quantity' => $quantity, 'min' => $min, 'level' => $level, 'level_label' => ProductStock::levelLabel($level)],
         ] + ($withCost ? [
             'cost_cents' => $p->cost_cents, 'cost_label' => $p->cost_cents === null ? null : Money::format($p->cost_cents),
+            'pricing' => $p->pricing, 'pricing_label' => $p->pricing === Product::MARKUP ? 'Pela margem' : 'Preço fixo',
+            'markup_percent' => $p->markup_percent, 'effective_markup' => Pricing::markupOf($p, $org),
+            'margin' => Pricing::margins($p->price_cents, $p->cost_cents),
+            'staff_price_warning' => $staff['warning'],
         ] : []);
     }
 }

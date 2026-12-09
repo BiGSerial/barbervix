@@ -20,6 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $staff_price_cents preço para a equipe (1.15); null = preço normal
  * @property string $status
  * @property string $usage sale|supply|both (1.16)
+ * @property string $pricing fixed|markup (1.20)
+ * @property int|null $markup_percent vazio = margem padrão da barbearia
+ * @property int|null $package_units unidades por embalagem (sugestão da entrada)
+ * @property string|null $package_label
  */
 class Product extends Model
 {
@@ -35,15 +39,19 @@ class Product extends Model
 
     public const BOTH = 'both';
 
+    public const FIXED = 'fixed';
+
+    public const MARKUP = 'markup';
+
     public const EDITABLE = ['name', 'barcode', 'price_cents', 'cost_cents', 'status'];
 
     protected $guarded = ['id', 'organization_id'];
 
-    protected $attributes = ['status' => self::ACTIVE, 'usage' => self::SALE];
+    protected $attributes = ['status' => self::ACTIVE, 'usage' => self::SALE, 'pricing' => self::FIXED];
 
     protected function casts(): array
     {
-        return ['price_cents' => 'integer', 'cost_cents' => 'integer'];
+        return ['price_cents' => 'integer', 'cost_cents' => 'integer', 'staff_price_cents' => 'integer', 'markup_percent' => 'integer', 'package_units' => 'integer'];
     }
 
     public function forSale(): bool

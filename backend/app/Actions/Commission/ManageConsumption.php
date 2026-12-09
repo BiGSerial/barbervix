@@ -4,6 +4,7 @@ namespace App\Actions\Commission;
 
 use App\Audit\AuditLogger;
 use App\Domain\Agenda\Availability;
+use App\Domain\Products\Pricing;
 use App\Domain\Products\StockLedger;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Product;
@@ -12,13 +13,14 @@ use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /** Lançar e cancelar o consumo do profissional (1.15, K1–K7). Quem pode é checado no controller. */
 final class ManageConsumption
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
     /** @param  array<string, mixed>  $data */
     public function create(Unit $unit, string $professionalId, array $data, User $actor): ProfessionalConsumption
@@ -42,8 +44,8 @@ final class ManageConsumption
             $now = CarbonImmutable::now();
             $consumption = new ProfessionalConsumption([
                 'unit_id' => $unit->id, 'professional_id' => $professional->id, 'product_id' => $product->id, 'product_name' => $product->name,
-                // Preço para a equipe, se houver; senão o normal. Normal e custo ficam copiados para o relatório.
-                'quantity' => $quantity, 'unit_price_cents' => $price = (int) ($product->staff_price_cents ?? $product->price_cents),
+                // Preço para a equipe: valor fixo do produto ou regra da barbearia (1.20, R9). Normal e custo ficam copiados (R10).
+                'quantity' => $quantity, 'unit_price_cents' => $price = (int) Pricing::staffPrice($product, $this->context->organization())['cents'],
                 'regular_price_cents' => $product->price_cents, 'unit_cost_cents' => $product->cost_cents, 'total_cents' => $price * $quantity,
                 'consumed_at' => $now, 'business_date' => $now->setTimezone($unit->timezone)->toDateString(),
                 'status' => ProfessionalConsumption::OPEN, 'created_by' => $actor->id,

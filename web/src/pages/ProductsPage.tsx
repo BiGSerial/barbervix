@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda } from 'lucide-react'
+import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda, Percent, TrendingDown, TrendingUp } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
-import type { ProductDetail, ProductList, ProductRow } from '../api/types'
+import type { PriceSuggestion, ProductDetail, ProductList, ProductRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { TeamConsumptionSheet } from '../components/commission/StaffAccount'
 import { MoneyField } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { BarcodeScanner } from '../components/products/BarcodeScanner'
+import { PricingSheet } from '../components/products/PricingSheet'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/errors'
@@ -34,6 +35,7 @@ export function ProductsPage() {
   const [scanning, setScanning] = useState(false)
   const [notFound, setNotFound] = useState<string | null>(null)
   const [team, setTeam] = useState(false)
+  const [pricing, setPricing] = useState(false)
 
   const params = new URLSearchParams({ status: filter === 'inactive' ? 'inactive' : 'active', ...(filter === 'low' ? { low: '1' } : {}), ...(q ? { q } : {}), ...(unitId ? { unit_id: unitId } : {}) })
   const list = useQuery({ queryKey: ['products', org.id, params.toString()], queryFn: () => api.get<ProductList>(`/organizations/${org.id}/products?${params}`), placeholderData: (p) => p })
@@ -65,6 +67,7 @@ export function ProductsPage() {
     <>
       <PageHeader title="Produtos" description="O que a barbearia vende, com estoque por unidade."
         action={<div className="flex gap-2">
+          {meta?.allowed_actions.includes('pricing') && <Button variant="secondary" icon={<Percent className="size-4" aria-hidden />} onClick={() => setPricing(true)}>Preços e margem</Button>}
           {meta?.allowed_actions.includes('staff_consumption') && <Button variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} onClick={() => setTeam(true)}>Consumo da equipe</Button>}
           {canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>}
         </div>} />
@@ -125,6 +128,7 @@ export function ProductsPage() {
             if (created) setOpenId(p.id)
           }} />
       )}
+      {pricing && <PricingSheet orgId={org.id} onClose={() => setPricing(false)} onApplied={refresh} />}
       {team && meta && <TeamConsumptionSheet orgId={org.id} unit={meta.unit} onClose={() => setTeam(false)} />}
     </>
   )
@@ -217,10 +221,37 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
           {p.cost_label !== undefined && (
             <dl className="grid grid-cols-2 gap-2 rounded-2xl bg-surface-2 p-3 text-sm">
               <div><dt className="text-xs text-muted">Uso</dt><dd className="font-semibold text-ink">{p.usage_label}</dd></div>
-              <div><dt className="text-xs text-muted">Preço de venda</dt><dd className="font-semibold tabular-nums text-ink">{p.price_label ?? 'Não é vendido'}</dd></div>
-              <div><dt className="text-xs text-muted">Custo (só gerência)</dt><dd className="font-semibold tabular-nums text-ink">{p.cost_label ?? '—'}</dd></div>
-              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{!p.for_sale ? '—' : p.has_staff_price ? p.staff_price_label : 'Igual ao de venda'}</dd></div>
+              <div><dt className="text-xs text-muted">Preço de venda</dt><dd className="font-semibold tabular-nums text-ink">{p.price_label ?? 'Não é vendido'}</dd>
+                {p.for_sale && <dd className="text-xs text-muted">{p.pricing === 'markup' ? `Pela margem de ${p.effective_markup}%` : 'Preço fixo'}</dd>}</div>
+              <div><dt className="text-xs text-muted">Custo por unidade (só gerência)</dt><dd className="font-semibold tabular-nums text-ink">{p.cost_label ?? '—'}</dd>
+                {p.package_units && <dd className="text-xs text-muted">{p.package_label ?? 'Embalagem'} com {p.package_units}</dd>}</div>
+              <div><dt className="text-xs text-muted">Margem</dt><dd className="font-semibold text-ink">{p.margin?.margin_label ?? '—'}</dd>
+                {p.margin?.profit_label && <dd className="text-xs text-muted">Lucro {p.margin.profit_label} por unidade</dd>}</div>
+              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{!p.for_sale ? '—' : p.staff_price_label}</dd>
+                {p.for_sale && <dd className="text-xs text-muted">{p.staff_price_source}</dd>}</div>
+              {p.staff_price_warning && <p className="col-span-2 text-xs text-warn">{p.staff_price_warning}</p>}
             </dl>
+          )}
+
+          {p.cost_history && p.cost_history.length > 0 && (
+            <section>
+              <h3 className="mb-2 font-semibold text-ink">Variação do custo</h3>
+              <ul className="divide-y divide-line rounded-2xl border border-line text-sm">
+                {p.cost_history.map((h) => (
+                  <li key={h.id} className="flex items-center gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold tabular-nums text-ink">{h.unit_cost_label} <span className="font-normal text-muted">por unidade</span></p>
+                      <p className="text-muted">{h.date}{h.package_label ? ` · ${h.package_label}` : ''}{h.unit && p.units.length > 1 ? ` · ${h.unit}` : ''}</p>
+                    </div>
+                    {h.variation_label && (
+                      <Badge tone={h.direction === 1 ? 'danger' : h.direction === -1 ? 'success' : 'neutral'}>
+                        {h.direction === 1 ? <TrendingUp className="size-3.5" aria-hidden /> : h.direction === -1 ? <TrendingDown className="size-3.5" aria-hidden /> : null}{h.variation_label}
+                      </Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           <section>
@@ -230,7 +261,7 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
                 {p.movements.map((m) => (
                   <li key={m.id} className="flex items-start gap-3 p-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-ink">{m.kind_label}{m.tab_label ? ` · comanda ${m.tab_label}` : ''}{m.cost_label ? ` · custo ${m.cost_label}` : ''}</p>
+                      <p className="text-ink">{m.kind_label}{m.tab_label ? ` · comanda ${m.tab_label}` : ''}{m.package_label ? ` · ${m.package_label}` : ''}{m.cost_label ? ` · ${m.cost_label}/un.` : ''}</p>
                       <p className="text-muted">{m.time}{m.by ? ` · ${m.by}` : ''}{m.reason ? ` · ${m.reason}` : ''}</p>
                     </div>
                     <div className="text-right">
@@ -253,39 +284,78 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
 }
 
 const STOCK_TEXT = {
-  entry: { title: 'Entrada no estoque', description: 'Mercadoria recebida. Soma ao saldo.', quantity: 'Quantidade recebida', done: 'Entrada registrada.' },
+  entry: { title: 'Reposição do estoque', description: 'Mercadoria recebida. Soma ao saldo.', quantity: 'Quantas unidades estão entrando', done: 'Reposição registrada.' },
   count: { title: 'Contagem', description: 'Informe quanto há na prateleira. O sistema lança a diferença.', quantity: 'Saldo contado', done: 'Saldo ajustado.' },
   loss: { title: 'Perda ou uso interno', description: 'Avaria, vencido ou usado no atendimento. Sai do saldo.', quantity: 'Quantidade', done: 'Baixa registrada.' },
 } as const
 
+const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max)
+
+/**
+ * Entrada (1.20): pelo valor total pago pelas unidades que entram, ou por caixa/pack (N caixas de X
+ * unidades). O custo de cada unidade é calculado no servidor e atualiza o custo do produto.
+ */
 function StockDialog({ orgId, product, kind, onClose, onDone }: {
   orgId: string; product: ProductDetail; kind: 'entry' | 'count' | 'loss'; onClose: () => void; onDone: (res: { data: ProductDetail }) => void
 }) {
   const text = STOCK_TEXT[kind]
+  const seesCost = product.cost_label !== undefined
+  const [mode, setMode] = useState<'total' | 'package'>(product.package_units ? 'package' : 'total')
   const [quantity, setQuantity] = useState(kind === 'count' ? String(product.stock.quantity) : '')
-  const [cost, setCost] = useState<number | null>(product.cost_cents ?? null)
+  const [total, setTotal] = useState<number | null>(null)
+  const [packages, setPackages] = useState('1')
+  const [perPackage, setPerPackage] = useState(product.package_units ? String(product.package_units) : '')
+  const [packageLabel, setPackageLabel] = useState(product.package_label ?? '')
+  const [packageCost, setPackageCost] = useState<number | null>(null)
   const [reason, setReason] = useState('')
+  const byPackage = kind === 'entry' && mode === 'package'
   const save = useMutation({
     mutationFn: () => api.post<{ data: ProductDetail }>(`/organizations/${orgId}/products/${product.id}/stock`, {
-      unit_id: product.unit.id, kind, quantity: Number(quantity || 0), reason: reason.trim() || null,
-      ...(kind === 'entry' && product.cost_label !== undefined ? { unit_cost_cents: cost } : {}),
+      unit_id: product.unit.id, kind, reason: reason.trim() || null,
+      ...(byPackage
+        ? { package_count: Number(packages || 0), package_units: Number(perPackage || 0), package_label: packageLabel.trim() || null, ...(seesCost ? { package_cost_cents: packageCost } : {}) }
+        : { quantity: Number(quantity || 0), ...(kind === 'entry' && seesCost && total !== null ? { total_cost_cents: total } : {}) }),
     }),
-    onSuccess: (res) => { toast.success(text.done); onDone(res) },
+    onSuccess: (res) => {
+      toast.success(kind === 'entry' && res.data.cost_label ? `${text.done} Custo por unidade: ${res.data.cost_label}.` : text.done)
+      onDone(res)
+    },
   })
   const fields = save.error instanceof ApiError ? save.error.fields : {}
+  const ready = byPackage ? packages !== '' && perPackage !== '' : quantity !== ''
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={text.title} description={`${product.name} · saldo atual ${product.stock.quantity}. ${text.description}`}>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         {save.error instanceof ApiError && Object.keys(fields).length === 0 && <ErrorAlert error={save.error} />}
-        <TextField label={text.quantity} inputMode="numeric" autoFocus value={quantity} error={fields.quantity}
-          onChange={(e) => setQuantity(e.target.value.replace(/\D/g, '').slice(0, 5))} />
-        {kind === 'entry' && product.cost_label !== undefined && <MoneyField label="Custo unitário (opcional)" cents={cost} onChange={setCost} error={fields.unit_cost_cents} />}
+        {kind === 'entry' && (
+          <Segmented label="Como chegou" value={mode} onChange={setMode}
+            options={[{ value: 'total', label: 'Unidades e valor total' }, { value: 'package', label: 'Por caixa ou pack' }]} />
+        )}
+        {byPackage ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <TextField label="Quantas caixas" inputMode="numeric" autoFocus value={packages} error={fields.package_count} onChange={(e) => setPackages(digits(e.target.value, 3))} />
+              <TextField label="Unidades em cada uma" inputMode="numeric" value={perPackage} error={fields.package_units} onChange={(e) => setPerPackage(digits(e.target.value, 5))} />
+            </div>
+            <TextField label="Nome da embalagem (opcional)" maxLength={30} value={packageLabel} placeholder="Ex.: caixa, pack, fardo" error={fields.package_label}
+              onChange={(e) => setPackageLabel(e.target.value)} hint="Fica como sugestão na próxima reposição." />
+            {seesCost && <MoneyField label="Valor de cada caixa (opcional)" cents={packageCost} onChange={setPackageCost} error={fields.package_cost_cents}
+              hint="O custo de cada unidade é calculado ao registrar." />}
+          </>
+        ) : (
+          <>
+            <TextField label={text.quantity} inputMode="numeric" autoFocus value={quantity} error={fields.quantity}
+              onChange={(e) => setQuantity(digits(e.target.value, 5))} />
+            {kind === 'entry' && seesCost && <MoneyField label="Valor total pago (opcional)" cents={total} onChange={setTotal} error={fields.total_cost_cents}
+              hint="O valor de todas as unidades que estão entrando. O custo de cada uma é calculado ao registrar e atualiza o custo do produto." />}
+          </>
+        )}
         <TextField label={kind === 'entry' ? 'Observação (opcional)' : 'Motivo'} maxLength={200} value={reason} error={fields.reason}
           placeholder={kind === 'entry' ? 'Ex.: nota 1234 do fornecedor' : kind === 'count' ? 'Ex.: inventário do mês' : 'Ex.: frasco quebrado'}
           onChange={(e) => setReason(e.target.value)} hint="Fica no histórico." />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button type="submit" loading={save.isPending} disabled={quantity === '' || (kind !== 'entry' && reason.trim().length < 3)}>Registrar</Button>
+          <Button type="submit" loading={save.isPending} disabled={!ready || (kind !== 'entry' && reason.trim().length < 3)}>Registrar</Button>
         </div>
       </form>
     </Modal>
@@ -314,12 +384,18 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
   const [cost, setCost] = useState<number | null>(product?.cost_cents ?? null)
   const [staffPrice, setStaffPrice] = useState<number | null>(product?.staff_price_cents ?? null)
   const [usage, setUsage] = useState<ProductRow['usage']>(product?.usage ?? 'sale')
+  const [pricing, setPricing] = useState<'fixed' | 'markup'>(product?.pricing ?? 'fixed')
+  const [markup, setMarkup] = useState(product?.markup_percent != null ? String(product.markup_percent) : '')
+  const suggestion = usePriceSuggestion(orgId, cost, pricing === 'fixed' ? price : null, markup === '' ? null : Number(markup))
   const [active, setActive] = useState(product ? product.status === 'active' : true)
   const [scanning, setScanning] = useState(false)
   const save = useMutation({
     mutationFn: () => {
       const supply = usage === 'supply'
-      const body = { name, barcode: barcode.trim() || null, usage, price_cents: supply ? null : price, cost_cents: cost, staff_price_cents: supply ? null : staffPrice, status: active ? 'active' : 'inactive' }
+      const body = {
+        name, barcode: barcode.trim() || null, usage, price_cents: supply ? null : price, cost_cents: cost, staff_price_cents: supply ? null : staffPrice,
+        status: active ? 'active' : 'inactive', pricing: supply ? 'fixed' : pricing, markup_percent: markup === '' ? null : Number(markup),
+      }
       return product
         ? api.patch<{ data: ProductRow }>(`/organizations/${orgId}/products/${product.id}`, body)
         : api.post<{ data: ProductRow }>(`/organizations/${orgId}/products`, body)
@@ -352,12 +428,40 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
           ? <MoneyField label="Custo" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Custo de uma unidade (ex.: uma lâmina, um pote). Só a gerência vê." />
           : (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <MoneyField label="Preço de venda" cents={price} onChange={setPrice} error={fields.price_cents} />
-                <MoneyField label="Custo (opcional)" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Só a gerência vê." />
-              </div>
+              <MoneyField label={pricing === 'markup' ? 'Custo por unidade' : 'Custo por unidade (opcional)'} cents={cost} onChange={setCost} error={fields.cost_cents}
+                hint="Só a gerência vê. Atualiza sozinho a cada reposição com valor." />
+              <Segmented label="Preço de venda" value={pricing} onChange={setPricing}
+                options={[{ value: 'fixed', label: 'Eu digito' }, { value: 'markup', label: 'Pela margem' }]} />
+              {pricing === 'markup' ? (
+                <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-3">
+                  <TextField label="Margem sobre o custo (%)" inputMode="numeric" value={markup} error={fields.markup_percent}
+                    placeholder={suggestion.data ? `Padrão: ${suggestion.data.markup_percent}%` : 'Padrão da barbearia'}
+                    onChange={(e) => setMarkup(digits(e.target.value, 4))} hint="Vazio: usa a margem padrão. O preço muda sozinho quando o custo muda." />
+                  <p className="text-sm text-ink" aria-live="polite">
+                    {cost === null ? 'Informe o custo para calcular.' : suggestion.data?.suggested_label
+                      ? <>Preço de venda: <strong className="tabular-nums">{suggestion.data.suggested_label}</strong> <span className="text-muted">· {suggestion.data.suggested_margin.margin_label}</span></>
+                      : '…'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <MoneyField label="Preço de venda" cents={price} onChange={setPrice} error={fields.price_cents} />
+                  {cost !== null && suggestion.data && (
+                    <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-live="polite">
+                      {suggestion.data.below_cost
+                        ? <span className="font-semibold text-danger">Abaixo do custo.</span>
+                        : suggestion.data.price_margin.margin_label && <span className="text-muted">Margem: {suggestion.data.price_margin.margin_label}</span>}
+                      {suggestion.data.suggested_label && suggestion.data.suggested_cents !== price && (
+                        <button type="button" className="font-semibold text-brand-text underline underline-offset-2" onClick={() => setPrice(suggestion.data!.suggested_cents)}>
+                          Usar {suggestion.data.suggested_label} ({suggestion.data.markup_percent}% sobre o custo)
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
               <MoneyField label="Preço para a equipe (opcional)" cents={staffPrice} onChange={setStaffPrice} error={fields.staff_price_cents}
-                hint="Quanto o profissional paga quando consome. Vazio: o mesmo preço de venda. Zero: sem custo para a equipe." />
+                hint={`Quanto o profissional paga quando consome. Vazio: segue a regra da barbearia${product ? ` (hoje: ${product.staff_price_source.toLowerCase()})` : ''}. Zero: sem custo para a equipe.`} />
             </>
           )}
         {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
@@ -367,4 +471,15 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
         onDetected={(code) => { setScanning(false); setBarcode(code) }} />
     </Sheet>
   )
+}
+
+/** Sugestão e margem calculadas pelo servidor (R8), com espera curta enquanto a pessoa digita. */
+function usePriceSuggestion(orgId: string, cost: number | null, price: number | null, markup: number | null) {
+  const args = useDebounced(JSON.stringify({ cost_cents: cost, price_cents: price, markup_percent: markup }), 300)
+  return useQuery({
+    queryKey: ['price-suggestion', orgId, args],
+    queryFn: () => api.post<{ data: PriceSuggestion }>(`/organizations/${orgId}/products/price-suggestion`, JSON.parse(args)).then((r) => r.data),
+    placeholderData: (p) => p,
+    retry: false,
+  })
 }

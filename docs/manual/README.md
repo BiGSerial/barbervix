@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.19b (foto de perfil) · fotos de 08/12/2026.
+> **Versão do manual:** entrega 1.20 (custo por reposição e preço pela margem) · fotos de 08/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -34,7 +34,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 9 | [Caixa](09-caixa.md) | 1.7 |
 | 10 | [Comissão, conta do profissional e acerto](10-comissao-e-acerto.md) | 1.8, 1.14 e 1.15 |
 | 11 | [Contingência sem internet](11-contingencia-offline.md) | 1.9 |
-| 12 | [Produtos, estoque e consumo da equipe](12-produtos-e-estoque.md) | 1.10 e 1.15 |
+| 12 | [Produtos, estoque e consumo da equipe](12-produtos-e-estoque.md) | 1.10, 1.15 e 1.20 |
 | 13 | [Ficha técnica e margem dos serviços](13-ficha-tecnica-e-margem.md) | 1.16 |
 | 14 | [Meus horários (barbeiro no celular)](14-meus-horarios.md) | 1.19 |
 
