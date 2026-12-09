@@ -40,7 +40,7 @@ Pacote ZIP por CNPJ/competência/versão: resumo, DRE gerencial, receitas/despes
 
 ## 7. Fiscal (1.32)
 
-Cadastro fiscal por entidade, regime e vigência; serviços e produtos classificados, tomador, vínculo com comanda, documentos recebidos/emitidos, XML/PDF oficial, cancelamento e substituição conforme aplicabilidade. NFS-e nacional conforme documentação vigente; NF-e/NFC-e em entrega própria. Integração fiscal não é integração de pagamentos. Homologação, credenciais isoladas, idempotência, consulta após timeout e estados pendente/autorizado/rejeitado/cancelado. Não presumir alíquotas nem emitir documento fictício. Sem apuração tributária oficial, escrituração, folha ou eSocial nesta fase.
+Cadastro fiscal por entidade, regime e vigência; serviços e produtos classificados, tomador, vínculo com comanda, documentos recebidos/emitidos, XML oficial e DANFSe renderizado conforme padrão vigente, cancelamento e substituição conforme aplicabilidade. NFS-e nacional conforme documentação vigente; NF-e/NFC-e em entrega própria. Integração fiscal não é integração de pagamentos. Homologação, credenciais isoladas, idempotência, consulta após timeout e estados pendente/autorizado/rejeitado/cancelado. Não presumir alíquotas nem emitir documento fictício. Sem apuração tributária oficial, escrituração, folha ou eSocial nesta fase.
 
 ## 8. Erros e critérios de aceitação
 
@@ -55,3 +55,5 @@ Testar consumidor não identificado permitido, pagador distinto, CPF/CNPJ invál
 ## 9. Ordem de implementação
 
 Preservar 1.23 concluída e contratos existentes. Executar 1.24a/b/c antes da finalização de 1.24 e 1.25, em entregas pequenas com testes; manter 1.26. Depois 1.27 documentos, 1.28 conciliação, 1.29 encerramento, 1.30 portal, 1.31 exportações, 1.32 fiscal. Antes de migrar, inventariar schema/actions, elaborar ADR de ledger e validar casos com contador. A numeração e detalhamento são propostas de execução, sem marcar código como concluído.
+
+Especificação da integração direta: [NFS-e Nacional](nfse-nacional.md).
