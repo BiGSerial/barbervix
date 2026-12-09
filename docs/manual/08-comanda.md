@@ -14,6 +14,8 @@ recomeça todo dia, para facilitar falar e achar. Não é documento fiscal.
 
 - **+ Serviço / + Produto:** lança outro item. O preço é o da tabela agora e fica congelado no item.
   Produto vendido baixa o estoque ([cap. 12](12-produtos-e-estoque.md)).
+  O **profissional** também lança serviço e produto, mas só nas comandas dele (o cliente que ele
+  atende). Ele não dá desconto, não fecha e não vê as comandas dos outros.
 - **Profissional do item:** quem fez aquele serviço. É o que vale para a comissão.
 - **Desconto ou cortesia** no item, e **desconto geral ou acréscimo** na comanda:
   - exigem permissão e um motivo;

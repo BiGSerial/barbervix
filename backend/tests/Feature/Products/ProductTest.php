@@ -174,3 +174,35 @@ it('produto e estoque de outra barbearia não são vistos nem alterados', functi
     $this->actingAs($s['owner']);
     expect(balance($s, $id))->toBe(0)->and($this->getJson(api($s['org'], "/products/{$id}"))->json('data.price_cents'))->toBe(3990);
 });
+
+it('o profissional vende produto na própria comanda (E9), com baixa do estoque, e não lança na comanda de outro', function () {
+    $s = agendaScenario();
+    $this->actingAs($s['owner']);
+    $id = product($s)->assertCreated()->json('data.id');
+    moveStock($s, $id, 'entry', 3)->assertCreated();
+    $ana = professionalWith($s['org'], 'Ana R.', [$s['unit']->id], [$s['corte']]);
+    workMonday($s['org'], $ana, $s['unit']->id, [['09:00', '18:00']], []);
+    $started = function (string $name, string $professional) use ($s): array {
+        $visit = walkIn($s['org'], $s['unit']->id, $name, $professional);
+        callNext($s['org'], $s['unit']->id, $professional)->assertOk();
+        test()->postJson(api($s['org'], "/visits/{$visit}/transition"), ['action' => 'start'])->assertOk();
+
+        return test()->postJson(api($s['org'], '/tabs'), ['visit_id' => $visit])->json('data') ?? [];
+    };
+    at('09:00');
+    $own = $started('Pedro', $s['joao']);
+    $other = $started('Rui', $ana);
+    expect($own['id'] ?? null)->toBeString()->and($other['id'] ?? null)->toBeString()->not->toBe($own['id']);
+
+    $joao = joaoUser($s);
+    $this->actingAs($joao);
+    $tab = $this->getJson(api($s['org'], "/tabs/{$own['id']}"))->assertOk()->json('data');
+    expect($tab['allowed_actions'])->toContain('add_item');
+    expect($this->getJson(api($s['org'], "/tabs/{$own['id']}/products?q=pomada"))->assertOk()->json('data.0.id'))->toBe($id);
+    sell($s, $tab, $id, 2)->assertCreated();
+    $this->getJson(api($s['org'], "/tabs/{$other['id']}"))->assertNotFound();
+    sell($s, $other, $id)->assertNotFound();
+
+    $this->actingAs($s['owner']);
+    expect(balance($s, $id))->toBe(1);
+});

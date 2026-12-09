@@ -75,7 +75,7 @@ enum Permission: string
             self::QueueCall => 'Chamar e atender clientes da fila',
             self::DisplaysManage => 'Configurar o painel da TV',
             self::TabsView => 'Ver as comandas da unidade',
-            self::TabsOwn => 'Ver e lançar serviços nas próprias comandas',
+            self::TabsOwn => 'Ver e lançar serviços e produtos nas próprias comandas',
             self::TabsManage => 'Abrir, lançar itens, fechar e reabrir comandas',
             self::TabsDiscount => 'Dar desconto, cortesia e acréscimo',
             self::TabsCancel => 'Cancelar comandas',
