@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\OwnScheduleController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
+use App\Http\Controllers\Api\V1\PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Api\V1\TvController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\UnitHoursController;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\ResolveSiteOrganization;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +81,17 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:sensitive');
         Route::get('me', MeController::class);
+
+        // Painel Vixforge (S3): só administradores da plataforma; os demais recebem 404.
+        Route::prefix('platform')->middleware([EnsurePlatformAdmin::class, 'throttle:platform'])->group(function () {
+            Route::get('organizations', [PlatformOrganizationController::class, 'index']);
+            Route::post('organizations', [PlatformOrganizationController::class, 'store']);
+            Route::get('subdomain-check', [PlatformOrganizationController::class, 'checkSubdomain']);
+            Route::patch('organizations/{organization}', [PlatformOrganizationController::class, 'update'])->whereUuid('organization');
+            Route::post('organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend'])->whereUuid('organization');
+            Route::post('organizations/{organization}/reactivate', [PlatformOrganizationController::class, 'reactivate'])->whereUuid('organization');
+            Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
+        });
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
         Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
         Route::patch('me/photo', [PhotoController::class, 'update']);

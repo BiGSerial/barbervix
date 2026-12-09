@@ -19,7 +19,7 @@ final class SiteController extends Controller
         if ($org === null || in_array($org->db_status, ['provisioning', 'failed'], true)) {
             return response()->json(['data' => ['found' => false]]);
         }
-        $available = ! in_array($org->db_status, ['suspended', 'closing'], true);
+        $available = $org->isActive() && ! in_array($org->db_status, ['suspended', 'closing'], true);
         $branding = $org->branding();
 
         return response()->json(['data' => [

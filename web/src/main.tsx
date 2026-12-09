@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { PlatformPage, AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -38,6 +38,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { path: '/', element: <OrgPicker /> },
+      { path: '/vixforge', element: <Suspense fallback={null}><PlatformPage /></Suspense> },
       { path: '/o/:orgId/recibo/:tabId', element: <Suspense fallback={null}><ReceiptPage /></Suspense> },
       {
         path: '/o/:orgId',

@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.21 (temas e cores) · fotos de 08/12/2026.
+> **Versão do manual:** base SaaS S3 (painel Vixforge) · fotos de 08/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -37,6 +37,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 12 | [Produtos, estoque e consumo da equipe](12-produtos-e-estoque.md) | 1.10, 1.15, 1.20 e 1.20b |
 | 13 | [Ficha técnica e margem dos serviços](13-ficha-tecnica-e-margem.md) | 1.16 |
 | 14 | [Meus horários (barbeiro no celular)](14-meus-horarios.md) | 1.19 |
+| 15 | [Painel Vixforge (equipe da plataforma)](15-painel-vixforge.md) | S3 |
 
 ## Um dia na barbearia, em resumo
 

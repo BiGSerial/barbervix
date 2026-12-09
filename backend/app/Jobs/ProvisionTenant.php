@@ -35,7 +35,8 @@ final class ProvisionTenant implements ShouldQueue
         $org->forceFill(['db_status' => 'provisioning', 'provision_error' => null])->save();
         try {
             $databases->provision($org);
-            $owner = $this->ownerId === null ? null : User::query()->find($this->ownerId);
+            $ownerId = $this->ownerId ?? $org->provision_owner_id;
+            $owner = $ownerId === null ? null : User::query()->whereKey($ownerId)->first();
             if ($owner !== null) {
                 Tenancy::run($org, fn () => app(CreateOrganization::class)->seed($org, $owner));
             }
@@ -46,7 +47,7 @@ final class ProvisionTenant implements ShouldQueue
 
             throw $e;
         }
-        $org->forceFill(['db_status' => 'ready', 'database_name' => TenantDatabase::nameFor($org), 'provisioned_at' => now()])->save();
+        $org->forceFill(['db_status' => 'ready', 'database_name' => TenantDatabase::nameFor($org), 'provisioned_at' => now(), 'provision_owner_id' => null])->save();
     }
 
     /** Mensagem sem senha: corta qualquer trecho de DSN ou PASSWORD. */

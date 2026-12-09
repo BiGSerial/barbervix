@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { ChevronRight, Mail, Store } from 'lucide-react'
+import { Building2, ChevronRight, Mail, Store } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
@@ -37,7 +37,10 @@ export function OrgPicker() {
   })
 
   // Com uma barbearia só e nenhum convite, vai direto para ela.
-  if (orgs.length === 1 && invitations.length === 0) return <Navigate to={startOf(orgs[0])} replace />
+  const platformAdmin = me.data?.user.platform_admin === true
+  if (orgs.length === 1 && invitations.length === 0 && !platformAdmin) return <Navigate to={startOf(orgs[0])} replace />
+  // Conta só da Vixforge (sem barbearia nem convite): vai direto ao painel.
+  if (platformAdmin && orgs.length === 0 && invitations.length === 0) return <Navigate to="/vixforge" replace />
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center p-6">
@@ -103,6 +106,18 @@ export function OrgPicker() {
             </li>
           ))}
         </ul>
+      )}
+      {platformAdmin && (
+        <Link to="/vixforge" className="mt-6 block">
+          <Card className="flex items-center gap-4 border-dashed p-4 transition hover:border-brand-text">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink"><Building2 className="size-5" aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">Painel Vixforge</span>
+              <span className="block text-sm text-muted">Cadastrar e gerenciar barbearias</span>
+            </span>
+            <ChevronRight className="size-5 text-muted" aria-hidden />
+          </Card>
+        </Link>
       )}
       <Credit className="mt-10 text-center" />
     </main>

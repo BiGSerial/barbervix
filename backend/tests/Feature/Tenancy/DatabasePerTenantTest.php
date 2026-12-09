@@ -16,7 +16,7 @@ beforeEach(function () {
 
 afterEach(function () {
     Tenancy::reset();
-    foreach (Organization::query()->whereNotNull('database_name')->get() as $org) {
+    foreach (Organization::query()->whereNotNull('database_name')->orWhereIn('db_status', ['failed', 'provisioning'])->get() as $org) {
         try {
             app(TenantDatabase::class)->drop($org);
         } catch (Throwable) {

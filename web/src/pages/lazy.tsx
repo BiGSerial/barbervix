@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 
 // Telas internas carregadas sob demanda (primeiro acesso mais rápido no celular).
+export const PlatformPage = lazy(() => import('./PlatformPage').then((m) => ({ default: m.PlatformPage })))
 export const HomePage = lazy(() => import('./HomePage').then((m) => ({ default: m.HomePage })))
 export const UnitsPage = lazy(() => import('./UnitsPage').then((m) => ({ default: m.UnitsPage })))
 export const MembersPage = lazy(() => import('./MembersPage').then((m) => ({ default: m.MembersPage })))

@@ -28,6 +28,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $database_name
  * @property Carbon|null $provisioned_at
  * @property string|null $provision_error
+ * @property int|null $unit_limit limite de unidades (S3); null = sem limite
+ * @property string|null $suspension_reason
+ * @property Carbon|null $suspended_at
+ * @property string|null $provision_owner_id
  */
 class Organization extends Model
 {
@@ -35,6 +39,8 @@ class Organization extends Model
     use OnCentralConnection;
 
     public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_SUSPENDED = 'suspended';
 
     protected $fillable = ['name', 'slug', 'status'];
 
@@ -47,7 +53,7 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'unit_limit' => 'integer'];
     }
 
     public function isActive(): bool

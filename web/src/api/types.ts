@@ -53,7 +53,7 @@ export type Preferences = {
 }
 
 export type Me = {
-  user: { id: string; name: string; email: string; must_change_password: boolean; preferences: Preferences; photo_url: string | null; photo_visibility: 'team' | 'team_and_tv' }
+  user: { id: string; name: string; email: string; must_change_password: boolean; platform_admin: boolean; preferences: Preferences; photo_url: string | null; photo_visibility: 'team' | 'team_and_tv' }
   preference_options: { start_page: { key: string; label: string }[] }
   organizations: MeOrganization[]
   invitations: MyInvitation[]

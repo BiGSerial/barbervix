@@ -16,6 +16,7 @@ use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Cria uma organização com os perfis padrão e seu primeiro proprietário.
@@ -36,7 +37,7 @@ final class CreateOrganization
      */
     public function __invoke(string $name, string $ownerName, string $ownerEmail, ?string $subdomain = null): array
     {
-        return Tenancy::centralDb()->transaction(function () use ($name, $ownerName, $ownerEmail, $subdomain) {
+        $result = Tenancy::centralDb()->transaction(function () use ($name, $ownerName, $ownerEmail, $subdomain) {
             $slug = $this->uniqueSlug($name);
             $organization = Organization::create([
                 'name' => $name,
@@ -62,13 +63,23 @@ final class CreateOrganization
             }
 
             if (Tenancy::enabled()) {
-                ProvisionTenant::dispatch($organization->id, $owner->id)->afterCommit();
+                $organization->forceFill(['provision_owner_id' => $owner->id])->save();
             } else {
                 $this->seed($organization, $owner);
             }
 
             return ['organization' => $organization, 'owner' => $owner, 'temporary_password' => $temporaryPassword];
         });
+
+        if (Tenancy::enabled()) {
+            try {
+                ProvisionTenant::dispatch($result['organization']->id, $result['owner']->id);
+            } catch (Throwable $e) {
+                report($e); // fila síncrona: o job já gravou "Falhou" e o motivo; o painel oferece tentar de novo
+            }
+        }
+
+        return $result;
     }
 
     /** Dados iniciais no banco da barbearia: perfis, categorias e o vínculo do dono. Pode ser repetido. */
@@ -77,8 +88,10 @@ final class CreateOrganization
         DB::transaction(function () use ($organization, $owner) {
             if (Tenancy::enabled()) {
                 // Cópia do registro só para as chaves estrangeiras; quem vale é o central.
-                $row = (array) Tenancy::centralDb()->table('organizations')->where('id', $organization->id)->first();
-                DB::table('organizations')->insertOrIgnore($row);
+                DB::table('organizations')->insertOrIgnore([
+                    'id' => $organization->id, 'name' => $organization->name, 'slug' => $organization->slug,
+                    'status' => Organization::STATUS_ACTIVE, 'created_at' => now(), 'updated_at' => now(),
+                ]);
             }
 
             $this->context->set($organization, null);

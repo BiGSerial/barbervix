@@ -10,6 +10,7 @@ use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\Platform\PlatformAdmin;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
@@ -100,6 +101,7 @@ final class MeController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'must_change_password' => $user->must_change_password,
+                'platform_admin' => PlatformAdmin::is($user), // S3: só mostra o atalho; o servidor confere em cada rota
                 'preferences' => $preferences,
                 ...PhotoController::describe($user), // 1.19b
             ],

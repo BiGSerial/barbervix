@@ -24,13 +24,14 @@ use App\Models\UnitHour;
 use App\Models\User;
 use App\Models\WorkSchedule;
 use App\Support\Contact\Phone;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
  * Dados de DEMONSTRAÇÃO para desenvolvimento local. Nunca rodar em produção.
- * Logins (senha demo12345): dono@, recepcao@ e joao@demo.barbervix.local
+ * Logins (senha demo12345): dono@, recepcao@ e joao@demo.barbervix.local; vixforge@ (painel Vixforge, S3)
  */
 class DatabaseSeeder extends Seeder
 {
@@ -130,6 +131,10 @@ class DatabaseSeeder extends Seeder
 
             return Membership::create(['user_id' => $user->id, 'role_id' => $roles($role), 'all_units' => true, 'status' => Membership::STATUS_ACTIVE]);
         };
+        // Painel Vixforge (S3): conta de demonstração da plataforma, sem vínculo com barbearia.
+        $platform = User::create(['name' => 'Equipe Vixforge', 'email' => 'vixforge@demo.barbervix.local', 'password' => 'demo12345', 'status' => User::STATUS_ACTIVE]);
+        Tenancy::centralDb()->table('platform_admins')->insert(['user_id' => $platform->id, 'granted_at' => now()]);
+
         $member('Recepção Demo', 'recepcao@demo.barbervix.local', SystemRole::Cashier);
         $joaoAccess = $member('João Silva', 'joao@demo.barbervix.local', SystemRole::Professional);
 

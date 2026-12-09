@@ -47,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Painel Vixforge (S3): por conta de administrador.
+        RateLimiter::for('platform', fn (Request $request) => Limit::perMinute(60)->by('platform:'.$request->user()?->getAuthIdentifier()));
+
         RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(5)->by(
             'sensitive:'.($request->user()?->getAuthIdentifier() ?? $request->ip()),
         ));

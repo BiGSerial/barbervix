@@ -119,6 +119,20 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Base SaaS S3 — revisão (painel Vixforge)
+- Acesso só para `platform_admins`, concedido e retirado **só por comando** no servidor (nenhuma
+  tela promove ninguém); os demais recebem 404 em todas as rotas `/platform` (testado). `/me` só
+  indica o atalho; cada rota confere de novo.
+- O painel lê só o registro central e o índice (quantidade de pessoas); nenhum dado da operação
+  (testado: a linha não traz unidades nem clientes). A contagem de unidades para o aviso de limite
+  é só um número.
+- Senha provisória: gerada no servidor, mostrada uma vez, não guardada em claro nem na auditoria;
+  troca obrigatória no primeiro acesso (testado).
+- Auditoria da plataforma sem e-mail (testado) nem senha; motivo de suspensão é texto da operação.
+- Limite de unidades conferido no servidor, com trava para criações simultâneas (testado).
+- Limitador próprio (`platform`, 60/min por conta).
+- **Pendente antes da produção:** 2FA obrigatório para administradores da plataforma.
+
 ## Base SaaS S2 — revisão (dados no banco da barbearia)
 - Em requisição de barbearia, a conexão padrão vira a do banco dela; só contas e registro (`User`,
   `Organization`, índices, credenciais) ficam fixos no central. Testado: serviços, unidades e
