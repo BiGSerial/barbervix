@@ -77,7 +77,7 @@ export function EarningsPage() {
             <div className="mb-2 flex items-center justify-between gap-3">
               <h2 className="font-display text-lg font-semibold text-ink">Minha conta</h2>
               <Button size="sm" variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} disabled={!consumptions.data?.meta.units.length}
-                onClick={() => setLaunching(true)}>Lancei um consumo</Button>
+                onClick={() => setLaunching(true)}>Peguei um produto</Button>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>

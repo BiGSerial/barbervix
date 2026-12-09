@@ -190,6 +190,9 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('products', [ProductController::class, 'index']);
                 Route::post('products', [ProductController::class, 'store']);
+                Route::get('product-categories', [ProductController::class, 'categories']);
+                Route::post('product-categories', [ProductController::class, 'storeCategory']);
+                Route::patch('product-categories/{category}', [ProductController::class, 'updateCategory'])->whereUuid('category');
                 Route::get('products/pricing', [ProductController::class, 'pricing']);
                 Route::patch('products/pricing', [ProductController::class, 'updatePricing']);
                 Route::post('products/price-suggestion', [ProductController::class, 'suggestion']);

@@ -6,12 +6,17 @@ use App\Actions\Products\ManageStock;
 use App\Actions\Products\RepriceProducts;
 use App\Actions\Products\SaveProduct;
 use App\Actions\Products\UpdatePricingPolicy;
+use App\Audit\AuditLogger;
 use App\Domain\Access\Permission;
 use App\Domain\Products\Pricing;
 use App\Domain\Products\ProductSearch;
+use App\Domain\Products\RestockForecast;
 use App\Domain\Tabs\TabAccess;
+use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Organization;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\ProductStock;
 use App\Models\StockMovement;
 use App\Models\Tab;
@@ -21,6 +26,8 @@ use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -35,18 +42,22 @@ final class ProductController extends Controller
         $data = $request->validate([
             'unit_id' => ['sometimes', 'nullable', 'uuid'], 'q' => ['sometimes', 'nullable', 'string', 'max:80'],
             'code' => ['sometimes', 'nullable', 'string', 'max:64'], 'status' => ['sometimes', Rule::in(['active', 'inactive', 'all'])],
-            'low' => ['sometimes', 'boolean'],
+            'low' => ['sometimes', 'boolean'], 'restock' => ['sometimes', 'boolean'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:36'],
         ]);
         $units = $this->units();
         $unit = $this->pickUnit($units, $data['unit_id'] ?? null);
         $result = ProductSearch::run($unit->id, [
             'q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => $data['status'] ?? 'active', 'low' => (bool) ($data['low'] ?? false),
+            'restock' => (bool) ($data['restock'] ?? false),
+            'category' => isset($data['category']) && ($data['category'] === 'none' || Str::isUuid($data['category'])) ? $data['category'] : null,
         ], $this->context->can(Permission::ProductsManage));
 
         return response()->json(['data' => $result['items'], 'meta' => [
             'exact_id' => $result['exact'],
             'unit' => ['id' => $unit->id, 'name' => $unit->name],
             'units' => array_map(fn (Unit $u) => ['id' => $u->id, 'name' => $u->name], $units),
+            'categories' => $this->categoryRows(false),
             'allowed_actions' => array_values(array_filter([
                 $this->context->can(Permission::ProductsManage) ? 'create' : null,
                 $this->context->can(Permission::ProductsManage) ? 'pricing' : null, // regras de preço e reajuste em lote (1.20)
@@ -131,6 +142,81 @@ final class ProductController extends Controller
         $stock->setMinimum($model, $unit, (int) $data['min_quantity']);
 
         return response()->json(['data' => $this->detail($model, $unit, $this->units())]);
+    }
+
+    /** Categorias da barbearia (1.20b, C1–C3). */
+    public function categories(): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsView);
+
+        return response()->json(['data' => $this->categoryRows(true)]);
+    }
+
+    public function storeCategory(Request $request): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+        $name = $this->categoryName($request);
+        $category = DB::transaction(function () use ($name) {
+            Organization::query()->whereKey($this->context->organizationId())->lockForUpdate()->first(); // uma criação de cada vez
+            if (ProductCategory::query()->count() >= ProductCategory::MAX) {
+                throw new BusinessRuleException('too_many_categories', 'Limite de '.ProductCategory::MAX.' categorias.', 422);
+            }
+            $this->assertCategoryFree($name, null);
+            $c = ProductCategory::query()->create(['name' => $name, 'position' => (int) ProductCategory::query()->max('position') + 1]);
+            app(AuditLogger::class)->record('product_category.created', $c, null, ['name' => $name]);
+
+            return $c;
+        });
+
+        return response()->json(['data' => ['id' => $category->id, 'name' => $category->name]], 201);
+    }
+
+    public function updateCategory(Request $request, string $category): JsonResponse
+    {
+        $this->authorizePermission(Permission::ProductsManage);
+        $model = ProductCategory::query()->find($category) ?? throw new NotFoundHttpException;
+        $data = $request->validate(['name' => ['sometimes', 'string', 'min:2', 'max:40'], 'status' => ['sometimes', Rule::in([ProductCategory::ACTIVE, ProductCategory::INACTIVE])]],
+            [], ['name' => 'nome']);
+        DB::transaction(function () use ($model, $data) {
+            $before = ['name' => $model->name, 'status' => $model->status];
+            if (isset($data['name'])) {
+                $data['name'] = trim((string) preg_replace('/\s+/', ' ', (string) $data['name']));
+                $this->assertCategoryFree($data['name'], $model->id);
+            }
+            $model->fill($data)->save();
+            $after = ['name' => $model->name, 'status' => $model->status];
+            $old = array_diff_assoc($before, $after);
+            if ($old !== []) {
+                app(AuditLogger::class)->record('product_category.updated', $model, $old, array_intersect_key($after, $old));
+            }
+        });
+
+        return response()->json(['data' => $this->categoryRows(true)]);
+    }
+
+    private function categoryName(Request $request): string
+    {
+        $name = $request->validate(['name' => ['required', 'string', 'min:2', 'max:40']], [], ['name' => 'nome'])['name'];
+
+        return trim((string) preg_replace('/\s+/', ' ', (string) $name));
+    }
+
+    private function assertCategoryFree(string $name, ?string $except): void
+    {
+        $taken = ProductCategory::query()->whereRaw('lower(name) = lower(?)', [$name])->when($except, fn ($q) => $q->whereKeyNot($except))->exists();
+        if ($taken) {
+            throw new BusinessRuleException('category_taken', 'Já existe uma categoria com esse nome.', 409, ['name' => ['Nome já usado.']]);
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function categoryRows(bool $withInactive): array
+    {
+        $counts = Product::query()->where('status', Product::ACTIVE)->whereNotNull('category_id')->groupBy('category_id')->selectRaw('category_id, count(*) as total')->pluck('total', 'category_id');
+
+        return array_values(ProductCategory::query()->when(! $withInactive, fn ($q) => $q->where('status', ProductCategory::ACTIVE))
+            ->orderBy('position')->orderBy('name')->get()
+            ->map(fn (ProductCategory $c) => ['id' => $c->id, 'name' => $c->name, 'status' => $c->status, 'products' => (int) ($counts[$c->id] ?? 0)])->all());
     }
 
     /** Regras de preço da barbearia (R9) e opções. */
@@ -306,15 +392,20 @@ final class ProductController extends Controller
             'allowed_actions' => array_values(array_filter([
                 $withCost ? 'edit' : null, $this->stockAllowed($unit) ? 'stock' : null,
             ])),
-        ] + ($withCost ? ['cost_history' => $this->costHistory($product, $tz)] : []);
+        ] + ($withCost ? [
+            'cost_history' => $this->costHistory($product, $tz),
+            // 1.20b (P1–P2): previsão e conferência por profissional, só para a gerência.
+            'forecast' => RestockForecast::forUnit($product, $unit, (int) $current?->quantity, (int) $current?->min_quantity),
+            'withdrawals' => RestockForecast::byProfessional($product, $unit),
+        ] : []);
     }
 
-    /** @return array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null} */
+    /** @return array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null, category_id?: string|null, staff_withdrawal?: string} */
     private function validated(Request $request, bool $creating): array
     {
         $required = $creating ? 'required' : 'sometimes';
 
-        /** @var array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null} */
+        /** @var array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null, category_id?: string|null, staff_withdrawal?: string} */
         return $request->validate([
             'name' => [$required, 'string', 'min:2', 'max:80'],
             'barcode' => ['sometimes', 'nullable', 'string', 'max:64'],
@@ -327,6 +418,8 @@ final class ProductController extends Controller
             'package_units' => ['sometimes', 'nullable', 'integer', 'between:1,10000'],
             'package_label' => ['sometimes', 'nullable', 'string', 'min:2', 'max:30'],
             'status' => ['sometimes', Rule::in([Product::ACTIVE, Product::INACTIVE])],
+            'category_id' => ['sometimes', 'nullable', 'uuid'],
+            'staff_withdrawal' => ['sometimes', Rule::in([Product::CHARGED, Product::FREE])],
         ], [], ['name' => 'nome', 'barcode' => 'código', 'price_cents' => 'preço', 'cost_cents' => 'custo', 'staff_price_cents' => 'preço para a equipe', 'usage' => 'uso', 'markup_percent' => 'margem', 'package_units' => 'unidades por embalagem', 'package_label' => 'nome da embalagem']);
     }
 

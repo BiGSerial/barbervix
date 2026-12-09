@@ -7,6 +7,7 @@ use App\Domain\Products\Barcode;
 use App\Domain\Products\Pricing;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Support\Money;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ final class SaveProduct
 {
     public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
-    /** @param  array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null}  $data */
+    /** @param  array{name?: string, barcode?: string|null, price_cents?: int|null, cost_cents?: int|null, staff_price_cents?: int|null, status?: string, usage?: string, pricing?: string, markup_percent?: int|null, package_units?: int|null, package_label?: string|null, category_id?: string|null, staff_withdrawal?: string}  $data */
     public function __invoke(?Product $product, array $data): Product
     {
         if (array_key_exists('barcode', $data)) {
@@ -44,8 +45,15 @@ final class SaveProduct
                 }
             }
 
+            if (($data['category_id'] ?? null) !== null
+                && ! ProductCategory::query()->whereKey($data['category_id'])->where('status', ProductCategory::ACTIVE)->exists()) {
+                throw new BusinessRuleException('category_invalid', 'Escolha uma categoria ativa.', 422, ['category_id' => ['Categoria inválida.']]); // C2
+            }
             if ($product === null) {
                 $product = new Product($data);
+                if (! array_key_exists('staff_withdrawal', $data) && $product->usage === Product::SUPPLY) {
+                    $product->staff_withdrawal = Product::FREE; // R1: insumo é material da barbearia por padrão
+                }
                 $this->applyMarkup($product);
                 self::assertUsage($product);
                 $product->save();
@@ -112,6 +120,8 @@ final class SaveProduct
             'cost' => $p->cost_cents === null ? null : Money::format($p->cost_cents),
             'staff_price' => $p->staff_price_cents === null ? null : Money::format($p->staff_price_cents), 'status' => $p->status,
             'pricing' => $p->pricing === Product::MARKUP ? 'Pela margem' : 'Preço fixo', 'markup' => $p->markup_percent === null ? null : $p->markup_percent.'%',
+            'category' => $p->category_id === null ? null : ProductCategory::query()->whereKey($p->category_id)->value('name'),
+            'staff_withdrawal' => Product::withdrawalLabel($p->staff_withdrawal),
             'package' => $p->package_units === null ? null : trim(($p->package_label ?? 'Embalagem').' com '.$p->package_units),
         ];
     }

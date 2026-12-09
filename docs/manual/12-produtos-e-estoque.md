@@ -1,11 +1,17 @@
 # 12. Produtos, estoque e consumo da equipe
 
-[← Manual](README.md) · Entregas 1.10, 1.15, 1.16 e 1.20
+[← Manual](README.md) · Entregas 1.10, 1.15, 1.16, 1.20 e 1.20b
 
 ## Produtos
 
 A lista mostra o estoque da unidade e avisa quando um produto está **sem estoque** ou com **estoque
-baixo**. Os filtros são **Ativos**, **Estoque baixo** e **Inativos**.
+baixo**. Os filtros são:
+- **Ativos**, **Repor** e **Inativos**. **Repor** mostra o que está no mínimo, sem estoque ou dura
+  7 dias ou menos no ritmo dos últimos 30 dias.
+- **Categorias:** Todas, Bar, Loja, Insumo, as que você criar e Sem categoria.
+
+A gerência cria, renomeia e desativa categorias em **Categorias**. Desativar não tira os produtos da
+categoria: só deixa de aparecer para escolher.
 
 ![Produtos](img/12-produtos.png)
 
@@ -31,6 +37,10 @@ Para achar um produto, use o nome ou o **código de barras / QR code**:
   metade do novo custo da lâmina.
 - **Contagem:** acerta o estoque pelo que foi contado na prateleira.
 - **Perda:** produto perdido, vencido ou usado na própria barbearia.
+- **Previsão de reposição** (só gerência): quanto o estoque dura no ritmo dos últimos 30 dias. Com
+  7 dias ou menos, aparece **Hora de repor**. Para insumos dos kits, a tabela compara, por
+  profissional, o que ele **retirou** com o **previsto** pelos serviços que fez. Ex.: João retirou 10
+  lâminas; meia lâmina por corte em 4 cortes dá 2,0 previstas.
 - **Variação do custo** (só gerência): cada reposição com valor, com a embalagem e quanto o custo
   subiu ou caiu.
 - **Movimentações:** histórico de tudo, que não pode ser editado.
@@ -50,6 +60,12 @@ No cadastro do produto:
     cima. Ele **muda sozinho** quando o custo muda numa reposição.
 - **Preço para a equipe:** opcional. Vazio segue a regra da barbearia (veja abaixo). Zero é sem
   custo para a equipe.
+- **Categoria.**
+- **Quando o profissional retira:**
+  - *Cobrar dele*: vira consumo pelo preço da equipe e é descontado no acerto. É o padrão para o
+    que é vendido (bar e loja);
+  - *Material da barbearia*: sai do estoque em nome do profissional, **sem custo para ele** e fora
+    do acerto. É o padrão para insumo (caixa de lâminas, pote de gel).
 
 ## Preços e margem
 
@@ -77,20 +93,25 @@ Mudar as regras não reajusta os preços já cadastrados: só o reajuste em lote
 
 Produto vendido na comanda baixa o estoque. Remover o item ou cancelar a comanda devolve o produto.
 
-## Consumo da equipe
+## Retiradas da equipe
 
-Quando um profissional pega um produto da loja, a recepção abre **Consumo da equipe › Lançar
-consumo**:
+Quando um profissional pega um produto (um refrigerante do bar ou uma caixa de lâminas), a recepção
+abre **Retiradas da equipe › Lançar retirada**:
 1. escolha o profissional;
 2. escolha o produto e a quantidade;
 3. toque em **Lançar na conta**.
 
-O próprio profissional também pode lançar em **Meus ganhos › Lancei um consumo**.
+O próprio profissional também pode lançar em **Meus ganhos › Peguei um produto**.
 
-![Lançar consumo](img/12-consumo.png)
+O produto decide se a retirada é cobrada ou é material da barbearia (veja o cadastro). Material da
+barbearia aparece como **Registrada**, **Sem custo**, e não entra no acerto.
+
+![Retiradas da equipe](img/12-retiradas.png)
+
+![Lançar retirada](img/12-consumo.png)
 
 O valor usa o preço para a equipe (no exemplo, R$ 4,00 em vez de R$ 6,00) e é descontado no próximo
 acerto ([cap. 10](10-comissao-e-acerto.md)). O estoque baixa na hora. Lançamento feito por engano
 pode ser cancelado pela recepção ou pela gerência, com motivo, e o estoque volta.
 
-Insumo não pode ser vendido na comanda nem lançado como consumo.
+Insumo não pode ser vendido na comanda.

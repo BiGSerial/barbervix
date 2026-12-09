@@ -30,7 +30,7 @@ it('caixa com 100 lâminas: entra em unidades, custo unitário calculado e o kit
     expect($d['cost_label'])->toBe('R$ 0,22')->and($d['cost_history'][0]['variation_label'])->toBe('+15,8%')->and($d['cost_history'])->toHaveCount(2);
     expect($this->getJson(api($s['org'], "/services/{$s['corte']}/supplies"))->json('data.total_label'))->toBe('R$ 0,11'); // meia lâmina de 0,22
 
-    $audit = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'product.cost_updated')->latest('created_at')->first());
+    $audit = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'product.cost_updated')->orderByDesc('created_at')->orderByDesc('id')->first());
     expect($audit->new_values)->toMatchArray(['cost' => 'R$ 0,22', 'variation' => '+15,8%']);
 
     // entrada sem custo não mexe no custo; unidades e embalagem juntas é inválido

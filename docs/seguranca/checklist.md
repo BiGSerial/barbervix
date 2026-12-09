@@ -119,6 +119,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.20b — revisão (categorias e retirada pelo profissional)
+- Categorias: criar/alterar só `products.manage`; nome único por barbearia (índice no banco),
+  limite de 50 com trava; isolamento por barbearia (`BelongsToOrganization`). Testado.
+- Retirada: quem lança e cancela segue a 1.15; cobrança decidida pelo produto **no servidor**
+  (a tela não envia valor). Material da barbearia tem valor zero garantido por CHECK e fica fora do
+  acerto e dos ganhos (testado).
+- Previsão e conferência por profissional: só `products.manage` e unidade acessível (testado);
+  dado de desempenho da equipe, sem expor ao colega.
+- LGPD: T24 atualizado; nenhum dado pessoal novo.
+
 ## Entrega 1.20 — revisão (custo por reposição e preço pela margem)
 - Custo, margem, histórico de custo, regras e reajuste exigem `products.manage` (testado). Valor de
   custo na entrada enviado por quem não vê custo é descartado no servidor.

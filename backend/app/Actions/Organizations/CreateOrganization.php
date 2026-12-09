@@ -7,6 +7,7 @@ use App\Domain\Access\Permission;
 use App\Domain\Access\SystemRole;
 use App\Models\Membership;
 use App\Models\Organization;
+use App\Models\ProductCategory;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
@@ -48,6 +49,8 @@ final class CreateOrganization
                         'permissions' => array_map(fn (Permission $p) => $p->value, $systemRole->permissions()),
                     ]);
                 }
+
+                ProductCategory::createDefaults(); // 1.20b: Bar, Loja e Insumo
 
                 $temporaryPassword = null;
                 $owner = User::findByEmail($ownerEmail);

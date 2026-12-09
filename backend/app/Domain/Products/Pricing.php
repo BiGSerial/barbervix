@@ -89,7 +89,16 @@ final class Pricing
             return ['cents' => $p->staff_price_cents, 'source' => 'fixed', 'label' => 'Valor fixo do produto', 'warning' => null];
         }
         $policy = self::policy($org);
-        if ($policy['staff_rule'] === 'sale' || $sale === null) {
+        if ($sale === null) { // insumo cobrado (1.20b, R2): sobre o custo
+            if ($p->cost_cents === null) {
+                return ['cents' => null, 'source' => 'cost', 'label' => 'Sem custo', 'warning' => 'Insumo sem custo cadastrado não pode ser cobrado.'];
+            }
+            $price = $policy['staff_rule'] === 'cost_plus'
+                ? (self::fromCost($p->cost_cents, $policy['staff_markup_percent'], $policy['rounding']) ?? $p->cost_cents) : $p->cost_cents;
+
+            return ['cents' => $price, 'source' => 'cost', 'label' => $policy['staff_rule'] === 'cost_plus' ? "Custo + {$policy['staff_markup_percent']}%" : 'Pelo custo', 'warning' => null];
+        }
+        if ($policy['staff_rule'] === 'sale') {
             return ['cents' => $sale, 'source' => 'sale', 'label' => 'Igual ao de venda', 'warning' => null];
         }
         if ($p->cost_cents === null) {

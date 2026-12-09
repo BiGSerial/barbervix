@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $consumed_at
  * @property Carbon $business_date
  * @property string $status
+ * @property bool $charged false = material da barbearia (1.20b)
  * @property string|null $payout_id
  * @property string|null $created_by
  * @property Carbon|null $cancelled_at
@@ -46,7 +47,7 @@ class ProfessionalConsumption extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['charged' => 'boolean',
             'quantity' => 'integer', 'unit_price_cents' => 'integer', 'regular_price_cents' => 'integer', 'unit_cost_cents' => 'integer', 'total_cents' => 'integer',
             'consumed_at' => 'datetime', 'business_date' => 'date', 'cancelled_at' => 'datetime',
         ];

@@ -71,7 +71,8 @@ class ConsumptionController extends Controller
         if (! $this->canManage($unit) && $this->agenda->ownProfessionalId() === null) {
             throw new AuthorizationException;
         }
-        $result = ProductSearch::run($unit->id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active', 'for_sale' => true], false);
+        // 1.20b: qualquer produto ativo pode ser retirado; o produto diz se é cobrado (R1).
+        $result = ProductSearch::run($unit->id, ['q' => $data['q'] ?? null, 'code' => $data['code'] ?? null, 'status' => 'active'], false);
 
         return response()->json(['data' => $result['items'], 'meta' => ['exact_id' => $result['exact']]]);
     }
@@ -113,10 +114,13 @@ class ConsumptionController extends Controller
             'id' => $c->id, 'professional' => ['id' => $c->professional_id, 'name' => $c->professional->display_name],
             'product' => $c->product_name, 'quantity' => $c->quantity,
             'unit_price_label' => Money::format($c->unit_price_cents), 'total_cents' => $c->total_cents, 'total_label' => Money::format($c->total_cents),
-            'staff_price' => $c->unit_price_cents !== $c->regular_price_cents,
+            'staff_price' => $c->charged && $c->unit_price_cents !== $c->regular_price_cents,
+            'charged' => $c->charged, 'charged_label' => $c->charged ? null : 'Material da barbearia',
             'at_label' => CarbonImmutable::instance($c->consumed_at)->setTimezone($unit->timezone)->format('d/m/Y H:i'),
             'by' => $c->author?->name,
-            'status' => $c->status, 'status_label' => ProfessionalConsumption::statusLabel($c->status), 'cancel_reason' => $c->cancel_reason,
+            // Material da barbearia não entra no acerto: fica "Registrada", sem valor (1.20b, R4).
+            'status' => $c->status, 'status_label' => ! $c->charged && $c->status === ProfessionalConsumption::OPEN ? 'Registrada' : ProfessionalConsumption::statusLabel($c->status),
+            'cancel_reason' => $c->cancel_reason,
             'allowed_actions' => $c->status === ProfessionalConsumption::OPEN && $this->canManage($unit) ? ['cancel'] : [],
         ];
     }

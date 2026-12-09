@@ -12,6 +12,7 @@ use App\Models\CommissionRule;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\Professional;
 use App\Models\Role;
 use App\Models\Service;
@@ -68,10 +69,12 @@ class DatabaseSeeder extends Seeder
         // Regra geral de comissão para a demonstração (1.8).
         CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => now('America/Sao_Paulo')->startOfMonth()->toDateString()]);
         // Produtos de exemplo com estoque (1.10). Códigos fictícios com dígito verificador válido.
+        $category = ProductCategory::query()->pluck('id', 'name'); // Bar, Loja e Insumo (1.20b)
         foreach ([['Pomada matte 120 g', '7891000000014', 3990, 1800, 12, 4, null], ['Óleo para barba 30 ml', '7891000000021', 4590, 2100, 3, 5, null], ['Shampoo 2 em 1', '7891000000038', 2990, 1200, 0, 3, null],
             // Bar (1.15): o refrigerante tem preço para a equipe.
             ['Refrigerante lata 350 ml', '7891000000045', 600, 250, 24, 6, 400], ['Água mineral 500 ml', '7891000000052', 400, 120, 24, 6, null]] as [$name, $code, $price, $cost, $qty, $min, $staff]) {
-            $product = Product::create(['name' => $name, 'barcode' => $code, 'barcode_key' => Barcode::key($code), 'price_cents' => $price, 'cost_cents' => $cost, 'staff_price_cents' => $staff]);
+            $product = Product::create(['name' => $name, 'barcode' => $code, 'barcode_key' => Barcode::key($code), 'price_cents' => $price, 'cost_cents' => $cost, 'staff_price_cents' => $staff,
+                'category_id' => $category[$staff !== null || str_starts_with($name, 'Água') ? 'Bar' : 'Loja']]);
             $stock = StockLedger::lock($product, $unit->id);
             $stock->forceFill(['min_quantity' => $min])->save();
             if ($qty > 0) {
@@ -79,9 +82,13 @@ class DatabaseSeeder extends Seeder
             }
         }
         // Insumos e ficha técnica (1.16): meia lâmina por atendimento; o creme rende 40 barbas.
-        $blade = Product::create(['name' => 'Lâmina de barbear', 'usage' => Product::SUPPLY, 'cost_cents' => 25]);
-        $cream = Product::create(['name' => 'Creme de barbear 400 g', 'usage' => Product::SUPPLY, 'cost_cents' => 1800]);
-        $gel = Product::create(['name' => 'Gel fixador 1 kg', 'usage' => Product::SUPPLY, 'cost_cents' => 3200]);
+        $supply = ['usage' => Product::SUPPLY, 'staff_withdrawal' => Product::FREE, 'category_id' => $category['Insumo']];
+        $blade = Product::create(['name' => 'Lâmina de barbear', 'cost_cents' => 25, 'package_units' => 100, 'package_label' => 'Caixa'] + $supply);
+        $cream = Product::create(['name' => 'Creme de barbear 400 g', 'cost_cents' => 1800] + $supply);
+        $gel = Product::create(['name' => 'Gel fixador 1 kg', 'cost_cents' => 3200] + $supply);
+        // 1.20: duas caixas de 100 lâminas a R$ 25,00 cada
+        StockLedger::move($blade, $unit->id, StockMovement::ENTRY, 200, ['unit_cost_cents' => 25, 'reason' => 'Estoque inicial'])
+            ->forceFill(['package_count' => 2, 'package_units' => 100, 'package_cost_cents' => 2500, 'cost_mode' => 'package'])->save();
         $byName = Service::query()->pluck('id', 'name');
         foreach ([
             'Corte masculino' => [[$blade, 'quantity', 500, null], [$gel, 'yield', null, 60]],

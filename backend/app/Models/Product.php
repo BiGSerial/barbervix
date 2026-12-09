@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -24,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $markup_percent vazio = margem padrão da barbearia
  * @property int|null $package_units unidades por embalagem (sugestão da entrada)
  * @property string|null $package_label
+ * @property string|null $category_id (1.20b)
+ * @property string $staff_withdrawal charged|free: retirada pelo profissional cobrada ou material da barbearia
+ * @property-read ProductCategory|null $category
  */
 class Product extends Model
 {
@@ -43,11 +47,15 @@ class Product extends Model
 
     public const MARKUP = 'markup';
 
+    public const CHARGED = 'charged';
+
+    public const FREE = 'free';
+
     public const EDITABLE = ['name', 'barcode', 'price_cents', 'cost_cents', 'status'];
 
     protected $guarded = ['id', 'organization_id'];
 
-    protected $attributes = ['status' => self::ACTIVE, 'usage' => self::SALE, 'pricing' => self::FIXED];
+    protected $attributes = ['status' => self::ACTIVE, 'usage' => self::SALE, 'pricing' => self::FIXED, 'staff_withdrawal' => self::CHARGED];
 
     protected function casts(): array
     {
@@ -66,6 +74,17 @@ class Product extends Model
             self::BOTH => 'Venda e insumo',
             default => 'Venda',
         };
+    }
+
+    /** @return BelongsTo<ProductCategory, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class);
+    }
+
+    public static function withdrawalLabel(string $mode): string
+    {
+        return $mode === self::FREE ? 'Material da barbearia' : 'Cobrar do profissional';
     }
 
     /** @return HasMany<ProductStock, $this> */

@@ -39,13 +39,13 @@ export function ConsumptionTable({ orgId, rows, showProfessional }: { orgId: str
                 {c.quantity}× {c.product}{showProfessional && <span className="text-muted"> · {c.professional.name}</span>}
               </span>
               <span className="block text-xs text-muted">
-                {c.at_label} · {c.unit_price_label} cada{c.staff_price ? ' (preço da equipe)' : ''}{c.by ? ` · lançado por ${c.by}` : ''}
+                {c.at_label} · {c.charged ? `${c.unit_price_label} cada${c.staff_price ? ' (preço da equipe)' : ''}` : c.charged_label}{c.by ? ` · lançado por ${c.by}` : ''}
                 {c.cancel_reason ? ` · cancelado: ${c.cancel_reason}` : ''}
               </span>
             </span>
             <span className="flex items-center gap-2">
-              <Badge tone={TONE[c.status]}>{c.status_label}</Badge>
-              <span className="w-20 text-right font-semibold tabular-nums text-ink">{c.total_label}</span>
+              <Badge tone={c.charged ? TONE[c.status] : 'neutral'}>{c.status_label}</Badge>
+              <span className={cx('w-20 text-right tabular-nums', c.charged ? 'font-semibold text-ink' : 'text-sm text-muted')}>{c.charged ? c.total_label : 'Sem custo'}</span>
               {c.allowed_actions.includes('cancel') && (
                 <Button variant="ghost" size="icon" aria-label={`Cancelar consumo de ${c.product}`} onClick={() => setCancelling(c)}><X className="size-4" /></Button>
               )}
@@ -142,7 +142,7 @@ export function ConsumptionSheet({ orgId, units, professionals, onClose }: {
     mutationFn: () => api.post<{ data: ConsumptionRow }>(`/organizations/${orgId}/consumptions`, {
       id: requestId, unit_id: unitId, product_id: chosen!.id, quantity: Number(quantity), professional_id: forOthers ? professionalId : null,
     }),
-    onSuccess: (r) => { toast.success(`${r.data.quantity}× ${r.data.product} lançado na conta de ${r.data.professional.name} (${r.data.total_label}).`); refresh(); onClose() },
+    onSuccess: (r) => { toast.success(r.data.charged ? `${r.data.quantity}× ${r.data.product} lançado na conta de ${r.data.professional.name} (${r.data.total_label}).` : `${r.data.quantity}× ${r.data.product} retirado por ${r.data.professional.name}: material da barbearia.`); refresh(); onClose() },
   })
   const fields = save.error instanceof ApiError ? save.error.fields : undefined
   const onSearch = (e: FormEvent) => {
@@ -154,7 +154,7 @@ export function ConsumptionSheet({ orgId, units, professionals, onClose }: {
   const max = Math.min(10, chosen?.stock.quantity ?? 0)
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={forOthers ? 'Lançar consumo' : 'Lancei um consumo'}
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={forOthers ? 'Lançar retirada' : 'Peguei um produto'}
       description="O valor é descontado no próximo acerto. Data e hora são registradas na hora do lançamento."
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button>
         <Button loading={save.isPending} disabled={!chosen || max === 0 || (forOthers && !professionalId)} onClick={() => save.mutate()}>Lançar na conta</Button></>}>
@@ -177,7 +177,8 @@ export function ConsumptionSheet({ orgId, units, professionals, onClose }: {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{chosen.name}</p>
                 <p className="text-sm text-muted">
-                  {chosen.has_staff_price ? <>{chosen.staff_price_label} <span className="line-through">{chosen.price_label}</span> · preço da equipe</> : chosen.price_label}
+                  {chosen.staff_withdrawal === 'free' ? 'Material da barbearia: sem custo para você'
+                    : chosen.has_staff_price ? <>{chosen.staff_price_label} <span className="line-through">{chosen.price_label}</span> · preço da equipe</> : chosen.staff_price_label}
                   {' '}· {chosen.stock.quantity} em estoque
                 </p>
               </div>
@@ -205,7 +206,7 @@ export function ConsumptionSheet({ orgId, units, professionals, onClose }: {
                 <li key={p.id}>
                   <button type="button" onClick={() => setChosen(p)} className={cx('flex w-full items-center gap-3 p-3 text-left hover:bg-surface-2', p.stock.quantity <= 0 && 'opacity-60')}>
                     <span className="min-w-0 flex-1"><span className="block truncate font-medium text-ink">{p.name}</span>
-                      <span className="text-sm text-muted">{p.staff_price_label}{p.has_staff_price ? ' · preço da equipe' : ''}</span></span>
+                      <span className="text-sm text-muted">{p.staff_withdrawal === 'free' ? 'Material da barbearia' : `${p.staff_price_label}${p.has_staff_price ? ' · preço da equipe' : ''}`}</span></span>
                     <span className="text-sm tabular-nums text-muted">{p.stock.quantity} un.</span>
                   </button>
                 </li>
@@ -289,7 +290,7 @@ export function StaffAccountSection({ orgId, units, professionals, filters, canA
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold text-ink">Conta da equipe</h2>
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setOpen('consumption')}>Lançar consumo</Button>
+          <Button size="sm" variant="secondary" onClick={() => setOpen('consumption')}>Lançar retirada</Button>
           {canAdjust && <Button size="sm" onClick={() => setOpen('adjustment')}>Registrar vale ou bônus</Button>}
         </div>
       </div>
@@ -319,9 +320,9 @@ export function TeamConsumptionSheet({ orgId, unit, onClose }: { orgId: string; 
   const [launching, setLaunching] = useState(false)
   const meta = res.data?.meta
   return (
-    <Sheet open onOpenChange={(o) => !o && !launching && onClose()} title="Consumo da equipe" description={`${unit.name} · mês atual. Descontado no acerto de cada profissional.`}
+    <Sheet open onOpenChange={(o) => !o && !launching && onClose()} title="Retiradas da equipe" description={`${unit.name} · mês atual. O que é cobrado entra no acerto; material da barbearia fica só registrado.`}
       footer={<><Button variant="secondary" onClick={onClose}>Fechar</Button>
-        {meta?.can_create_for_others && <Button onClick={() => setLaunching(true)}>Lançar consumo</Button>}</>}>
+        {meta?.can_create_for_others && <Button onClick={() => setLaunching(true)}>Lançar retirada</Button>}</>}>
       {res.isPending ? <Skeleton className="h-40 w-full rounded-2xl" /> : res.error ? <ErrorAlert error={res.error} /> : (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">Em aberto: <strong className="text-ink">{meta?.open_label}</strong> · total do mês {meta?.total_label}</p>

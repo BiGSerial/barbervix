@@ -35,18 +35,21 @@ final class ManageConsumption
             ?? throw new BusinessRuleException('professional_unavailable', 'Escolha um profissional ativo desta unidade.', 422, ['professional_id' => ['Profissional inválido.']]);
         $product = Product::query()->whereKey((string) ($data['product_id'] ?? ''))->where('status', Product::ACTIVE)->first()
             ?? throw new BusinessRuleException('product_inactive', 'Produto não encontrado ou inativo.', 422, ['product_id' => ['Produto inválido.']]);
-        if (! $product->forSale()) {
-            throw new BusinessRuleException('product_not_for_sale', 'Insumo não é lançado como consumo da equipe.', 422, ['product_id' => ['Produto de uso interno.']]); // F6
+        // 1.20b (R1–R2): o produto diz se a retirada é cobrada ou é material da barbearia.
+        $charged = $product->staff_withdrawal === Product::CHARGED;
+        $price = $charged ? Pricing::staffPrice($product, $this->context->organization())['cents'] : 0;
+        if ($price === null) {
+            throw new BusinessRuleException('cost_required', "Cadastre o custo de {$product->name} para cobrar a retirada.", 422, ['product_id' => ['Sem custo cadastrado.']]);
         }
         $quantity = (int) $data['quantity'];
 
-        return DB::transaction(function () use ($unit, $professional, $product, $quantity, $data, $actor) {
+        return DB::transaction(function () use ($unit, $professional, $product, $quantity, $data, $actor, $charged, $price) {
             $now = CarbonImmutable::now();
             $consumption = new ProfessionalConsumption([
                 'unit_id' => $unit->id, 'professional_id' => $professional->id, 'product_id' => $product->id, 'product_name' => $product->name,
                 // Preço para a equipe: valor fixo do produto ou regra da barbearia (1.20, R9). Normal e custo ficam copiados (R10).
-                'quantity' => $quantity, 'unit_price_cents' => $price = (int) Pricing::staffPrice($product, $this->context->organization())['cents'],
-                'regular_price_cents' => $product->price_cents, 'unit_cost_cents' => $product->cost_cents, 'total_cents' => $price * $quantity,
+                'quantity' => $quantity, 'unit_price_cents' => $price, 'charged' => $charged,
+                'regular_price_cents' => $product->price_cents ?? 0, 'unit_cost_cents' => $product->cost_cents, 'total_cents' => $price * $quantity,
                 'consumed_at' => $now, 'business_date' => $now->setTimezone($unit->timezone)->toDateString(),
                 'status' => ProfessionalConsumption::OPEN, 'created_by' => $actor->id,
             ]);
@@ -54,9 +57,10 @@ final class ManageConsumption
                 $consumption->id = (string) $data['id'];
             }
             $consumption->save();
-            StockLedger::move($product, $unit->id, StockMovement::STAFF_USE, -$quantity, ['reason' => 'Consumo de '.$professional->display_name]);
+            StockLedger::move($product, $unit->id, StockMovement::STAFF_USE, -$quantity, ['reason' => ($charged ? 'Consumo de ' : 'Retirada de material: ').$professional->display_name]);
             $this->audit->record('consumption.created', $consumption, null, [
                 'professional' => $professional->display_name, 'product' => $product->name, 'quantity' => $quantity, 'total' => Money::format($consumption->total_cents),
+                'charged' => $charged ? 'Cobrado' : 'Material da barbearia',
             ], $unit->id);
 
             return $consumption;

@@ -84,15 +84,15 @@ it('valida quantidade, rendimento, produto repetido e insumo sem custo (F2, F5, 
     $this->patchJson(api($s['org'], "/products/{$gel['id']}"), ['usage' => 'both', 'price_cents' => 3000])->assertOk()->assertJsonPath('data.usage_label', 'Venda e insumo');
 });
 
-it('insumo não é vendido na comanda nem lançado como consumo (F6)', function () {
+it('insumo não é vendido na comanda; retirado pelo profissional é material da barbearia (F6, 1.20b R1)', function () {
     $s = agendaScenario();
     ['blade' => $blade] = blades($s);
     $this->postJson(api($s['org'], "/products/{$blade}/stock"), ['unit_id' => $s['unit']->id, 'kind' => 'entry', 'quantity' => 100])->assertSuccessful();
 
     $this->postJson(api($s['org'], '/consumptions'), ['unit_id' => $s['unit']->id, 'product_id' => $blade, 'quantity' => 1, 'professional_id' => $s['joao']])
-        ->assertUnprocessable()->assertJsonPath('error.code', 'product_not_for_sale');
+        ->assertCreated()->assertJsonPath('data.charged', false)->assertJsonPath('data.total_label', 'R$ 0,00');
     $search = $this->getJson(api($s['org'], '/consumptions/products?unit_id='.$s['unit']->id.'&q=Lâmina'))->assertOk()->json('data');
-    expect($search)->toBe([]);
+    expect(array_column($search, 'name'))->toBe(['Lâmina']);
 
     $tab = payableTab($s);
     $open = $this->postJson(api($s['org'], "/tabs/{$tab['id']}/reopen"), ['version' => $tab['version']])->assertOk()->json('data');

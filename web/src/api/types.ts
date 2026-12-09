@@ -577,6 +577,9 @@ export type ProductRow = {
   has_staff_price: boolean
   package_units: number | null
   package_label: string | null
+  category: Option | null
+  staff_withdrawal: 'charged' | 'free'
+  staff_withdrawal_label: string
   // Só para quem vê custo (1.20)
   pricing?: 'fixed' | 'markup'
   pricing_label?: string
@@ -615,9 +618,13 @@ export type ProductDetail = ProductRow & {
   movements: { id: string; kind: string; kind_label: string; quantity: number; quantity_label: string; balance_after: number; reason: string | null; tab_label: string | null; cost_label: string | null; package_label: string | null; by: string | null; time: string }[]
   allowed_actions: string[]
   cost_history?: CostHistoryRow[]
+  forecast?: { out: number; per_day_label: string | null; days_left: number | null; label: string; restock: boolean }
+  withdrawals?: { professional: string; withdrawn: number; expected_label: string; difference_label: string; over: boolean }[]
 }
 
-export type ProductList = { data: ProductRow[]; meta: { exact_id: string | null; unit: Option; units: Option[]; allowed_actions: string[] } }
+export type ProductCategory = { id: string; name: string; status: 'active' | 'inactive'; products: number }
+
+export type ProductList = { data: ProductRow[]; meta: { exact_id: string | null; unit: Option; units: Option[]; categories: ProductCategory[]; allowed_actions: string[] } }
 
 /** Acerto de comissão e recibo (1.14). */
 export type PayoutRow = {
@@ -711,6 +718,9 @@ export type ConsumptionRow = {
   total_cents: number
   total_label: string
   staff_price: boolean
+  /** false = material da barbearia: sem valor, fora do acerto (1.20b). */
+  charged: boolean
+  charged_label: string | null
   at_label: string
   by: string | null
   status: 'open' | 'settled' | 'cancelled'

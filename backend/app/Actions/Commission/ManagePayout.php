@@ -164,7 +164,7 @@ final class ManagePayout
     /** @return Builder<ProfessionalConsumption> */
     private function openConsumption(Unit $unit, Professional $professional, string $until): Builder
     {
-        return ProfessionalConsumption::query()->where('unit_id', $unit->id)->where('professional_id', $professional->id)
+        return ProfessionalConsumption::query()->where('unit_id', $unit->id)->where('professional_id', $professional->id)->where('charged', true) // R4
             ->where('status', ProfessionalConsumption::OPEN)->where('business_date', '<=', $until)->orderBy('consumed_at');
     }
 

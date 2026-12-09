@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda, Percent, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda, Percent, Tags, TrendingDown, TrendingUp } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
-import type { PriceSuggestion, ProductDetail, ProductList, ProductRow } from '../api/types'
+import type { PriceSuggestion, ProductCategory, ProductDetail, ProductList, ProductRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { TeamConsumptionSheet } from '../components/commission/StaffAccount'
 import { MoneyField } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { BarcodeScanner } from '../components/products/BarcodeScanner'
+import { CategoriesSheet } from '../components/products/CategoriesSheet'
 import { PricingSheet } from '../components/products/PricingSheet'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -19,7 +20,7 @@ import { useDebounced, useDocumentTitle } from '../lib/hooks'
  * Produtos e estoque (1.10). Busca, saldo, situação e permissões vêm do servidor; a câmera e o
  * leitor só entregam o texto do código, e o servidor decide a que produto ele pertence.
  */
-type Filter = 'active' | 'low' | 'inactive'
+type Filter = 'active' | 'restock' | 'inactive'
 type Editing = { id: string } | { barcode: string | null } | null
 
 export function ProductsPage() {
@@ -36,8 +37,10 @@ export function ProductsPage() {
   const [notFound, setNotFound] = useState<string | null>(null)
   const [team, setTeam] = useState(false)
   const [pricing, setPricing] = useState(false)
+  const [category, setCategory] = useState<string>('')
+  const [managing, setManaging] = useState(false)
 
-  const params = new URLSearchParams({ status: filter === 'inactive' ? 'inactive' : 'active', ...(filter === 'low' ? { low: '1' } : {}), ...(q ? { q } : {}), ...(unitId ? { unit_id: unitId } : {}) })
+  const params = new URLSearchParams({ status: filter === 'inactive' ? 'inactive' : 'active', ...(filter === 'restock' ? { restock: '1' } : {}), ...(category ? { category } : {}), ...(q ? { q } : {}), ...(unitId ? { unit_id: unitId } : {}) })
   const list = useQuery({ queryKey: ['products', org.id, params.toString()], queryFn: () => api.get<ProductList>(`/organizations/${org.id}/products?${params}`), placeholderData: (p) => p })
   const meta = list.data?.meta
   const canCreate = meta?.allowed_actions.includes('create') ?? false
@@ -68,7 +71,7 @@ export function ProductsPage() {
       <PageHeader title="Produtos" description="O que a barbearia vende, com estoque por unidade."
         action={<div className="flex gap-2">
           {meta?.allowed_actions.includes('pricing') && <Button variant="secondary" icon={<Percent className="size-4" aria-hidden />} onClick={() => setPricing(true)}>Preços e margem</Button>}
-          {meta?.allowed_actions.includes('staff_consumption') && <Button variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} onClick={() => setTeam(true)}>Consumo da equipe</Button>}
+          {meta?.allowed_actions.includes('staff_consumption') && <Button variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} onClick={() => setTeam(true)}>Retiradas da equipe</Button>}
           {canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>}
         </div>} />
 
@@ -85,13 +88,26 @@ export function ProductsPage() {
           </Button>
         </form>
         <Segmented label="Mostrar" value={filter} onChange={setFilter}
-          options={[{ value: 'active', label: 'Ativos' }, { value: 'low', label: 'Estoque baixo' }, { value: 'inactive', label: 'Inativos' }]} />
+          options={[{ value: 'active', label: 'Ativos' }, { value: 'restock', label: 'Repor' }, { value: 'inactive', label: 'Inativos' }]} />
         {meta && meta.units.length > 1 && (
           <SelectField label="Unidade" value={meta.unit.id} onChange={(e) => setUnitId(e.target.value)}>
             {meta.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </SelectField>
         )}
       </div>
+
+      {meta && (meta.categories.length > 0 || canCreate) && (
+        <div className="-mt-1 mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Categoria">
+          {[{ id: '', name: 'Todas' }, ...meta.categories, { id: 'none', name: 'Sem categoria' }].map((c) => (
+            <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}
+              className={cx('min-h-9 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                category === c.id ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:bg-surface-2')}>
+              {c.name}
+            </button>
+          ))}
+          {canCreate && <Button size="sm" variant="ghost" icon={<Tags className="size-4" aria-hidden />} onClick={() => setManaging(true)}>Categorias</Button>}
+        </div>
+      )}
 
       {notFound && (
         <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line p-4">
@@ -102,7 +118,7 @@ export function ProductsPage() {
 
       {list.isPending ? <ListSkeleton /> : list.error ? <ErrorAlert error={list.error} /> : list.data.data.length === 0 ? (
         <EmptyState icon={<PackageOpen className="size-6" aria-hidden />}
-          title={q ? 'Nada encontrado' : filter === 'low' ? 'Nenhum produto com estoque baixo' : filter === 'inactive' ? 'Nenhum produto inativo' : 'Cadastre os produtos que você vende'}
+          title={q ? 'Nada encontrado' : filter === 'restock' ? 'Nada para repor agora' : filter === 'inactive' ? 'Nenhum produto inativo' : 'Cadastre os produtos que você vende'}
           description={q ? 'Confira o nome ou leia o código de novo.' : filter === 'active' ? 'Pomada, óleo, shampoo… com o código de barras, para vender bipando na comanda.' : undefined}
           action={canCreate && filter === 'active' && !q && <Button onClick={() => setEditing({ barcode: null })}>Cadastrar o primeiro</Button>} />
       ) : (
@@ -128,6 +144,7 @@ export function ProductsPage() {
             if (created) setOpenId(p.id)
           }} />
       )}
+      {managing && <CategoriesSheet orgId={org.id} onClose={() => setManaging(false)} onChanged={refresh} />}
       {pricing && <PricingSheet orgId={org.id} onClose={() => setPricing(false)} onApplied={refresh} />}
       {team && meta && <TeamConsumptionSheet orgId={org.id} unit={meta.unit} onClose={() => setTeam(false)} />}
     </>
@@ -227,10 +244,44 @@ function ProductSheet({ orgId, productId, unitId, onClose, onEdit, onChanged }: 
                 {p.package_units && <dd className="text-xs text-muted">{p.package_label ?? 'Embalagem'} com {p.package_units}</dd>}</div>
               <div><dt className="text-xs text-muted">Margem</dt><dd className="font-semibold text-ink">{p.margin?.margin_label ?? '—'}</dd>
                 {p.margin?.profit_label && <dd className="text-xs text-muted">Lucro {p.margin.profit_label} por unidade</dd>}</div>
-              <div><dt className="text-xs text-muted">Preço para a equipe</dt><dd className="font-semibold tabular-nums text-ink">{!p.for_sale ? '—' : p.staff_price_label}</dd>
-                {p.for_sale && <dd className="text-xs text-muted">{p.staff_price_source}</dd>}</div>
+              <div><dt className="text-xs text-muted">Quando o profissional retira</dt>
+                <dd className="font-semibold tabular-nums text-ink">{p.staff_withdrawal === 'free' ? 'Sem custo' : p.staff_price_label ?? '—'}</dd>
+                <dd className="text-xs text-muted">{p.staff_withdrawal === 'free' ? 'Material da barbearia' : `Cobrado · ${p.staff_price_source.toLowerCase()}`}</dd></div>
+              <div><dt className="text-xs text-muted">Categoria</dt><dd className="font-semibold text-ink">{p.category?.name ?? 'Sem categoria'}</dd></div>
               {p.staff_price_warning && <p className="col-span-2 text-xs text-warn">{p.staff_price_warning}</p>}
             </dl>
+          )}
+
+          {p.forecast && (
+            <section className={cx('rounded-2xl border p-4', p.forecast.restock ? 'border-warn bg-warn-soft' : 'border-line')}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-ink">{p.forecast.restock ? 'Hora de repor' : 'Previsão de reposição'}</h3>
+                  <p className="text-sm text-ink">{p.forecast.label}</p>
+                  {p.forecast.per_day_label && <p className="text-xs text-muted">Saída média de {p.forecast.per_day_label} nos últimos 30 dias.</p>}
+                </div>
+                {p.forecast.restock && <Badge tone="warn">Repor</Badge>}
+              </div>
+              {p.withdrawals && p.withdrawals.length > 0 && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="mb-1 text-xs text-muted">Últimos 30 dias · retirado por profissional × previsto pelo kit dos serviços pagos</p>
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-xs text-muted"><th className="py-1 font-medium">Profissional</th><th className="text-right font-medium">Retirou</th><th className="text-right font-medium">Previsto</th><th className="text-right font-medium">Diferença</th></tr></thead>
+                    <tbody>
+                      {p.withdrawals.map((w) => (
+                        <tr key={w.professional} className="border-t border-line/60">
+                          <td className="py-1.5 text-ink">{w.professional}</td>
+                          <td className="text-right tabular-nums">{w.withdrawn}</td>
+                          <td className="text-right tabular-nums">{w.expected_label}</td>
+                          <td className={cx('text-right font-semibold tabular-nums', w.over ? 'text-ink' : 'text-success')}>{w.difference_label}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-1 text-xs text-muted">Estimativa: usa o kit atual, e o que foi retirado antes do período pode ter sido usado nele.</p>
+                </div>
+              )}
+            </section>
           )}
 
           {p.cost_history && p.cost_history.length > 0 && (
@@ -385,6 +436,9 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
   const [staffPrice, setStaffPrice] = useState<number | null>(product?.staff_price_cents ?? null)
   const [usage, setUsage] = useState<ProductRow['usage']>(product?.usage ?? 'sale')
   const [pricing, setPricing] = useState<'fixed' | 'markup'>(product?.pricing ?? 'fixed')
+  const [categoryId, setCategoryId] = useState(product?.category?.id ?? '')
+  const [withdrawal, setWithdrawal] = useState<'charged' | 'free' | ''>(product?.staff_withdrawal ?? '')
+  const categories = useQuery({ queryKey: ['product-categories', orgId], queryFn: () => api.get<{ data: ProductCategory[] }>(`/organizations/${orgId}/product-categories`).then((r) => r.data) })
   const [markup, setMarkup] = useState(product?.markup_percent != null ? String(product.markup_percent) : '')
   const suggestion = usePriceSuggestion(orgId, cost, pricing === 'fixed' ? price : null, markup === '' ? null : Number(markup))
   const [active, setActive] = useState(product ? product.status === 'active' : true)
@@ -395,6 +449,7 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
       const body = {
         name, barcode: barcode.trim() || null, usage, price_cents: supply ? null : price, cost_cents: cost, staff_price_cents: supply ? null : staffPrice,
         status: active ? 'active' : 'inactive', pricing: supply ? 'fixed' : pricing, markup_percent: markup === '' ? null : Number(markup),
+        category_id: categoryId || null, ...(withdrawal ? { staff_withdrawal: withdrawal } : {}),
       }
       return product
         ? api.patch<{ data: ProductRow }>(`/organizations/${orgId}/products/${product.id}`, body)
@@ -419,7 +474,7 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
         </div>
         {other && <Button type="button" size="sm" variant="ghost" className="self-start" onClick={() => onOpenOther(other.id)}>Abrir {other.name}</Button>}
         <SelectField label="Uso" value={usage} onChange={(e) => setUsage(e.target.value as ProductRow['usage'])} error={fields.usage}
-          hint={usage === 'supply' ? 'Insumo é gasto nos serviços (lâmina, creme, gel): não é vendido nem consumido pela equipe.' : 'Produtos à venda também podem entrar na ficha técnica dos serviços.'}>
+          hint={usage === 'supply' ? 'Insumo é gasto nos serviços (lâmina, creme, gel) e não é vendido na comanda.' : 'Produtos à venda também podem entrar na ficha técnica dos serviços.'}>
           <option value="sale">Venda</option>
           <option value="supply">Insumo (uso nos serviços)</option>
           <option value="both">Venda e insumo</option>
@@ -464,6 +519,17 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
                 hint={`Quanto o profissional paga quando consome. Vazio: segue a regra da barbearia${product ? ` (hoje: ${product.staff_price_source.toLowerCase()})` : ''}. Zero: sem custo para a equipe.`} />
             </>
           )}
+        <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} error={fields.category_id}>
+          <option value="">Sem categoria</option>
+          {(categories.data ?? []).filter((c) => c.status === 'active' || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </SelectField>
+        <Segmented label="Quando o profissional retira" value={withdrawal || (usage === 'supply' ? 'free' : 'charged')} onChange={setWithdrawal}
+          options={[{ value: 'charged', label: 'Cobrar dele' }, { value: 'free', label: 'Material da barbearia' }]} />
+        <p className="-mt-2 text-sm text-muted">
+          {(withdrawal || (usage === 'supply' ? 'free' : 'charged')) === 'charged'
+            ? 'Vira consumo pelo preço da equipe e é descontado no acerto.'
+            : 'Sai do estoque em nome do profissional, sem custo para ele. Serve para conferir o gasto e prever a reposição.'}
+        </p>
         {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
         <button type="submit" hidden />
       </form>

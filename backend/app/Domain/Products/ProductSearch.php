@@ -13,7 +13,7 @@ final class ProductSearch
     public const LIMIT = 30;
 
     /**
-     * @param  array{q?: string|null, code?: string|null, status?: string|null, low?: bool, for_sale?: bool}  $filters
+     * @param  array{q?: string|null, code?: string|null, status?: string|null, low?: bool, for_sale?: bool, category?: string|null, restock?: bool}  $filters
      * @return array{items: list<array<string, mixed>>, exact: string|null}
      */
     public static function run(string $unitId, array $filters, bool $withCost = false): array
@@ -23,7 +23,7 @@ final class ProductSearch
         $key = Barcode::lookupKey($code !== '' ? $code : $q);
         $exact = $key === null ? null : Product::query()->where('barcode_key', $key)->value('id');
 
-        $query = Product::query()
+        $query = Product::query()->with('category')
             ->leftJoin('product_stocks as ps', fn ($j) => $j->on('ps.product_id', '=', 'products.id')->where('ps.unit_id', '=', $unitId))
             ->select('products.*', 'ps.quantity as stock_quantity', 'ps.min_quantity as stock_min');
         if ($code !== '') {
@@ -37,6 +37,15 @@ final class ProductSearch
         }
         if ($filters['for_sale'] ?? false) {
             $query->where('products.usage', '!=', Product::SUPPLY); // insumo não é vendido nem consumido (F6)
+        }
+        if (($filters['category'] ?? null) !== null) { // C3
+            $filters['category'] === 'none' ? $query->whereNull('products.category_id') : $query->where('products.category_id', $filters['category']);
+        }
+        if ($filters['restock'] ?? false) { // P3: no mínimo, sem estoque ou dura até 7 dias no ritmo de 30 dias
+            $query->whereRaw('(coalesce(ps.quantity, 0) <= 0 OR (ps.min_quantity > 0 AND ps.quantity <= ps.min_quantity)
+                OR coalesce(ps.quantity, 0) * ? <= ? * coalesce((SELECT -sum(sm.quantity) FROM stock_movements sm WHERE sm.product_id = products.id
+                AND sm.unit_id = ? AND sm.kind IN (\'sale\', \'sale_return\', \'staff_use\', \'staff_return\', \'loss\') AND sm.created_at >= ?), 0))',
+                [RestockForecast::DAYS, RestockForecast::RESTOCK_WITHIN, $unitId, RestockForecast::since()]);
         }
         if ($filters['low'] ?? false) {
             $query->whereRaw('(coalesce(ps.quantity, 0) <= 0 OR (ps.min_quantity > 0 AND ps.quantity <= ps.min_quantity))');
@@ -68,6 +77,8 @@ final class ProductSearch
             'staff_price_source' => $staff['label'],
             'has_staff_price' => $p->staff_price_cents !== null,
             'package_units' => $p->package_units, 'package_label' => $p->package_label,
+            'category' => $p->category === null ? null : ['id' => $p->category->id, 'name' => $p->category->name],
+            'staff_withdrawal' => $p->staff_withdrawal, 'staff_withdrawal_label' => Product::withdrawalLabel($p->staff_withdrawal),
             'status' => $p->status, 'status_label' => $p->status === Product::ACTIVE ? 'Ativo' : 'Inativo',
             'stock' => ['quantity' => $quantity, 'min' => $min, 'level' => $level, 'level_label' => ProductStock::levelLabel($level)],
         ] + ($withCost ? [
