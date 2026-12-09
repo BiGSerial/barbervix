@@ -35,9 +35,9 @@ final class CreateOrganization
     /**
      * @return array{organization: Organization, owner: User, temporary_password: string|null}
      */
-    public function __invoke(string $name, string $ownerName, string $ownerEmail, ?string $subdomain = null): array
+    public function __invoke(string $name, string $ownerName, string $ownerEmail, ?string $subdomain = null, bool $demo = false): array
     {
-        $result = Tenancy::centralDb()->transaction(function () use ($name, $ownerName, $ownerEmail, $subdomain) {
+        $result = Tenancy::centralDb()->transaction(function () use ($name, $ownerName, $ownerEmail, $subdomain, $demo) {
             $slug = $this->uniqueSlug($name);
             $organization = Organization::create([
                 'name' => $name,
@@ -47,6 +47,7 @@ final class CreateOrganization
             $organization->forceFill([
                 'subdomain' => $subdomain !== null ? Subdomain::normalize($subdomain) : (Subdomain::problem($slug) === null ? $slug : null),
                 'db_status' => Tenancy::enabled() ? 'provisioning' : 'shared',
+                'demo' => $demo, // S4, D1: só no cadastro
             ])->save();
 
             $temporaryPassword = null;

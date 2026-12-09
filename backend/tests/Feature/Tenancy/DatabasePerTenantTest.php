@@ -1,10 +1,13 @@
 <?php
 
+use App\Actions\Demo\RestoreDemo;
+use App\Actions\Organizations\CreateOrganization;
 use App\Domain\Access\SystemRole;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantDatabase;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -131,4 +134,16 @@ it('comandos agendados e migrations passam por todas as barbearias', function ()
         ->and(Artisan::call('barbervix:prune-time-off'))->toBe(0);
     $this->artisan('barbervix:tenants-migrate')->expectsOutputToContain('2 banco(s), 0 com falha')->assertSuccessful();
     expect(User::query()->count())->toBe(2);
+});
+
+it('demonstração com banco próprio: o job cria o banco e já entrega o cenário (S4)', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-03-10 15:00:00', 'America/Sao_Paulo'));
+    $result = app(CreateOrganization::class)('Demo Própria', 'Dono', 'demo-proprio@exemplo.com', 'demo-propria', true);
+    $org = $result['organization']->refresh();
+    expect($org->db_status)->toBe('ready')->and($org->demo)->toBeTrue();
+    expect(inTenant($org, 'tabs'))->toBeGreaterThan(40)
+        ->and(Tenancy::centralDb()->table('tabs')->count())->toBe(0);
+
+    app(RestoreDemo::class)($org, $result['owner']);
+    expect(inTenant($org, 'units'))->toBe(1);
 });

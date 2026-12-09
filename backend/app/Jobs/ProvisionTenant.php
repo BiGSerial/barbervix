@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Demo\RestoreDemo;
 use App\Actions\Organizations\CreateOrganization;
 use App\Models\Organization;
 use App\Models\User;
@@ -39,6 +40,10 @@ final class ProvisionTenant implements ShouldQueue
             $owner = $ownerId === null ? null : User::query()->whereKey($ownerId)->first();
             if ($owner !== null) {
                 Tenancy::run($org, fn () => app(CreateOrganization::class)->seed($org, $owner));
+            }
+            if ($org->demo) {
+                $org->forceFill(['db_status' => 'ready'])->save(); // a restauração entra no banco já pronto
+                app(RestoreDemo::class)($org, null); // S4: demonstração nasce com o cenário
             }
         } catch (Throwable $e) {
             // Sem DSN nem senha no registro: só a barbearia e o tipo do erro (ADR-0009).

@@ -70,6 +70,11 @@ final class MeController extends Controller
                 ], Screen::availableTo($m)),
                 'start_path' => $start?->path(),
                 'membership_id' => $m->id,
+                // S4: barbearia de demonstração; só o proprietário pode restaurar
+                'demo' => $organization->demo ? [
+                    'restored_at' => $organization->demo_restored_at?->toIso8601String(),
+                    'can_restore' => $m->role->key === 'owner',
+                ] : null,
                 'role' => ['key' => $m->role->key, 'name' => $m->role->name],
                 'permissions' => $m->role->permissions,
                 'all_units' => $m->all_units,

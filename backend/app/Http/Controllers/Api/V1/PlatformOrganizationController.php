@@ -59,8 +59,9 @@ final class PlatformOrganizationController extends Controller
             'owner_name' => ['required', 'string', 'min:2', 'max:120'],
             'owner_email' => ['required', 'string', 'email:rfc', 'max:254'],
             'subdomain' => ['required', 'string', 'max:40'],
+            'demo' => ['sometimes', 'boolean'],
         ]);
-        $result = $this->manage->create($this->actor($request), trim($data['name']), trim($data['owner_name']), $data['owner_email'], $data['subdomain']);
+        $result = $this->manage->create($this->actor($request), trim($data['name']), trim($data['owner_name']), $data['owner_email'], $data['subdomain'], (bool) ($data['demo'] ?? false));
 
         return response()->json(['data' => [
             ...$this->row($result['organization'], Tenancy::centralDb()->table('organization_user')->where('organization_id', $result['organization']->id)->count()),
@@ -101,6 +102,13 @@ final class PlatformOrganizationController extends Controller
     public function retry(Request $request, string $organization): JsonResponse
     {
         $org = $this->manage->retryProvision($this->actor($request), $this->find($organization));
+
+        return response()->json(['data' => $this->row($org, $this->membersOf($org))]);
+    }
+
+    public function restoreDemo(Request $request, string $organization): JsonResponse
+    {
+        $org = $this->manage->restoreDemo($this->actor($request), $this->find($organization));
 
         return response()->json(['data' => $this->row($org, $this->membersOf($org))]);
     }
@@ -152,6 +160,8 @@ final class PlatformOrganizationController extends Controller
             'provisioned_at' => $o->provisioned_at?->toIso8601String(),
             'created_at' => $o->created_at?->toIso8601String(),
             'members' => $members,
+            'demo' => $o->demo,
+            'demo_restored_at' => $o->demo_restored_at?->toIso8601String(),
             'unit_limit' => $o->unit_limit,
             'unit_limit_warning' => $unitsHint,
             'features' => array_map(fn (string $key) => [
@@ -162,6 +172,7 @@ final class PlatformOrganizationController extends Controller
                 $o->status === Organization::STATUS_ACTIVE && $situation[0] === 'active' ? 'suspend' : null,
                 $o->status === Organization::STATUS_SUSPENDED ? 'reactivate' : null,
                 $o->db_status === 'failed' ? 'retry_provision' : null,
+                $o->demo && $situation[0] === 'active' ? 'restore_demo' : null,
             ])),
         ];
     }

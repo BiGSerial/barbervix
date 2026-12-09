@@ -1,6 +1,6 @@
 # 15. Painel Vixforge (equipe da plataforma)
 
-[← Manual](README.md) · Base SaaS S3 · Perfil: administrador da plataforma (equipe Vixforge)
+[← Manual](README.md) · Base SaaS S3 e S4 · Perfil: administrador da plataforma (equipe Vixforge)
 
 Este capítulo é para a **equipe da Vixforge**, não para a barbearia. O painel cadastra as
 barbearias que usam o BarberVix e cuida do cadastro de cada uma. Ele **não mostra** clientes,
@@ -44,3 +44,28 @@ Toque na barbearia da lista.
   escolha dela reaparece se o recurso for religado.
 
 Toda ação do painel fica registrada na auditoria da plataforma (quem, quando e o que mudou).
+
+## Barbearia de demonstração
+Para apresentar o BarberVix a um cliente, cadastre uma barbearia com a opção **Barbearia de
+demonstração** ligada. Ela já nasce **viva**, com tudo no dia e na hora de hoje:
+- três barbeiros e a recepção;
+- clientes;
+- duas semanas de atendimentos pagos;
+- caixa aberto;
+- gente aguardando na fila e alguém na cadeira;
+- agenda do dia e de amanhã.
+
+A opção só existe no cadastro. Uma barbearia real nunca vira demonstração.
+
+![Barbearia de demonstração](img/15-demonstracao.png)
+
+Dentro dela, um aviso lembra que os dados são fictícios. Depois da apresentação, toque em
+**Restaurar demonstração**:
+- **Quem pode:** o proprietário, confirmando a senha, ou a Vixforge, pelo painel.
+- **O que acontece:** tudo o que foi feito é apagado, e a barbearia volta pronta para o próximo
+  cliente, de novo com os dados de hoje. Leva alguns segundos.
+- **Contas de equipe:** `recepcao@demo.barbervix.local` e `joao@demo.barbervix.local`, com senha
+  `demo12345`.
+
+Entre 21h e 8h a unidade está fechada. Por isso a fila aparece vazia, mas a agenda, o caixa e os
+relatórios continuam lá.

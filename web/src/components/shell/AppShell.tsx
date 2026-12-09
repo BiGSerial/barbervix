@@ -12,6 +12,7 @@ import { Avatar, BrandMark, Button, Kbd, Loading } from '../ui'
 import { cx } from '../../lib/cx'
 import { CommandPalette } from './CommandPalette'
 import { Credit } from './Credit'
+import { DemoBanner } from './DemoBanner'
 import { screenIcon } from './icons'
 
 /** Exige login (e troca de senha provisória) antes de qualquer tela interna. */
@@ -154,6 +155,7 @@ export function OrgLayout() {
             <Link to="/contingencia" className="font-semibold text-brand underline">Abrir modo contingência</Link>
           </p>
         )}
+        <DemoBanner org={org} />
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>

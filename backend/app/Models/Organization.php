@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $suspension_reason
  * @property Carbon|null $suspended_at
  * @property string|null $provision_owner_id
+ * @property bool $demo barbearia de demonstração (S4), só no cadastro
+ * @property Carbon|null $demo_restored_at
  */
 class Organization extends Model
 {
@@ -53,7 +55,7 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'unit_limit' => 'integer'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'demo' => 'boolean', 'demo_restored_at' => 'datetime', 'unit_limit' => 'integer'];
     }
 
     public function isActive(): bool

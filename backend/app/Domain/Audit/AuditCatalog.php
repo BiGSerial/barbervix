@@ -37,6 +37,7 @@ final class AuditCatalog
         'auth.password_reset_by_support' => 'Senha redefinida pelo suporte',
         'user.registered_by_invite' => 'Conta criada pelo convite',
         'organization.created' => 'Barbearia criada',
+        'demo.restored' => 'Demonstração restaurada',
         'organization.branding_updated' => 'Marca atualizada',
         'organization.logo_updated' => 'Logo atualizado',
         'organization.logo_removed' => 'Logo removido',

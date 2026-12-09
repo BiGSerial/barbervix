@@ -26,6 +26,8 @@ type PlatformOrg = {
   provisioned_at: string | null
   created_at: string | null
   members: number
+  demo: boolean
+  demo_restored_at: string | null
   unit_limit: number | null
   unit_limit_warning: string | null
   features: { key: string; label: string; enabled: boolean }[]
@@ -104,6 +106,7 @@ export function PlatformPage() {
                     <span className="block truncate font-semibold text-ink">{o.name}</span>
                     <span className="block truncate text-sm text-muted">{o.address ?? 'sem endereço'}</span>
                   </span>
+                  {o.demo && <Badge tone="brand">Demonstração</Badge>}
                   <span className="text-sm text-muted">{o.members} {o.members === 1 ? 'pessoa' : 'pessoas'}</span>
                   <Badge tone={o.situation_tone}>{o.situation_label}</Badge>
                 </Card>
@@ -137,7 +140,7 @@ function useSubdomainCheck(value: string, organizationId?: string) {
 function CreateDialog({ open, onOpenChange, domain, onCreated }: {
   open: boolean; onOpenChange: (o: boolean) => void; domain: string; onCreated: (c: Created) => void
 }) {
-  const [form, setForm] = useState({ name: '', owner_name: '', owner_email: '', subdomain: '' })
+  const [form, setForm] = useState({ name: '', owner_name: '', owner_email: '', subdomain: '', demo: false })
   const [touchedSub, setTouchedSub] = useState(false)
   const check = useSubdomainCheck(form.subdomain)
   const save = useMutation({
@@ -160,6 +163,8 @@ function CreateDialog({ open, onOpenChange, domain, onCreated }: {
           onChange={(e) => setForm((f) => ({ ...f, owner_name: e.target.value }))} />
         <TextField label="E-mail do proprietário" type="email" value={form.owner_email} required error={errs.owner_email}
           onChange={(e) => setForm((f) => ({ ...f, owner_email: e.target.value }))} />
+        <Switch label="Barbearia de demonstração" checked={form.demo} onChange={(demo) => setForm((f) => ({ ...f, demo }))}
+          description={form.demo ? 'Nasce com dados fictícios de hoje e pode ser restaurada a qualquer momento. Não dá para desfazer depois.' : 'Para apresentar o BarberVix a clientes. Só pode ser escolhida agora.'} />
         {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancelar</Button>
@@ -210,8 +215,11 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
     onSuccess: () => done('Alterações salvas.'), onError: fail,
   })
   const action = useMutation({
-    mutationFn: ({ path, body }: { path: 'suspend' | 'reactivate' | 'retry'; body?: unknown }) => api.post(`/platform/organizations/${org.id}/${path}`, body),
-    onSuccess: (_r, v) => { setSuspending(false); setReason(''); done(v.path === 'suspend' ? 'Barbearia suspensa.' : v.path === 'reactivate' ? 'Barbearia reativada.' : 'Criação do banco reiniciada.') },
+    mutationFn: ({ path, body }: { path: 'suspend' | 'reactivate' | 'retry' | 'restore-demo'; body?: unknown }) => api.post(`/platform/organizations/${org.id}/${path}`, body),
+    onSuccess: (_r, v) => {
+      setSuspending(false); setReason('')
+      done({ suspend: 'Barbearia suspensa.', reactivate: 'Barbearia reativada.', retry: 'Criação do banco reiniciada.', 'restore-demo': 'Demonstração restaurada com os dados de hoje.' }[v.path])
+    },
     onError: fail,
   })
   const limitValue = limit.trim() === '' ? null : Number(limit)
@@ -230,10 +238,13 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
           <div className="flex items-center gap-2"><Badge tone={org.situation_tone}>{org.situation_label}</Badge></div>
           <p className="text-sm text-muted">{org.database}</p>
           {org.suspension_reason && <p className="text-sm text-ink">Motivo da suspensão: {org.suspension_reason}</p>}
+          {org.demo && <p className="text-sm text-muted">Demonstração{org.demo_restored_at ? ` · restaurada em ${new Date(org.demo_restored_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</p>}
           <p className="text-sm text-muted">{org.members} {org.members === 1 ? 'pessoa' : 'pessoas'} na equipe · cadastrada em {org.created_at ? new Date(org.created_at).toLocaleDateString('pt-BR') : '—'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {can('retry_provision') && <Button size="sm" loading={action.isPending} onClick={() => action.mutate({ path: 'retry' })}>Tentar de novo</Button>}
             {can('reactivate') && <Button size="sm" loading={action.isPending} onClick={() => action.mutate({ path: 'reactivate' })}>Reativar</Button>}
+            {can('restore_demo') && <Button size="sm" variant="secondary" loading={action.isPending && action.variables?.path === 'restore-demo'}
+              onClick={() => action.mutate({ path: 'restore-demo' })}>Restaurar demonstração</Button>}
             {can('suspend') && !suspending && <Button size="sm" variant="secondary" onClick={() => setSuspending(true)}>Suspender</Button>}
           </div>
           {suspending && (

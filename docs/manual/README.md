@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** base SaaS S3 (painel Vixforge) · fotos de 08/12/2026.
+> **Versão do manual:** base SaaS S4 (demonstração restaurável) · fotos de 08/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -72,11 +72,16 @@ barbearia de demonstração e um dia de trabalho completo:
 - TV conectada;
 - recibo assinado.
 
-1. Apague e recrie o banco **local** de demonstração. Isso apaga tudo o que estiver nele:
-   `cd backend && php artisan migrate:fresh --seed`
+1. Recrie a demonstração **local** com os dados de hoje:
+   `cd backend && php artisan barbervix:demo-restore`. Num banco novo, use
+   `php artisan migrate:fresh --seed`, que apaga tudo o que estiver nele.
 2. Suba o sistema: `php artisan serve`, `php artisan reverb:start` e `cd web && npm run dev`.
 3. Rode o roteiro `cd web && npm run manual:capturas` durante o expediente da unidade de demonstração
-   (seg–sex 9h–19h, sáb 8h–14h), para a agenda ter horários livres.
+   (todos os dias, 8h–21h), para a agenda ter horários livres e a fila ter gente.
+
+> **Pendente (S4):** desde a S4, a demonstração já vem com caixa aberto, fila e histórico. Os passos
+> do roteiro que abriam o caixa e montavam o dia precisam ser ajustados a esse cenário antes da
+> próxima rodada completa de fotos (1.18 em diante).
 
 O roteiro só aceita endereço local (`localhost`) e falha se alguma tela não abrir. Nunca rode contra
 um ambiente com dados reais, porque as fotos vão para o repositório público.

@@ -42,6 +42,8 @@ export type MeOrganization = {
   permissions: string[]
   all_units: boolean
   units: { id: string; name: string; timezone: string }[]
+  /** S4: barbearia de demonstração (null nas reais) */
+  demo: { restored_at: string | null; can_restore: boolean } | null
 }
 
 export type Preferences = {

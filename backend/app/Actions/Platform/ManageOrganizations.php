@@ -2,6 +2,7 @@
 
 namespace App\Actions\Platform;
 
+use App\Actions\Demo\RestoreDemo;
 use App\Actions\Organizations\CreateOrganization;
 use App\Domain\Organizations\Features;
 use App\Exceptions\BusinessRuleException;
@@ -18,19 +19,22 @@ final class ManageOrganizations
 {
     public const RESERVE_DAYS = 90;
 
-    public function __construct(private readonly CreateOrganization $create) {}
+    public function __construct(private readonly CreateOrganization $create, private readonly RestoreDemo $restore) {}
 
     /**
      * P1/P2.
      *
      * @return array{organization: Organization, temporary_password: string|null}
      */
-    public function create(User $actor, string $name, string $ownerName, string $ownerEmail, string $subdomain): array
+    public function create(User $actor, string $name, string $ownerName, string $ownerEmail, string $subdomain, bool $demo = false): array
     {
         $this->assertSubdomain($subdomain, null);
-        $result = ($this->create)($name, $ownerName, $ownerEmail, $subdomain);
+        $result = ($this->create)($name, $ownerName, $ownerEmail, $subdomain, $demo);
+        if ($demo && ! Tenancy::enabled()) {
+            ($this->restore)($result['organization'], $actor); // banco único: o cenário entra agora (com bancos separados, o job faz)
+        }
         PlatformAdmin::audit($actor, 'platform.organization_created', $result['organization']->id, [
-            'name' => $name, 'subdomain' => Subdomain::normalize($subdomain), 'owner_account' => $result['temporary_password'] === null ? 'existente' : 'nova',
+            'name' => $name, 'subdomain' => Subdomain::normalize($subdomain), 'owner_account' => $result['temporary_password'] === null ? 'existente' : 'nova', 'demo' => $demo,
         ]);
 
         return ['organization' => $result['organization']->refresh(), 'temporary_password' => $result['temporary_password']];
@@ -128,6 +132,16 @@ final class ManageOrganizations
         }
 
         return $org->refresh();
+    }
+
+    /** S4, D2: restaurar a demonstração pelo painel. */
+    public function restoreDemo(User $actor, Organization $organization): Organization
+    {
+        if (! Tenancy::available($organization)) {
+            throw new BusinessRuleException('demo_restoring', 'O banco desta demonstração ainda não está pronto.', 409);
+        }
+
+        return ($this->restore)($organization, $actor);
     }
 
     private function assertSubdomain(string $subdomain, ?Organization $except): void

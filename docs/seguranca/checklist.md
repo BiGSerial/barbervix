@@ -119,6 +119,19 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Base SaaS S4 — revisão (demonstração restaurável)
+- Restaurar só em barbearia marcada **no cadastro** como demonstração; a marca não é editável depois
+  (testado: `PATCH demo` ignorado e restaurar barbearia real → 404). Proprietário com senha (limite
+  de tentativas) ou administrador da plataforma; outros perfis 403 (testado).
+- Tudo numa transação (falha mantém a demonstração como estava); trava por barbearia contra
+  restaurações simultâneas.
+- Auditoria e acertos de comissão continuam imutáveis: o gatilho só libera DELETE das linhas da
+  barbearia declarada na própria transação (`barbervix.audit_purge_org`); UPDATE e TRUNCATE seguem
+  recusados (testado, incluindo outra barbearia). Só a restauração da demonstração declara.
+- Isolamento: restaurar não toca outra barbearia (testado). Cenário com dados fictícios só (D9).
+- Contas `@demo.barbervix.local` recebem a senha de demonstração a cada restauração: nunca usar esse
+  domínio para pessoas reais.
+
 ## Base SaaS S3 — revisão (painel Vixforge)
 - Acesso só para `platform_admins`, concedido e retirado **só por comando** no servidor (nenhuma
   tela promove ninguém); os demais recebem 404 em todas as rotas `/platform` (testado). `/me` só

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
+use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -91,6 +92,7 @@ Route::prefix('v1')->group(function () {
             Route::post('organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend'])->whereUuid('organization');
             Route::post('organizations/{organization}/reactivate', [PlatformOrganizationController::class, 'reactivate'])->whereUuid('organization');
             Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
+            Route::post('organizations/{organization}/restore-demo', [PlatformOrganizationController::class, 'restoreDemo'])->whereUuid('organization');
         });
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
         Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
@@ -106,6 +108,7 @@ Route::prefix('v1')->group(function () {
             ->group(function () {
                 Route::get('home', HomeController::class);
 
+                Route::post('demo/restore', [DemoController::class, 'restore'])->middleware('throttle:sensitive');
                 Route::get('branding', [BrandingController::class, 'show']);
                 Route::patch('branding', [BrandingController::class, 'update']);
                 Route::post('branding/preview', [BrandingController::class, 'preview']);
