@@ -14,13 +14,19 @@ export type Palette = {
   soft_light: string
   soft_dark: string
   contrast_on_base: number
+  /** Tema de fundo da barbearia e seus tons (1.21). */
+  theme: string
+  tones: { light: Tones; dark: Tones }
 }
+
+export type Tones = { bg: string; surface: string; surface_2: string; line: string; ink: string; muted: string }
 
 export type Branding = {
   display_name: string
   color: string
   palette: Palette
   logo_url: string | null
+  tv_theme: 'dark' | 'light'
 }
 
 export type NavItem = { key: string; label: string; path: string; section: 'main' | 'settings' }
@@ -167,6 +173,10 @@ export type BrandingDetails = Branding & {
   default_color: string
   legal_name: string
   allowed_actions: string[]
+  saved_theme: string
+  saved_tv_theme: 'dark' | 'light'
+  customization: boolean
+  theme_options: { value: string; label: string; swatch: string[] }[]
 }
 
 export type CollectionMeta = { allowed_actions: string[] }
@@ -415,7 +425,7 @@ export type TvState = {
   current: TvCall | null
   history: TvCall[]
   server_time: string
-  organization: { name: string; palette: Palette; has_logo: boolean }
+  organization: { name: string; palette: Palette; has_logo: boolean; tv_theme: 'dark' | 'light' }
   realtime: { key: string; host: string; port: number; scheme: string; channel: string } | null
 }
 

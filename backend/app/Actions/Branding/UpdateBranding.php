@@ -4,6 +4,8 @@ namespace App\Actions\Branding;
 
 use App\Audit\AuditLogger;
 use App\Domain\Branding\BrandPalette;
+use App\Domain\Organizations\Features;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +14,7 @@ final class UpdateBranding
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** @param  array{display_name?: string|null, brand_color?: string}  $data */
+    /** @param  array{display_name?: string|null, brand_color?: string, theme?: string, tv_theme?: string}  $data */
     public function __invoke(Organization $organization, array $data): Organization
     {
         return DB::transaction(function () use ($organization, $data) {
@@ -22,6 +24,13 @@ final class UpdateBranding
             if (array_key_exists('display_name', $data)) {
                 $name = trim((string) $data['display_name']);
                 $org->display_name = $name === '' ? null : $name;
+            }
+            if (isset($data['theme']) || isset($data['tv_theme'])) {
+                if (! Features::enabled($org, Features::CUSTOMIZATION)) { // T6
+                    throw new BusinessRuleException('feature_unavailable', 'Temas não estão disponíveis para esta barbearia.', 403);
+                }
+                $org->theme = $data['theme'] ?? $org->theme;
+                $org->tv_theme = $data['tv_theme'] ?? $org->tv_theme;
             }
             if (isset($data['brand_color'])) {
                 $org->brand_color = BrandPalette::normalize($data['brand_color']);

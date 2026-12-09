@@ -55,12 +55,12 @@
 :root {
   color-scheme: light;
   /* Neutros quentes (creme), da identidade BarberVix. */
-  --bg: #f8f4ec;
-  --surface: #fffdf9;
-  --surface-2: #f1ebdf;
-  --line: #e6ddcc;
-  --ink: #1a1512;
-  --muted: #6b6156;
+  --bg: var(--t-bg-l, #f8f4ec);
+  --surface: var(--t-surface-l, #fffdf9);
+  --surface-2: var(--t-surface-2-l, #f1ebdf);
+  --line: var(--t-line-l, #e6ddcc);
+  --ink: var(--t-ink-l, #1a1512);
+  --muted: var(--t-muted-l, #6b6156);
   --accent: #9a5a22;
 
   --danger: #b42318;
@@ -88,12 +88,12 @@
 /* Superfície precisa bater com BrandPalette::DARK_SURFACE no backend. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e0b0a;
-  --surface: #1a1613;
-  --surface-2: #241e1a;
-  --line: #342b25;
-  --ink: #f3e9d8;
-  --muted: #b3a795;
+  --bg: var(--t-bg-d, #0e0b0a);
+  --surface: var(--t-surface-d, #1a1613);
+  --surface-2: var(--t-surface-2-d, #241e1a);
+  --line: var(--t-line-d, #342b25);
+  --ink: var(--t-ink-d, #f3e9d8);
+  --muted: var(--t-muted-d, #b3a795);
   --accent: #d59a62;
 
   --danger: #f4a39b;
@@ -160,6 +160,9 @@ h1, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .tv-avatar { color: white; background: color-mix(in oklab, var(--tone) 70%, black); box-shadow: 0 0 0 0.25em color-mix(in oklab, var(--tone) 45%, transparent); }
 .tv-pill { color: color-mix(in oklab, var(--tone) 60%, white); background: color-mix(in oklab, var(--tone) 16%, transparent); }
 .tv-dot { background: var(--tone); }
+/* TV no tema claro (1.21): texto do selo escurece para manter o contraste. */
+[data-theme='light'] .tv-pill { color: color-mix(in oklab, var(--tone) 45%, black); background: color-mix(in oklab, var(--tone) 18%, transparent); }
+[data-theme='light'] .tv-away { opacity: 0.85; }
 .tv-available .tv-dot, .tv-calling .tv-dot { animation: tv-dot 1.4s ease-in-out infinite; }
 .tv-ring { border: 0.5vh solid currentColor; color: color-mix(in oklab, var(--tone, white) 80%, white); animation: tv-ring 1.8s ease-out infinite; }
 .tv-expanded .tv-ring { color: white; }

@@ -242,3 +242,12 @@ it('a TV só mostra a foto de quem permitiu (1.19b, P5)', function () {
     $this->actingAs($barber)->patchJson('/api/v1/me/photo', ['visibility' => 'team_and_tv'])->assertOk();
     expect(collect(tv($token)->json('data.cards'))->firstWhere('id', $s['joao'])['photo_url'])->toContain('signature=');
 });
+
+it('a TV recebe o tema escolhido pela barbearia (1.21, T5)', function () {
+    $s = agendaScenario();
+    [, $token] = pairDisplay($s, newDisplay($s));
+    expect(tv($token)->json('data.organization.tv_theme'))->toBe('dark');
+    $this->patchJson(api($s['org'], '/branding'), ['tv_theme' => 'light', 'theme' => 'navy'])->assertOk();
+    expect(tv($token)->json('data.organization'))->toMatchArray(['tv_theme' => 'light'])
+        ->and(tv($token)->json('data.organization.palette.theme'))->toBe('navy');
+});

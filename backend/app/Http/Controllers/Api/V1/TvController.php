@@ -42,6 +42,7 @@ final class TvController extends Controller
             'organization' => [
                 'name' => $organization->publicName(),
                 'palette' => $organization->branding()['palette'],
+                'tv_theme' => $organization->effectiveTvTheme(), // 1.21 (T5)
                 'has_logo' => $organization->logo_path !== null,
             ],
             'realtime' => RealtimeAuth::clientConfig() === null ? null

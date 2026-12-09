@@ -1,6 +1,6 @@
 # 2. Administração: unidades, equipe, marca e histórico
 
-[← Manual](README.md) · Entregas 1.1, 1.1b e 1.1c · Perfis: proprietário e gerente
+[← Manual](README.md) · Entregas 1.1, 1.1b, 1.1c e 1.21 · Perfis: proprietário e gerente
 
 ## Unidades
 
@@ -66,6 +66,16 @@ tom para manter o texto legível (contraste AA).
 ![Marca da barbearia](img/02-marca.png)
 
 O logo aceita PNG, JPG ou WebP de até 2 MB. Fotos têm a localização e outros dados ocultos removidos.
+
+### Tema
+Em **Tema**, escolha os tons de fundo da barbearia: **Clássico** (creme), **Grafite**, **Azul noite**
+ou **Madeira**.
+- Ao tocar num tema, o app inteiro mostra a prévia. Para valer, toque em **Salvar marca**.
+- Claro ou escuro continua sendo escolha de cada pessoa, em **Minhas preferências**.
+- Todos os temas mantêm o texto legível (contraste AA), também com a cor da marca.
+- **Painel da TV:** *Escuro* (padrão) ou *Claro*. A TV muda sozinha em alguns segundos.
+
+![Tema da barbearia](img/02-tema.png)
 
 ## Histórico
 

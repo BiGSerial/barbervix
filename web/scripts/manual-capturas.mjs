@@ -126,7 +126,12 @@ await step('convite pelo link', async () => {
   await m.goto(`${WEB}/convite/${token}`); await settle(m, 800)
   await shot(m, '02-convite')
 })
-await step('marca', async () => { await owner.goto(`${base}/configuracoes/marca`); await shot(owner, '02-marca') })
+await step('marca', async () => {
+  await owner.goto(`${base}/configuracoes/marca`); await shot(owner, '02-marca')
+  await owner.getByRole('radio', { name: /Grafite/ }).click(); await settle(owner, 800) // só prévia: não salva
+  await owner.getByRole('heading', { name: 'Tema' }).scrollIntoViewIfNeeded()
+  await shot(owner, '02-tema')
+})
 
 // ---------------------------------------------------------------- 1.2 — cadastros
 await step('profissionais', async () => { await owner.goto(`${base}/profissionais`); await shot(owner, '03-profissionais') })

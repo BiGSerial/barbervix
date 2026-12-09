@@ -43,6 +43,12 @@ export function applyPalette(p: Palette) {
       '--brand-soft-light': p.soft_light,
       '--brand-soft-dark': p.soft_dark,
     }
+    // Tons do tema da barbearia (1.21): o CSS escolhe o claro ou o escuro conforme a preferência.
+    if (p.tones) {
+      for (const mode of ['light', 'dark'] as const) {
+        for (const [key, value] of Object.entries(p.tones[mode])) vars[`--t-${key.replace('_', '-')}-${mode === 'light' ? 'l' : 'd'}`] = value
+      }
+    }
     for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.base)
   }

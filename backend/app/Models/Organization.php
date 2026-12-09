@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Domain\Branding\BrandPalette;
+use App\Domain\Branding\ThemePresets;
+use App\Domain\Organizations\Features;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -17,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $logo_path
  * @property Carbon|null $logo_updated_at
  * @property array<string, mixed>|null $pricing regras de preço (1.20)
+ * @property string $theme tema de fundo (1.21)
+ * @property string $tv_theme dark|light
+ * @property array<string, bool>|null $features chaves de recurso (1.21)
  */
 class Organization extends Model
 {
@@ -28,11 +33,13 @@ class Organization extends Model
 
     protected $attributes = [
         'brand_color' => BrandPalette::DEFAULT_COLOR,
+        'theme' => ThemePresets::DEFAULT,
+        'tv_theme' => 'dark',
     ];
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array'];
     }
 
     public function isActive(): bool
@@ -50,7 +57,19 @@ class Organization extends Model
     {
         return $this->logo_path !== null
             || $this->display_name !== null
-            || $this->brand_color !== BrandPalette::DEFAULT_COLOR;
+            || $this->brand_color !== BrandPalette::DEFAULT_COLOR
+            || $this->effectiveTheme() !== ThemePresets::DEFAULT;
+    }
+
+    /** Tema em uso: o salvo, se a personalização estiver ligada (1.21, T6). */
+    public function effectiveTheme(): string
+    {
+        return Features::enabled($this, Features::CUSTOMIZATION) ? $this->theme : ThemePresets::DEFAULT;
+    }
+
+    public function effectiveTvTheme(): string
+    {
+        return Features::enabled($this, Features::CUSTOMIZATION) ? $this->tv_theme : 'dark';
     }
 
     /**
@@ -63,7 +82,8 @@ class Organization extends Model
         return [
             'display_name' => $this->publicName(),
             'color' => $this->brand_color,
-            'palette' => BrandPalette::from($this->brand_color),
+            'palette' => BrandPalette::from($this->brand_color, $this->effectiveTheme()),
+            'tv_theme' => $this->effectiveTvTheme(),
             // Versão na URL invalida o cache do navegador quando o logo muda.
             'logo_url' => $this->logo_path === null ? null
                 : "/api/v1/organizations/{$this->id}/branding/logo?v=".$this->logo_updated_at?->getTimestamp(),

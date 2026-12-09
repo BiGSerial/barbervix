@@ -45,7 +45,7 @@ export function TvPage() {
   const [token, setToken] = useState<string | null>(readToken)
   useEffect(() => {
     document.title = 'Painel · BarberVix'
-    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.dataset.theme = 'dark' // até o servidor dizer o tema da TV (1.21)
   }, [])
 
   const unpair = useCallback(() => {
@@ -154,6 +154,8 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
 
   const palette = state?.organization.palette
   useEffect(() => { if (palette) applyPalette(palette) }, [palette])
+  const tvTheme = state?.organization.tv_theme
+  useEffect(() => { if (tvTheme) document.documentElement.dataset.theme = tvTheme }, [tvTheme])
 
   useEffect(() => {
     if (!state?.organization.has_logo) return

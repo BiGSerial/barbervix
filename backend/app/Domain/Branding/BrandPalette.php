@@ -25,9 +25,6 @@ final class BrandPalette
     /** Creme da identidade: clareia a marca no tema escuro sem ficar rosado/acinzentado. */
     private const CREAM = '#F5E9D3';
 
-    /** Fundo do tema escuro da interface (precisa bater com o CSS do web). */
-    private const DARK_SURFACE = '#1A1613';
-
     public static function normalize(string $hex): string
     {
         $hex = strtoupper(trim($hex));
@@ -42,12 +39,16 @@ final class BrandPalette
      * @return array{
      *     base: string, on_base: string, hover: string,
      *     text_light: string, text_dark: string,
-     *     soft_light: string, soft_dark: string, contrast_on_base: float
+     *     soft_light: string, soft_dark: string, contrast_on_base: float,
+     *     theme: string, tones: array{light: array<string, string>, dark: array<string, string>}
      * }
      */
-    public static function from(string $hex): array
+    public static function from(string $hex, string $theme = ThemePresets::DEFAULT): array
     {
         $base = self::normalize($hex);
+        $tones = ThemePresets::tones($theme);
+        $lightSurface = $tones['light']['surface'];
+        $darkSurface = $tones['dark']['surface'];
         $onBase = self::contrast($base, self::WHITE) >= self::contrast($base, self::INK) ? self::WHITE : self::INK;
         // Tons médios não chegam a 4,5:1 nem com branco nem com preto: o botão escurece/clareia o mínimo necessário.
         $base = self::adjustUntilReadable($base, $onBase, $onBase === self::WHITE ? '#000000' : '#FFFFFF');
@@ -59,12 +60,16 @@ final class BrandPalette
             'on_base' => $onBase,
             'hover' => $onBase === self::WHITE ? self::mix($base, '#000000', 0.15) : self::mix($base, '#FFFFFF', 0.15),
             // Cor da marca usada como TEXTO sobre fundo claro / escuro, ajustada até contraste AA.
-            'text_light' => self::adjustUntilReadable($base, self::WHITE, '#000000'),
-            'text_dark' => self::adjustUntilReadable($base, self::DARK_SURFACE, self::CREAM),
+            // 1.21 (T2): ajustada contra a superfície do tema da barbearia.
+            'text_light' => self::adjustUntilReadable($base, $lightSurface, '#000000'),
+            'text_dark' => self::adjustUntilReadable($base, $darkSurface, self::CREAM),
             // Fundos suaves (item de menu ativo, seleção).
-            'soft_light' => self::mix($base, '#FFFFFF', 0.88),
-            'soft_dark' => self::mix($base, self::DARK_SURFACE, 0.75),
+            'soft_light' => self::mix($base, $lightSurface, 0.88),
+            'soft_dark' => self::mix($base, $darkSurface, 0.75),
             'contrast_on_base' => round(self::contrast($base, $onBase), 2),
+            // Tons do tema (1.21, T4): fundo, superfícies, linha e textos dos modos claro e escuro.
+            'theme' => array_key_exists($theme, array_flip(ThemePresets::keys())) ? $theme : ThemePresets::DEFAULT,
+            'tones' => $tones,
         ];
     }
 

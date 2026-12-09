@@ -6,6 +6,8 @@ use App\Actions\Branding\SaveLogo;
 use App\Actions\Branding\UpdateBranding;
 use App\Domain\Access\Permission;
 use App\Domain\Branding\BrandPalette;
+use App\Domain\Branding\ThemePresets;
+use App\Domain\Organizations\Features;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BrandingRequest;
 use App\Http\Requests\LogoRequest;
@@ -14,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -26,7 +29,7 @@ final class BrandingController extends Controller
 
     public function update(BrandingRequest $request, UpdateBranding $update, TenantContext $context): JsonResponse
     {
-        /** @var array{display_name?: string|null, brand_color?: string} $data */
+        /** @var array{display_name?: string|null, brand_color?: string, theme?: string, tv_theme?: string} $data */
         $data = $request->validated();
         $update($context->organization(), $data);
 
@@ -37,9 +40,9 @@ final class BrandingController extends Controller
     public function preview(Request $request): JsonResponse
     {
         $this->authorizePermission(Permission::OrganizationManage);
-        $data = $request->validate(['brand_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/']]);
+        $data = $request->validate(['brand_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'theme' => ['sometimes', Rule::in(ThemePresets::keys())]]);
 
-        return response()->json(['data' => ['palette' => BrandPalette::from($data['brand_color'])]]);
+        return response()->json(['data' => ['palette' => BrandPalette::from($data['brand_color'], $data['theme'] ?? ThemePresets::DEFAULT)]]);
     }
 
     public function storeLogo(LogoRequest $request, SaveLogo $save, TenantContext $context): JsonResponse
@@ -83,6 +86,10 @@ final class BrandingController extends Controller
         return response()->json(['data' => $org->branding() + [
             'default_color' => BrandPalette::DEFAULT_COLOR,
             'legal_name' => $org->name,
+            // 1.21: temas disponíveis e se a personalização está ligada (T6).
+            'saved_theme' => $org->theme, 'saved_tv_theme' => $org->tv_theme,
+            'customization' => Features::enabled($org, Features::CUSTOMIZATION),
+            'theme_options' => ThemePresets::options(),
             'allowed_actions' => $context->can(Permission::OrganizationManage) ? ['update'] : [],
         ]]);
     }

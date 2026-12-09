@@ -6,7 +6,7 @@ import { api } from '../api/client'
 import type { BrandingDetails, Palette } from '../api/types'
 import { useCurrentOrg, useMe } from '../auth/session'
 import { applyAppearance, cachedAppearance } from '../lib/appearance'
-import { BrandMark, Button, Card, ErrorAlert, PageHeader, Skeleton, TextField } from '../components/ui'
+import { BrandMark, Button, Card, ErrorAlert, PageHeader, Segmented, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDebounced, useDocumentTitle } from '../lib/hooks'
@@ -51,12 +51,15 @@ function BrandingForm({ orgId, data, onSaved }: { orgId: string; data: BrandingD
   const [color, setColor] = useState(data.color)
   const hex = /^#[0-9a-fA-F]{6}$/.test(color) ? color.toUpperCase() : null
   const debouncedHex = useDebounced(hex, 200)
+  const [theme, setTheme] = useState(data.palette.theme)
+  const [tvTheme, setTvTheme] = useState(data.tv_theme)
   const dirty = (name.trim() || null) !== (data.display_name === data.legal_name ? null : data.display_name) || hex !== data.color
+    || theme !== data.palette.theme || tvTheme !== data.tv_theme
 
   // Prévia calculada no servidor: a mesma paleta que será usada depois de salvar.
   const preview = useQuery({
-    queryKey: ['branding-preview', orgId, debouncedHex],
-    queryFn: () => api.post<{ data: { palette: Palette } }>(`/organizations/${orgId}/branding/preview`, { brand_color: debouncedHex }),
+    queryKey: ['branding-preview', orgId, debouncedHex, theme],
+    queryFn: () => api.post<{ data: { palette: Palette } }>(`/organizations/${orgId}/branding/preview`, { brand_color: debouncedHex, theme }),
     enabled: !!debouncedHex,
     staleTime: Infinity,
     placeholderData: (prev) => prev,
@@ -78,7 +81,10 @@ function BrandingForm({ orgId, data, onSaved }: { orgId: string; data: BrandingD
   }, [])
 
   const save = useMutation({
-    mutationFn: () => api.patch<{ data: BrandingDetails }>(`/organizations/${orgId}/branding`, { display_name: name.trim() || null, brand_color: hex ?? color }),
+    mutationFn: () => api.patch<{ data: BrandingDetails }>(`/organizations/${orgId}/branding`, {
+      display_name: name.trim() || null, brand_color: hex ?? color,
+      ...(data.customization ? { theme, tv_theme: tvTheme } : {}),
+    }),
     onSuccess: (res) => {
       toast.success('Marca atualizada.')
       onSaved(res.data)
@@ -141,6 +147,32 @@ function BrandingForm({ orgId, data, onSaved }: { orgId: string; data: BrandingD
               </p>
             )}
           </fieldset>
+        </Card>
+
+        <Card as="section" className="flex flex-col gap-5 p-5 sm:p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Tema</h2>
+            <p className="text-sm text-muted">Os tons de fundo da barbearia. Cada pessoa continua escolhendo claro ou escuro nas preferências.</p>
+          </div>
+          {!data.customization ? (
+            <p className="rounded-xl bg-surface-2 p-3 text-sm text-muted">Temas não estão disponíveis para esta barbearia. Usamos o Clássico.</p>
+          ) : (
+            <>
+              <div role="radiogroup" aria-label="Tema" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {data.theme_options.map((o) => (
+                  <button key={o.value} type="button" role="radio" aria-checked={theme === o.value} onClick={() => setTheme(o.value)}
+                    className={cx('flex flex-col gap-2 rounded-2xl border p-2 text-left transition', theme === o.value ? 'border-brand ring-2 ring-brand' : 'border-line hover:bg-surface-2')}>
+                    <span className="grid h-14 grid-cols-4 overflow-hidden rounded-xl border border-line" aria-hidden>
+                      {o.swatch.map((c, i) => <span key={i} style={{ background: c }} />)}
+                    </span>
+                    <span className="flex items-center justify-between gap-1 px-1 text-sm font-medium text-ink">{o.label}{theme === o.value && <Check className="size-4 text-brand-text" aria-hidden />}</span>
+                  </button>
+                ))}
+              </div>
+              <Segmented label="Painel da TV" value={tvTheme} onChange={setTvTheme}
+                options={[{ value: 'dark', label: 'Escuro' }, { value: 'light', label: 'Claro' }]} />
+            </>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" loading={save.isPending} disabled={!dirty}>Salvar marca</Button>
             {hex !== data.default_color && (
@@ -162,10 +194,11 @@ function BrandingForm({ orgId, data, onSaved }: { orgId: string; data: BrandingD
 }
 
 function PreviewCard({ name, logoUrl, palette, dark }: { name: string; logoUrl: string | null; palette: Palette; dark: boolean }) {
-  // Mesmos tons das superfícies do app (index.css).
-  const bg = dark ? '#1A1613' : '#FFFDF9'
-  const text = dark ? '#F3E9D8' : '#1A1512'
-  const muted = dark ? '#B3A795' : '#6B6156'
+  // Tons do tema calculados pelo servidor (1.21).
+  const t = dark ? palette.tones.dark : palette.tones.light
+  const bg = t.surface
+  const text = t.ink
+  const muted = t.muted
   return (
     <div className="overflow-hidden rounded-2xl border border-line shadow-card" style={{ background: bg, color: text }}>
       <div className="flex items-center gap-3 p-4">

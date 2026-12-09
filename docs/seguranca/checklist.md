@@ -119,6 +119,14 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.21 — revisão (temas e cores)
+- Tema e tema da TV são chaves de listas fechadas (validação + CHECK no banco): nenhuma cor ou CSS
+  livre chega a outras telas (sem injeção de estilo). Testado com valor fora da lista.
+- Contraste AA de todos os temas, nos dois modos, com cores da marca extremas (testado).
+- Só `organization.manage` troca (testado); chave `customization` desligada recusa e volta ao padrão
+  sem apagar a escolha (testado); auditoria na mesma transação.
+- LGPD: nenhum dado pessoal.
+
 ## Entrega 1.20b — revisão (categorias e retirada pelo profissional)
 - Categorias: criar/alterar só `products.manage`; nome único por barbearia (índice no banco),
   limite de 50 com trava; isolamento por barbearia (`BelongsToOrganization`). Testado.
