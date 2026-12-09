@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\Station;
 use App\Models\Unit;
 use App\Models\Visit;
+use App\Support\UserPhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -54,7 +55,9 @@ final class QueueBoard
         $own = $this->access->ownProfessionalId();
         $professionals = [];
         $manage = $this->access->canManage($unit);
-        foreach (Availability::professionalsOf($unit) as $p) {
+        $pros = Availability::professionalsOf($unit);
+        $photos = UserPhoto::forProfessionals(array_map(fn ($p) => $p->id, $pros)); // 1.19b
+        foreach ($pros as $p) {
             $current = $active->first(fn (Visit $v) => $v->professional_id === $p->id);
             $info = $plan->professionals[$p->id] ?? ['free' => null, 'count' => 0, 'working' => false];
             $closed = $closures->professionals[$p->id] ?? null;
@@ -63,6 +66,7 @@ final class QueueBoard
                 'id' => $p->id,
                 'name' => $p->display_name,
                 'is_me' => $p->id === $own,
+                'photo_url' => $photos[$p->id] ?? null,
                 'can_call' => $this->access->canCallFor($unit, $p->id),
                 'busy' => $current !== null,
                 'day_station_id' => DayStation::current($unit, $p->id)?->id, // 1.13

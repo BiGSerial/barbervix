@@ -20,6 +20,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property bool $must_change_password
  * @property Carbon|null $last_login_at
  * @property array<string, mixed>|null $preferences
+ * @property string|null $photo_path
+ * @property Carbon|null $photo_updated_at
+ * @property string $photo_visibility
+ * @property Carbon|null $photo_visibility_at
  */
 class User extends Authenticatable
 {
@@ -34,11 +38,14 @@ class User extends Authenticatable
         'must_change_password' => false,
         'status' => self::STATUS_ACTIVE,
         'preferences' => '{}',
+        'photo_path' => null, // 1.19b
+        'photo_updated_at' => null,
+        'photo_visibility' => 'team',
     ];
 
     protected $fillable = ['name', 'email', 'password', 'must_change_password', 'status'];
 
-    protected $hidden = ['password', 'remember_token', 'email_hash'];
+    protected $hidden = ['password', 'remember_token', 'email_hash', 'photo_path'];
 
     protected function casts(): array
     {
@@ -46,6 +53,8 @@ class User extends Authenticatable
             'email' => 'encrypted',
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'photo_updated_at' => 'datetime',
+            'photo_visibility_at' => 'datetime',
             'must_change_password' => 'boolean',
             'password' => 'hashed',
             'preferences' => 'array',

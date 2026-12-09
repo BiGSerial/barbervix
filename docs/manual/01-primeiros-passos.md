@@ -45,3 +45,12 @@ qualquer aparelho:
 - **Abrir primeiro:** a tela que abre quando você entra.
 
 ![Minhas preferências](img/01-preferencias.png)
+
+### Foto de perfil
+No alto de **Minhas preferências**, toque em **Colocar foto**. No celular, dá para tirar a foto na
+hora.
+- A foto é cortada em quadrado e guardada **sem localização nem dados do aparelho**.
+- **Onde a foto aparece:**
+  - *Só para a equipe* (padrão): no menu, na fila e na equipe;
+  - *Equipe e TV*: também no painel da TV, que os clientes veem.
+- **Remover** apaga a foto na hora e volta às iniciais.

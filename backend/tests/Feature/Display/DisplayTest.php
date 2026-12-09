@@ -4,7 +4,9 @@ use App\Domain\Access\SystemRole;
 use App\Events\UnitChanged;
 use App\Models\AuditLog;
 use App\Models\Display;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 function newDisplay(array $s, array $extra = []): string
@@ -223,4 +225,20 @@ it('só a gerência muda o modelo da tela e a mudança fica no histórico', func
     $this->patchJson(api($s['org'], "/displays/{$display}"), ['layout' => 'calls'])->assertOk()->assertJsonPath('data.layout', 'calls');
     $change = collect($this->getJson(api($s['org'], '/audit-logs?category=displays'))->json('data.0.changes'))->firstWhere('field', 'layout');
     expect($change)->toMatchArray(['label' => 'Modelo da tela', 'from' => 'Profissionais', 'to' => 'Chamadas']);
+});
+
+it('a TV só mostra a foto de quem permitiu (1.19b, P5)', function () {
+    Storage::fake('local');
+    $s = agendaScenario();
+    $barber = makeMember($s['org'], SystemRole::Professional);
+    $this->patchJson(api($s['org'], "/professionals/{$s['joao']}"), ['membership_id' => membershipOf($barber, $s['org'])->id])->assertOk();
+    [, $token] = pairDisplay($s, newDisplay($s));
+
+    $this->actingAs($barber);
+    $this->post('/api/v1/me/photo', ['photo' => UploadedFile::fake()->image('j.jpg', 400, 400)], ['Accept' => 'application/json'])->assertOk();
+    at('10:00');
+    expect(collect(tv($token)->json('data.cards'))->firstWhere('id', $s['joao'])['photo_url'])->toBeNull();
+
+    $this->actingAs($barber)->patchJson('/api/v1/me/photo', ['visibility' => 'team_and_tv'])->assertOk();
+    expect(collect(tv($token)->json('data.cards'))->firstWhere('id', $s['joao'])['photo_url'])->toContain('signature=');
 });

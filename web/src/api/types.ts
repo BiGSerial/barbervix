@@ -47,7 +47,7 @@ export type Preferences = {
 }
 
 export type Me = {
-  user: { id: string; name: string; email: string; must_change_password: boolean; preferences: Preferences }
+  user: { id: string; name: string; email: string; must_change_password: boolean; preferences: Preferences; photo_url: string | null; photo_visibility: 'team' | 'team_and_tv' }
   preference_options: { start_page: { key: string; label: string }[] }
   organizations: MeOrganization[]
   invitations: MyInvitation[]
@@ -132,7 +132,7 @@ export type Role = {
 
 export type Member = {
   id: string
-  user: { id: string; name: string; email: string | null }
+  user: { id: string; name: string; email: string | null; photo_url: string | null }
   role: { id: string; key: string; name: string }
   all_units: boolean
   units: { id: string; name: string }[]
@@ -360,7 +360,7 @@ export type QueueBoard = {
   finished: Visit[]
   expected: Appointment[]
   professionals: {
-    id: string; name: string; is_me: boolean; can_call: boolean; busy: boolean; waiting_for: number; day_station_id: string | null
+    id: string; name: string; is_me: boolean; photo_url: string | null; can_call: boolean; busy: boolean; waiting_for: number; day_station_id: string | null
     free_label: string | null; queue_closed: QueueClosure | null; allowed_actions: string[]
   }[]
   stations: Option[]
@@ -404,7 +404,7 @@ export type TvCall = {
   location: string | null; second_call: boolean; status: 'called' | 'in_service' | 'done'; status_label: string
 }
 
-export type TvCard = { id: string; name: string; initials: string; status: 'calling' | 'in_service' | 'break' | 'away' | 'available'; status_label: string; detail: string | null; queue: number }
+export type TvCard = { id: string; name: string; initials: string; photo_url: string | null; status: 'calling' | 'in_service' | 'break' | 'away' | 'available'; status_label: string; detail: string | null; queue: number }
 
 export type TvState = {
   display: { name: string; sound: boolean; highlight_sec: number; show_professional: boolean; layout: 'professionals' | 'calls' }

@@ -119,6 +119,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.19b — revisão (foto de perfil)
+- Upload: tipos fechados (sem SVG), limite de tamanho e dimensões, `throttle:sensitive`; arquivo
+  decodificado e regravado como JPEG (EXIF/GPS/conteúdo escondido descartados; testado com bloco
+  EXIF falso).
+- Disco privado; servida só por link assinado com validade de 24 h, `nosniff` e tipo fixo; o caminho
+  interno nunca sai na API (testado). Link adulterado ou sem assinatura: 403 (testado).
+- Só a própria pessoa troca, remove ou muda a visibilidade. A TV só recebe a foto com
+  `team_and_tv` (testado).
+- LGPD: inventário T27; remover apaga o arquivo na hora (testado).
+
 ## Entrega 1.19 — revisão (meus horários)
 - Rotas `me/schedule/*` não recebem id de profissional: vem do vínculo do acesso. Outra pessoa não
   remove o bloqueio de ninguém (404, testado); outra organização recebe 404.

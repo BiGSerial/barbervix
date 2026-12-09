@@ -208,8 +208,10 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'succ
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', tones)}>{children}</span>
 }
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
-  const sizes = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg' }[size]
+export function Avatar({ name, size = 'md', src }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl'; src?: string | null }) {
+  const sizes = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg', xl: 'size-24 text-3xl' }[size]
+  // Foto de perfil (1.19b): link assinado vindo do servidor; sem foto, as iniciais.
+  if (src) return <img src={src} alt="" aria-hidden className={cx('shrink-0 rounded-full object-cover', sizes)} />
   return (
     <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-brand-soft font-semibold text-brand-text', sizes)}>
       {initials(name)}

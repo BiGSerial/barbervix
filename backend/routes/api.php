@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\OwnScheduleController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
+use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -63,12 +64,17 @@ Route::prefix('v1')->group(function () {
         Route::post('tv/realtime/auth', [TvController::class, 'realtimeAuth']);
     });
     Route::get('realtime/config', [RealtimeController::class, 'config']);
+    // Foto de perfil: só com link assinado e com validade (1.19b, P3).
+    Route::get('photos/{user}', [PhotoController::class, 'show'])->whereUuid('user')->middleware('signed:relative')->name('photos.show');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:sensitive');
         Route::get('me', MeController::class);
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
+        Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
+        Route::patch('me/photo', [PhotoController::class, 'update']);
+        Route::delete('me/photo', [PhotoController::class, 'destroy']);
         Route::post('invitations/{token}/accept', [InvitationResponseController::class, 'acceptByToken'])->middleware('throttle:invite');
         Route::post('me/invitations/{invitation}/accept', [InvitationResponseController::class, 'accept'])->whereUuid('invitation');
         Route::post('me/invitations/{invitation}/decline', [InvitationResponseController::class, 'decline'])->whereUuid('invitation');

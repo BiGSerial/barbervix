@@ -93,6 +93,7 @@ final class MeController extends Controller
                 'email' => $user->email,
                 'must_change_password' => $user->must_change_password,
                 'preferences' => $preferences,
+                ...PhotoController::describe($user), // 1.19b
             ],
             'preference_options' => [
                 'start_page' => array_map(fn (string $key) => [

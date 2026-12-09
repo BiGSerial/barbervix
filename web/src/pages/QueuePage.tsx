@@ -282,7 +282,7 @@ function CallCard({ orgId, unitId, pro, stations, current, anyWaiting, onDone, o
   return (
     <Card className={cx('flex flex-col gap-3 p-4', pro.is_me && 'ring-2 ring-brand')}>
       <div className="flex items-center gap-3">
-        <Avatar name={pro.name} />
+        <Avatar name={pro.name} src={pro.photo_url} />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
             {pro.is_me ? `${pro.name} (você)` : pro.name}

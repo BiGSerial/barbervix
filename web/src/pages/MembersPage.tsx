@@ -168,7 +168,7 @@ export function MembersPage() {
           <ul className="divide-y divide-line">
             {list.map((m) => (
               <li key={m.id} className={cx('flex items-center gap-4 p-4 sm:px-5', m.status === 'disabled' && 'opacity-60')}>
-                <Avatar name={m.user.name} />
+                <Avatar name={m.user.name} src={m.user.photo_url} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                     <span className="truncate">{m.user.name}</span>

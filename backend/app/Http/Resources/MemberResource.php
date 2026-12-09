@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Domain\Access\Permission;
 use App\Models\Membership;
 use App\Support\Tenancy\TenantContext;
+use App\Support\UserPhoto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,7 @@ final class MemberResource extends JsonResource
             'user' => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
+                'photo_url' => UserPhoto::url($this->user), // 1.19b
                 // Minimização (LGPD): e-mail da equipe só para quem administra a equipe.
                 'email' => $context->can(Permission::MembersManage) ? $this->user->email : null,
             ],

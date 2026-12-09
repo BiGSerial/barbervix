@@ -51,7 +51,7 @@ function Kpi({ card: c }: { card: TvCard }) {
       <div className="tv-card-bar absolute inset-x-0 top-0 h-[0.5vh]" aria-hidden />
       <span className="tv-avatar relative grid size-[5.4vh] shrink-0 place-items-center rounded-full text-[2.2vh] font-bold">
         {c.status === 'calling' && <span className="tv-ring absolute inset-0 rounded-full" aria-hidden />}
-        {c.initials}
+        {c.photo_url ? <img src={c.photo_url} alt="" className="size-full rounded-full object-cover" /> : c.initials}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[2.1vh] font-bold leading-tight text-ink">{c.name}</p>

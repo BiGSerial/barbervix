@@ -79,7 +79,7 @@ export function OrgLayout() {
       align={align}
       trigger={(props) => (
         <button {...props} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-surface-2">
-          <Avatar name={me.data!.user.name} size="sm" />
+          <Avatar name={me.data!.user.name} src={me.data!.user.photo_url} size="sm" />
           <span className="min-w-0 flex-1 max-lg:sr-only">
             <span className="block truncate text-sm font-semibold text-ink">{me.data!.user.name}</span>
             <span className="block truncate text-xs text-muted">{org.role.name}</span>

@@ -8,6 +8,7 @@ use App\Domain\Queue\QueueClosures;
 use App\Domain\Queue\QueuePlanner;
 use App\Models\Unit;
 use App\Models\Visit;
+use App\Support\UserPhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -42,7 +43,10 @@ final class ProfessionalCards
         $general = count(array_filter($plan->entries, fn ($e) => $e['kind'] === 'unassigned'));
 
         $cards = [];
-        foreach (Availability::professionalsOf($unit) as $pro) {
+        $pros = Availability::professionalsOf($unit);
+        // Na TV só a foto de quem permitiu (1.19b, P5).
+        $photos = UserPhoto::forProfessionals(array_map(fn ($p) => $p->id, $pros), forTv: true);
+        foreach ($pros as $pro) {
             $queue = $plan->professionals[$pro->id]['count'] ?? 0;
             $called = $today->where('status', Visit::CALLED)->where('professional_id', $pro->id)->sortByDesc('called_at')->first();
             $serving = $today->where('status', Visit::IN_SERVICE)->where('professional_id', $pro->id)->sortByDesc('started_at')->first();
@@ -71,6 +75,7 @@ final class ProfessionalCards
             }
             $cards[] = [
                 'id' => $pro->id, 'name' => $pro->display_name, 'initials' => self::initials($pro->display_name),
+                'photo_url' => $photos[$pro->id] ?? null,
                 'status' => $status, 'status_label' => self::LABELS[$status], 'detail' => $detail, 'queue' => $queue,
             ];
         }
