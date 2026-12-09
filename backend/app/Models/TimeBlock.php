@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property bool $all_day
  * @property string|null $note
  * @property string|null $created_by
+ * @property string $source
  */
 class TimeBlock extends Model
 {
@@ -31,7 +32,7 @@ class TimeBlock extends Model
     /** Tipos que dizem respeito à pessoa (exigem profissional). */
     public const PERSONAL_KINDS = ['day_off', 'vacation', 'absence'];
 
-    protected $fillable = ['kind', 'unit_id', 'professional_id', 'station_id', 'starts_at', 'ends_at', 'all_day', 'note', 'created_by'];
+    protected $fillable = ['kind', 'unit_id', 'professional_id', 'station_id', 'starts_at', 'ends_at', 'all_day', 'note', 'created_by', 'source'];
 
     protected function casts(): array
     {

@@ -20,6 +20,7 @@ enum Screen: string
     case Products = 'products';
     case Commissions = 'commissions';
     case Earnings = 'earnings';
+    case MySchedule = 'my_schedule';
     case Margins = 'margins';
     case CommissionRules = 'commission_rules';
     case Offline = 'offline';
@@ -44,6 +45,7 @@ enum Screen: string
             self::Products => 'Produtos',
             self::Commissions => 'Comissões',
             self::Earnings => 'Meus ganhos',
+            self::MySchedule => 'Meus horários',
             self::Margins => 'Margem dos serviços',
             self::CommissionRules => 'Regras de comissão',
             self::Offline => 'Contingência offline',
@@ -70,6 +72,7 @@ enum Screen: string
             self::Products => 'produtos',
             self::Commissions => 'comissoes',
             self::Earnings => 'meus-ganhos',
+            self::MySchedule => 'meus-horarios',
             self::Margins => 'margens',
             self::CommissionRules => 'configuracoes/comissao',
             self::Offline => 'configuracoes/offline',
@@ -106,6 +109,7 @@ enum Screen: string
             self::Products => Permission::ProductsView,
             self::Commissions => Permission::CommissionsView, // gerência (1.14); o profissional usa "Meus ganhos"
             self::Earnings => Permission::CommissionsOwn,
+            self::MySchedule => null, // vale o vínculo com o cadastro de profissional (1.19, H1)
             self::Margins => Permission::ReportsView,
             self::CommissionRules => Permission::CommissionsManage,
             self::Offline => Permission::QueueManage,
@@ -130,14 +134,14 @@ enum Screen: string
     /** @return list<self> */
     public static function availableTo(Membership $membership): array
     {
-        // "Meus ganhos" só para quem tem profissional vinculado (1.14).
+        // "Meus ganhos" e "Meus horários" só para quem tem profissional vinculado (1.14, 1.19).
         $linked = Professional::query()->withoutGlobalScope('organization')->where('membership_id', $membership->id)->exists();
 
         return array_values(array_filter(
             self::cases(),
             fn (self $s) => $membership->isActive()
                 && ($s->permission() === null || $membership->hasPermission($s->permission()))
-                && ($s !== self::Earnings || $linked),
+                && (! in_array($s, [self::Earnings, self::MySchedule], true) || $linked),
         ));
     }
 

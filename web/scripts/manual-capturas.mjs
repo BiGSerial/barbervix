@@ -207,6 +207,18 @@ await step('cadeira do dia', async () => {
   await shot(pro, '07-fila-profissional')
 })
 
+// ---------------------------------------------------------------- 1.19 — meus horários (barbeiro no celular)
+await step('meus horários', async () => {
+  await pro.goto(`${proBase}/meus-horarios`); await settle(pro, 800)
+  await shot(pro, '14-meus-horarios')
+  await pro.getByRole('button', { name: 'Folga ou férias' }).click(); await pro.waitForTimeout(400)
+  await pro.getByLabel('Dia', { exact: true }).fill(new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10))
+  await shot(pro, '14-pedir-folga')
+  await pro.getByRole('button', { name: 'Pedir' }).click(); await settle(pro)
+  await owner.goto(`${base}/folgas-e-bloqueios`); await settle(owner)
+  await shot(owner, '14-pedidos-gerencia')
+})
+
 // ---------------------------------------------------------------- 1.5 / 1.11 / 1.12 — painel da TV
 const tv = await newPage({ viewport: { width: 1920, height: 1080 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
 await step('painel da TV', async () => {

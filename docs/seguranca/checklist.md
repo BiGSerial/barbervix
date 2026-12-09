@@ -119,6 +119,22 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.19 — revisão (meus horários)
+- Rotas `me/schedule/*` não recebem id de profissional: vem do vínculo do acesso. Outra pessoa não
+  remove o bloqueio de ninguém (404, testado); outra organização recebe 404.
+- Decidir pedido exige `schedules.manage` e alcance do profissional (unidades). Barbeiro recebe 403
+  (testado). Aprovação, bloqueio e remoção de extra recusados se houver cliente agendado: nunca
+  cancelam cliente em silêncio.
+- Horários extras sem sobreposição garantidos no banco (`EXCLUDE`). Datas checadas no servidor
+  (passado, limite de dias, horário de funcionamento).
+- **Correção encontrada nesta entrega:** datas com fuso iam ao PostgreSQL sem conversão, e a janela
+  do dia da agenda ficava deslocada 3 horas (agendamentos após 21h podiam sumir da checagem de
+  conflito). Agora toda data enviada ao banco vai em UTC (`UtcPostgresConnection`) e a conexão fixa
+  `timezone=UTC` (teste de regressão).
+- LGPD: a observação do pedido de folga pode trazer motivo de saúde. Fica **cifrada**, só para o
+  próprio barbeiro e quem aprova; não vai para a agenda, a TV nem a auditoria (testado). Inventário
+  T26.
+
 ## Entrega 1.18b — revisão (prioridade do agendamento e remanejar)
 - Prioridade decidida no servidor no check-in, pela hora do servidor (nunca pela do aparelho de
   contingência). A configuração da unidade é validada na API e no banco (`CHECK`).

@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.18b (prioridade do agendamento) · fotos de 08/12/2026.
+> **Versão do manual:** entrega 1.19 (meus horários) · fotos de 08/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -16,7 +16,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | **Proprietário** | dono da barbearia | tudo, inclusive marca, equipe, regras de comissão e relatórios |
 | **Gerente** | quem administra a loja | o mesmo que o proprietário, menos mexer em proprietários |
 | **Recepção/Caixa** | atendimento e caixa | agenda, fila, comandas, caixa, produtos, consumo da equipe |
-| **Profissional** | barbeiro | a própria agenda e fila, chamar clientes, Meus ganhos e recibos |
+| **Profissional** | barbeiro | a própria agenda e fila, chamar clientes, Meus horários, Meus ganhos e recibos |
 | **Consulta** | contador, sócio que só acompanha | vê, sem alterar |
 
 ## Capítulos
@@ -36,6 +36,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 11 | [Contingência sem internet](11-contingencia-offline.md) | 1.9 |
 | 12 | [Produtos, estoque e consumo da equipe](12-produtos-e-estoque.md) | 1.10 e 1.15 |
 | 13 | [Ficha técnica e margem dos serviços](13-ficha-tecnica-e-margem.md) | 1.16 |
+| 14 | [Meus horários (barbeiro no celular)](14-meus-horarios.md) | 1.19 |
 
 ## Um dia na barbearia, em resumo
 

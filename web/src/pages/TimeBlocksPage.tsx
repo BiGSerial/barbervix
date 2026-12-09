@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarOff, Plus, Trash2 } from 'lucide-react'
+import { CalendarOff, Check, Palmtree, Plus, Trash2, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { TimeBlock, TimeBlockMeta } from '../api/types'
+import type { TimeBlock, TimeBlockMeta, TimeOffRequest } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ConfirmDialog, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
@@ -45,6 +45,8 @@ export function TimeBlocksPage() {
     <>
       <PageHeader title="Folgas e bloqueios" description="Dias e horários em que não dá para agendar: folgas, férias, feriados e horários bloqueados."
         action={canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setCreating(true)}>Lançar</Button>} />
+
+      {meta?.allowed_actions.includes('decide_time_off') && <TimeOffPanel orgId={org.id} />}
 
       {meta && meta.units.length > 1 && (
         <div className="mb-5 max-w-xs">
@@ -163,5 +165,58 @@ function BlockSheet({ orgId, meta, presetProfessional, onClose, onSaved }: {
           hint="Não escreva motivo de saúde ou outros dados pessoais aqui." error={errors.note} />
       </form>
     </Sheet>
+  )
+}
+
+/** Pedidos de folga e férias dos barbeiros (1.19, H13). A decisão e as regras são do servidor. */
+function TimeOffPanel({ orgId }: { orgId: string }) {
+  const client = useQueryClient()
+  const [rejecting, setRejecting] = useState<TimeOffRequest | null>(null)
+  const [note, setNote] = useState('')
+  const list = useQuery({
+    queryKey: ['time-off-requests', orgId],
+    queryFn: () => api.get<{ data: TimeOffRequest[] }>(`/organizations/${orgId}/time-off-requests`),
+  })
+  const decide = useMutation({
+    mutationFn: ({ r, action, note }: { r: TimeOffRequest; action: 'approve' | 'reject'; note?: string }) =>
+      api.post(`/organizations/${orgId}/time-off-requests/${r.id}/${action}`, { note: note || null }),
+    onSuccess: (_res, v) => {
+      setRejecting(null); setNote('')
+      for (const key of ['time-off-requests', 'time-blocks', 'home', 'agenda']) void client.invalidateQueries({ queryKey: [key, orgId] })
+      toast.success(v.action === 'approve' ? `${v.r.kind_label} de ${v.r.professional?.name} aprovada.` : 'Pedido recusado.')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const rows = list.data?.data ?? []
+  if (rows.length === 0) return null
+  return (
+    <section id="pedidos" className="mb-6">
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted"><Palmtree className="size-4" aria-hidden /> Pedidos de folga para decidir <Badge tone="warn">{rows.length}</Badge></h2>
+      <Card>
+        <ul className="divide-y divide-line">
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 p-3 sm:px-4">
+              <div className="min-w-0 flex-1 basis-56">
+                <p className="font-semibold text-ink">{r.professional?.name} · {r.kind_label}</p>
+                <p className="text-sm text-muted">{r.period_label}</p>
+                {r.note && <p className="text-sm text-muted">“{r.note}”</p>}
+                {(r.appointments_in_period ?? 0) > 0 && (
+                  <p className="text-sm text-warn">{r.appointments_in_period} cliente(s) agendado(s) no período: remarque antes de aprovar.</p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={() => setRejecting(r)}>Recusar</Button>
+                <Button size="sm" icon={<Check className="size-4" aria-hidden />} loading={decide.isPending && decide.variables?.r.id === r.id && decide.variables.action === 'approve'}
+                  onClick={() => decide.mutate({ r, action: 'approve' })}>Aprovar</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Sheet open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)} title="Recusar o pedido" description={rejecting ? `${rejecting.professional?.name} · ${rejecting.period_label}` : undefined}
+        footer={<><Button variant="secondary" onClick={() => setRejecting(null)}>Voltar</Button><Button loading={decide.isPending} onClick={() => rejecting && decide.mutate({ r: rejecting, action: 'reject', note })}>Recusar</Button></>}>
+        <TextField label="Motivo (opcional)" maxLength={300} hint="A pessoa vê este motivo." value={note} onChange={(e) => setNote(e.target.value)} />
+      </Sheet>
+    </section>
   )
 }

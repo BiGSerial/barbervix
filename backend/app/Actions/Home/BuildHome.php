@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Membership;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\TimeOffRequest;
 use App\Models\Unit;
 use App\Models\UnitHour;
 use App\Models\User;
@@ -103,6 +104,9 @@ final class BuildHome
         }
 
         $actions = [];
+        if (Professional::query()->where('membership_id', $this->context->membership()->id)->where('status', Professional::STATUS_ACTIVE)->exists()) {
+            $actions[] = ['key' => 'my_schedule', 'label' => 'Meus horários', 'path' => 'meus-horarios']; // 1.19
+        }
         if ($this->context->can(Permission::AgendaManage)) {
             $actions[] = ['key' => 'add_appointment', 'label' => 'Novo agendamento', 'path' => 'agenda?novo=1'];
         }
@@ -143,6 +147,14 @@ final class BuildHome
         }
         if ($this->context->can(Permission::MembersView)) {
             $stats[] = ['key' => 'team', 'label' => 'Pessoas na equipe', 'value' => $teamSize, 'path' => 'equipe'];
+        }
+        if ($this->context->can(Permission::SchedulesManage)) {
+            // 1.19, H16: pedidos de folga aguardando a gerência.
+            $pendingTimeOff = TimeOffRequest::query()->where('status', TimeOffRequest::PENDING)->count();
+            if ($pendingTimeOff > 0) {
+                array_unshift($stats, ['key' => 'time_off_pending', 'label' => $pendingTimeOff === 1 ? 'Pedido de folga para decidir' : 'Pedidos de folga para decidir',
+                    'value' => $pendingTimeOff, 'path' => 'folgas-e-bloqueios?pedidos=1']);
+            }
         }
 
         return [

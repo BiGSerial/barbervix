@@ -60,7 +60,10 @@ final class TimeBlockController extends Controller
         }
 
         return TimeBlockResource::collection($blocks)->additional(['meta' => [
-            'allowed_actions' => $kinds === [] ? [] : ['create'],
+            'allowed_actions' => array_values(array_filter([
+                $kinds === [] ? null : 'create',
+                $this->context->can(Permission::SchedulesManage) ? 'decide_time_off' : null, // 1.19, H13
+            ])),
             'kinds' => $kinds,
             'units' => Unit::query()->where('status', Unit::STATUS_ACTIVE)
                 ->when($accessible !== null, fn ($q) => $q->whereIn('id', $accessible ?? []))

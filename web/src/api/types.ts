@@ -764,3 +764,44 @@ export type ServiceMarginReport = {
   }
   meta: { units: Option[] }
 }
+
+/** 1.19: pedido de folga ou férias. */
+export type TimeOffRequest = {
+  id: string
+  kind: 'day_off' | 'vacation'
+  kind_label: string
+  period_label: string
+  start_date: string
+  end_date: string
+  note: string | null
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+  status_label: string
+  decision_note: string | null
+  allowed_actions: string[]
+  professional?: Option
+  requested_at?: string
+  decided_by?: string | null
+  appointments_in_period?: number
+}
+
+/** 1.19: Meus horários (próximos 14 dias do próprio barbeiro). */
+export type MySchedule = {
+  professional: Option
+  unit: Option
+  units: Option[]
+  today: string
+  max_date: string
+  day_closed: boolean
+  approves_own: boolean
+  days: {
+    date: string
+    label: string
+    work: string[]
+    off_label: string | null
+    appointments: number
+    blocks: { id: string; label: string; kind_label: string; note: string | null; removable: boolean }[]
+    extras: { id: string; label: string }[]
+  }[]
+  requests: TimeOffRequest[]
+  allowed_actions: string[]
+}

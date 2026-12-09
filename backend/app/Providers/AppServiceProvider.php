@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Domain\Offline\OfflineReplay;
+use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Toda data enviada ao PostgreSQL vai em UTC (ver UtcPostgresConnection).
+        Connection::resolverFor('pgsql', fn ($pdo, $database, $prefix, $config) => new UtcPostgresConnection($pdo, $database, $prefix, $config));
         // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(OfflineReplay::class);

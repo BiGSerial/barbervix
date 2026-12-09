@@ -24,7 +24,10 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.16 ✓ | Ficha técnica do serviço (kit de insumos com quantidade quebrada ou rendimento), custo do material congelado na comanda e relatório Margem dos serviços | Barba com meia lâmina (R$ 0,25), creme que rende 40 (R$ 18,00) e 0,05 de gel (R$ 32,00): material R$ 2,18, margem R$ 32,82 antes da comissão |
 | 1.18 ✓ | **Fila inteligente** — encerrar a fila (unidade ou barbeiro; quem já está continua), cliente sem preferência na melhor fila com previsão, recalculada até ser chamado | Recepção encaixa Rafael sem preferência: "Vai com Pedro, ~10:25"; João termina antes e chama Rafael; Pedro encerra a fila dele às 17h |
 | 1.18b ✓ | **Prioridade do agendamento** — check-in no prazo do salão (padrão 15 min antes) garante a prioridade, não o horário; fora do prazo vai para o fim; salão escolhe se vale desde o check-in ou a partir do horário; remanejar barbeiro e prioridade | Cliente das 10:00 chega 09:40 e passa à frente do encaixe; o das 10:30 chega 10:20 e vai para o fim; a recepção devolve a prioridade de quem sincronizou tarde |
-| 1.19 | **O barbeiro cuida dos próprios horários** pelo celular: bloquear horários, encerrar o dia, horário extra, folgas e férias (gerência aprova; dono-barbeiro vale na hora) e foto de perfil | — |
+| 1.19 ✓ | **Meus horários** — o barbeiro (inclusive o dono que atende) bloqueia horários, encerra o dia, abre horário extra e pede folga/férias pelo celular; gerência aprova (quem pode aprovar tem na hora) | João bloqueia 10–11h para o dentista, encerra o dia às 17h e pede folga no dia 18; o dono aprova |
+| 1.19b | **Foto de perfil** pela própria conta: onde aparece (só equipe ou também na TV), remover a qualquer momento, sem metadados (EXIF) | — |
+| 1.20 | **Preço por margem e custo por reposição** — markup/margem sugere o preço de venda; preço para a equipe por parâmetro (margem mínima ou zero); reajuste em lote; custo atualizado a cada reposição de estoque, com histórico de variação | — |
+| 1.21 | **Temas e cores por barbearia** (preparado para o futuro plano "personalização") | — |
 | 1.17 | Colaborador com remuneração fixa (custo da loja) e relatório contábil da loja (caixa, vendas, consumo da equipe, comissões, vales, bônus, salários, material) | — |
 
 ## Decisões confirmadas (2026-12-07)

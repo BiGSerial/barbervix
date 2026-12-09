@@ -3,6 +3,7 @@
 namespace App\Domain\Agenda;
 
 use App\Models\Appointment;
+use App\Models\ExtraHour;
 use App\Models\Professional;
 use App\Models\TimeBlock;
 use App\Models\Unit;
@@ -62,7 +63,14 @@ final class ProfessionalDay
             ->where('starts_at', '<', $dayEnd)->where('blocked_until', '>', $dayStart)
             ->orderBy('starts_at')->get();
 
-        return new self($professional, $unit, $dayStart, $pick(WorkSchedule::WORK), $pick(WorkSchedule::BREAK), $blocks, $appointments);
+        // Horário extra daquele dia soma-se ao expediente (1.19, H11).
+        $extra = ExtraHour::query()->where('professional_id', $professional->id)->where('unit_id', $unit->id)
+            ->where('starts_at', '<', $dayEnd)->where('ends_at', '>', $dayStart)->get()
+            ->map(fn (ExtraHour $e) => [self::minute($dayStart, CarbonImmutable::instance($e->starts_at)), self::minute($dayStart, CarbonImmutable::instance($e->ends_at))])
+            ->all();
+        $work = $extra === [] ? $pick(WorkSchedule::WORK) : Intervals::merge([...$pick(WorkSchedule::WORK), ...array_values($extra)]);
+
+        return new self($professional, $unit, $dayStart, $work, $pick(WorkSchedule::BREAK), $blocks, $appointments);
     }
 
     /** Minutos desde a meia-noite local, limitado ao dia (0–1440). */

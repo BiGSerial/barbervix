@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\InvitationResponseController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OfflineController;
+use App\Http\Controllers\Api\V1\OwnScheduleController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PreferencesController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\StationController;
 use App\Http\Controllers\Api\V1\TabController;
 use App\Http\Controllers\Api\V1\TimeBlockController;
+use App\Http\Controllers\Api\V1\TimeOffRequestController;
 use App\Http\Controllers\Api\V1\TvController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\UnitHoursController;
@@ -113,6 +115,20 @@ Route::prefix('v1')->group(function () {
                 Route::get('time-blocks', [TimeBlockController::class, 'index']);
                 Route::post('time-blocks', [TimeBlockController::class, 'store']);
                 Route::delete('time-blocks/{block}', [TimeBlockController::class, 'destroy'])->whereUuid('block');
+
+                // 1.19: meus horários (o profissional vem do vínculo do acesso) e decisão dos pedidos de folga.
+                Route::get('me/schedule', [OwnScheduleController::class, 'show']);
+                Route::post('me/schedule/blocks', [OwnScheduleController::class, 'storeBlock']);
+                Route::delete('me/schedule/blocks/{block}', [OwnScheduleController::class, 'destroyBlock'])->whereUuid('block');
+                Route::post('me/schedule/close-day', [OwnScheduleController::class, 'closeDay']);
+                Route::post('me/schedule/reopen-day', [OwnScheduleController::class, 'reopenDay']);
+                Route::post('me/schedule/extra-hours', [OwnScheduleController::class, 'storeExtra']);
+                Route::delete('me/schedule/extra-hours/{extra}', [OwnScheduleController::class, 'destroyExtra'])->whereUuid('extra');
+                Route::post('me/schedule/time-off', [OwnScheduleController::class, 'requestTimeOff']);
+                Route::post('me/schedule/time-off/{timeOff}/cancel', [OwnScheduleController::class, 'cancelTimeOff'])->whereUuid('timeOff');
+                Route::get('time-off-requests', [TimeOffRequestController::class, 'index']);
+                Route::post('time-off-requests/{timeOff}/approve', [TimeOffRequestController::class, 'approve'])->whereUuid('timeOff');
+                Route::post('time-off-requests/{timeOff}/reject', [TimeOffRequestController::class, 'reject'])->whereUuid('timeOff');
 
                 Route::get('agenda', [AgendaController::class, 'day']);
                 Route::get('availability', [AgendaController::class, 'availability']);

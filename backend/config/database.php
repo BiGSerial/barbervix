@@ -96,6 +96,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            'timezone' => 'UTC', // datas sempre em UTC; exibição no fuso da unidade
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
