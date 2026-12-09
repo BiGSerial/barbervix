@@ -36,7 +36,10 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.22 ✓ | **Detalhe do pagamento no caixa** — cada pagamento do movimento (caixa aberto e fechamentos anteriores) abre a comanda com itens, quem atendeu, descontos, formas e recibo; o servidor informa se a pessoa pode abrir (`tab.can_open`) | Recepção e dono conferem o que o cliente comprou a partir do caixa |
 | S5 | **E-mail transacional** — convites, redefinição de senha, avisos | — |
 | S6 | **Exportação do banco da barbearia** (ADR-0009) | — |
-| 1.17 | Colaborador com remuneração fixa (custo da loja) e relatório contábil da loja (caixa, vendas, consumo da equipe, comissões, vales, bônus, salários, material) | — |
+| 1.23 ✓ | **[Contas a pagar, gastos fixos e salário](financeiro.md#123--contas-a-pagar-gastos-fixos-e-salário)** — categorias fixas ligadas ao DRE; gasto fixo gera a conta de cada mês; baixa com forma (dinheiro do caixa vira sangria); salário como gasto fixo de Pessoal com desconto de vales e consumo (substitui a 1.17) | O dono lança os gastos fixos e sabe o que vence |
+| 1.24 | **[Contas a receber](financeiro.md#124--contas-a-receber)** — cartão a cair com prazo e taxa por forma; fiado com cliente e vencimento, recebido depois no caixa; entradas avulsas e recorrentes | O dono sabe o que vai entrar e quem deve |
+| 1.25 | **[Painel do dono e DRE](financeiro.md#125--painel-do-dono-e-dre)** — faturamento, ticket médio, despesas, resultado e margem com comparação ao mês anterior; DRE gerencial do mês em PDF e planilha para o contador | O dono enxerga o empreendimento |
+| 1.26 | **Relatório de atendimento** — espera do cliente (chegada → chamada na TV/app → início), duração por serviço e por profissional, metas de espera (SLA) e evolução por período, para melhoria contínua | O dono sabe quanto o cliente espera e quanto dura cada corte |
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.

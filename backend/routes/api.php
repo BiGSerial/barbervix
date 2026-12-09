@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
+use App\Http\Controllers\Api\V1\FinanceBillController;
+use App\Http\Controllers\Api\V1\FinanceRecurringController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvitationResponseController;
@@ -240,6 +242,17 @@ Route::prefix('v1')->group(function () {
                 Route::get('adjustments', [AdjustmentController::class, 'index']);
                 Route::post('adjustments', [AdjustmentController::class, 'store']);
                 Route::post('adjustments/{adjustment}/cancel', [AdjustmentController::class, 'cancel'])->whereUuid('adjustment');
+                // Financeiro (1.23): contas a pagar e gastos fixos
+                Route::get('finance/bills', [FinanceBillController::class, 'index']);
+                Route::post('finance/bills', [FinanceBillController::class, 'store']);
+                Route::get('finance/bills/{bill}', [FinanceBillController::class, 'show'])->whereUuid('bill');
+                Route::patch('finance/bills/{bill}', [FinanceBillController::class, 'update'])->whereUuid('bill');
+                Route::post('finance/bills/{bill}/pay', [FinanceBillController::class, 'pay'])->whereUuid('bill');
+                Route::post('finance/bills/{bill}/unpay', [FinanceBillController::class, 'unpay'])->whereUuid('bill');
+                Route::post('finance/bills/{bill}/cancel', [FinanceBillController::class, 'cancel'])->whereUuid('bill');
+                Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
+                Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
+                Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
                 Route::get('consumptions', [ConsumptionController::class, 'index']);
                 Route::get('consumptions/products', [ConsumptionController::class, 'products']);
                 Route::post('consumptions', [ConsumptionController::class, 'store']);

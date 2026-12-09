@@ -119,6 +119,20 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.23 — revisão (contas a pagar, gastos fixos e salário)
+- Permissões novas `finance.view`/`finance.manage` só para proprietário e gerente (migration atualiza
+  os perfis do sistema existentes). Recepção, profissional e consulta: 403 na lista e 404 no detalhe
+  (testado); outra barbearia: 404 (testado). Menu decidido no servidor.
+- Unidade checada em toda leitura e escrita (`FinanceAccess`, falha fechada).
+- Estados e valores no servidor: atraso, totais, líquido do salário, `allowed_actions`. CHECKs no banco
+  amarram status ⇔ dados de baixa, faixas de valor, competência no dia 1 e salário só em Pessoal.
+- Vale/consumo acertado por recibo **ou** por salário, nunca pelos dois (CHECK no banco); descontos
+  validados contra pessoa, unidade e status com trava de linha.
+- Dinheiro do caixa reaproveita a sangria (permissão de caixa, caixa aberto, limite da gaveta).
+- Geração de contas idempotente (índice único gasto fixo + mês); comando diário sem contexto grava a
+  organização explicitamente.
+- Nada é apagado: cancelar e desfazer baixa pedem motivo; auditoria na mesma transação.
+
 ## Entrega 1.22 — revisão (detalhe do pagamento)
 - Nenhum dado novo: o caixa só aponta para a comanda; quem abre passa pela mesma checagem de
   `GET /tabs/{id}` (unidade e permissão de ver comandas). `can_open` é calculado no servidor.

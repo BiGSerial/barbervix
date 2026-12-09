@@ -399,6 +399,18 @@ await step('histórico', async () => {
   await shot(owner, '02-historico')
 })
 // ---------------------------------------------------------------- S3 — painel Vixforge (conta da plataforma)
+// Financeiro (1.23): contas a pagar e gastos fixos (cenário da demonstração).
+await step('financeiro (1.23)', async () => {
+  await owner.goto(`${base}/financeiro`); await settle(owner)
+  await shot(owner, '16-contas-a-pagar', { fullPage: true })
+  await owner.getByRole('button', { name: /Salário da recepção/ }).first().click(); await owner.waitForTimeout(800)
+  await owner.getByRole('button', { name: 'Pagar', exact: true }).click(); await owner.waitForTimeout(600)
+  await shot(owner, '16-pagar-conta')
+  await owner.keyboard.press('Escape'); await owner.keyboard.press('Escape')
+  await owner.getByRole('tab', { name: 'Gastos fixos' }).click(); await settle(owner)
+  await shot(owner, '16-gastos-fixos')
+})
+
 await step('painel vixforge', async () => {
   const v = await newPage()
   await v.goto(`${WEB}/entrar`)

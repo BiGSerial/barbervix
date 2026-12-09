@@ -17,6 +17,7 @@ enum Screen: string
     case Queue = 'queue';
     case Tabs = 'tabs';
     case Cash = 'cash';
+    case Finance = 'finance';
     case Products = 'products';
     case Commissions = 'commissions';
     case Earnings = 'earnings';
@@ -42,6 +43,7 @@ enum Screen: string
             self::Queue => 'Fila',
             self::Tabs => 'Comandas',
             self::Cash => 'Caixa',
+            self::Finance => 'Financeiro',
             self::Products => 'Produtos',
             self::Commissions => 'Comissões',
             self::Earnings => 'Meus ganhos',
@@ -69,6 +71,7 @@ enum Screen: string
             self::Queue => 'fila',
             self::Tabs => 'comandas',
             self::Cash => 'caixa',
+            self::Finance => 'financeiro',
             self::Products => 'produtos',
             self::Commissions => 'comissoes',
             self::Earnings => 'meus-ganhos',
@@ -106,6 +109,7 @@ enum Screen: string
             self::Queue => Permission::QueueView,
             self::Tabs => Permission::TabsOwn,
             self::Cash => Permission::CashOperate,
+            self::Finance => Permission::FinanceView,
             self::Products => Permission::ProductsView,
             self::Commissions => Permission::CommissionsView, // gerência (1.14); o profissional usa "Meus ganhos"
             self::Earnings => Permission::CommissionsOwn,

@@ -47,6 +47,8 @@ enum Permission: string
     case ProductsManage = 'products.manage';
     case StockManage = 'stock.manage';
     case ReportsView = 'reports.view';
+    case FinanceView = 'finance.view';
+    case FinanceManage = 'finance.manage';
 
     public function label(): string
     {
@@ -87,6 +89,8 @@ enum Permission: string
             self::ProductsManage => 'Cadastrar produtos, preço e custo',
             self::StockManage => 'Dar entrada, contar e baixar estoque',
             self::ReportsView => 'Ver margem dos serviços e relatórios financeiros',
+            self::FinanceView => 'Ver contas, painel financeiro e DRE',
+            self::FinanceManage => 'Lançar contas, gastos fixos e dar baixa',
         };
     }
 

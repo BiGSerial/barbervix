@@ -4,6 +4,8 @@ namespace App\Domain\Demo;
 
 use App\Actions\Agenda\BookAppointment;
 use App\Actions\Cash\ManageCash;
+use App\Actions\Finance\ManageBills;
+use App\Actions\Finance\ManageRecurring;
 use App\Actions\Queue\ManageQueue;
 use App\Actions\Tabs\ManageTab;
 use App\Actions\Units\SaveUnit;
@@ -14,6 +16,7 @@ use App\Domain\Products\StockLedger;
 use App\Domain\Tabs\TabTotals;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Appointment;
+use App\Models\Bill;
 use App\Models\CashSession;
 use App\Models\Client;
 use App\Models\CommissionRule;
@@ -87,6 +90,8 @@ final class DemoScenario
 
     private CarbonImmutable $now;
 
+    private Membership $reception;
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly SaveUnit $saveUnit,
@@ -121,6 +126,7 @@ final class DemoScenario
             $this->day($this->now->startOfDay(), full: false);
             $this->travel($this->now);
             $this->tomorrow();
+            $this->finance($owner);
         } finally {
             Carbon::setTestNow($previousMutable); // devolve o relógio como estava (testes congelam o tempo)
             CarbonImmutable::setTestNow($previousImmutable);
@@ -131,6 +137,29 @@ final class DemoScenario
                 Auth::forgetUser();
             }
             $this->context->clear();
+        }
+    }
+
+    /** Financeiro (1.23): gastos fixos desde o mês passado, com as contas do mês passado pagas. */
+    private function finance(User $owner): void
+    {
+        $recurring = app(ManageRecurring::class);
+        $start = $this->now->subMonth()->format('Y-m');
+        foreach ([
+            ['rent', 'Aluguel da loja', 350000, 5, null], ['utilities', 'Energia elétrica', 48000, 15, null],
+            ['utilities', 'Internet e telefone', 15000, 10, null], ['services', 'Contador', 40000, 20, null],
+            ['staff', 'Salário da recepção', 200000, 5, $this->reception->id],
+        ] as [$category, $description, $amount, $day, $membership]) {
+            $recurring->create($this->unit, ['category' => $category, 'description' => $description, 'amount_cents' => $amount,
+                'due_day' => $day, 'starts_on' => $start, 'membership_id' => $membership], $owner);
+        }
+        $bills = app(ManageBills::class);
+        $bills->create($this->unit, ['category' => 'stock', 'description' => 'Pomadas e lâminas (fornecedor)', 'amount_cents' => 62000,
+            'competence' => $this->now->format('Y-m'), 'due_on' => $this->now->addDays(3)->toDateString()], $owner);
+        $lastMonth = $this->now->subMonth()->startOfMonth()->toDateString();
+        foreach (Bill::query()->where('competence', $lastMonth)->get() as $bill) {
+            $paidOn = CarbonImmutable::instance($bill->due_on)->min($this->now)->max($this->now->subDays(ManageBills::MAX_PAID_DAYS_BACK));
+            $bills->pay($bill, ['paid_on' => $paidOn->toDateString(), 'method' => $bill->category === 'rent' ? 'boleto' : 'pix'], $owner);
         }
     }
 
@@ -155,7 +184,7 @@ final class DemoScenario
         CommissionRule::create(['type' => 'percent', 'percent_bp' => 4000, 'valid_from' => $this->now->subDays(self::HISTORY_DAYS + 1)->toDateString()]);
 
         // Equipe: recepção e João com acesso; Pedro e Lucas só no cadastro de profissionais.
-        $this->staff('Recepção Demo', 'recepcao', SystemRole::Cashier);
+        $this->reception = $this->staff('Recepção Demo', 'recepcao', SystemRole::Cashier);
         $joao = $this->staff('João Silva', 'joao', SystemRole::Professional);
         foreach ([['João S.', $joao->id, [720, 780]], ['Pedro A.', null, [780, 840]], ['Lucas M.', null, null]] as [$name, $membershipId, $break]) {
             $pro = Professional::create(['display_name' => $name, 'membership_id' => $membershipId]);

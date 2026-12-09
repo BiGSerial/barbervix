@@ -25,6 +25,7 @@ export const CommissionRulesPage = lazy(() => import('./CommissionRulesPage').th
 export const OfflineSettingsPage = lazy(() => import('./OfflineSettingsPage').then((m) => ({ default: m.OfflineSettingsPage })))
 export const ContingencyPage = lazy(() => import('./ContingencyPage').then((m) => ({ default: m.ContingencyPage })))
 export const ProductsPage = lazy(() => import('./ProductsPage').then((m) => ({ default: m.ProductsPage })))
+export const FinancePage = lazy(() => import('./FinancePage').then((m) => ({ default: m.FinancePage })))
 export const MarginsPage = lazy(() => import('./MarginsPage').then((m) => ({ default: m.MarginsPage })))
 export const MySchedulePage = lazy(() => import('./MySchedulePage').then((m) => ({ default: m.MySchedulePage })))
 export const EarningsPage = lazy(() => import('./EarningsPage').then((m) => ({ default: m.EarningsPage })))
