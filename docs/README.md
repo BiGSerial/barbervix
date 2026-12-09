@@ -14,3 +14,5 @@
 - Segurança: [Checklist por entrega](seguranca/checklist.md)
 
 - Financeiro e fiscal: [BarberVix Contábil](etapa-1/contabil.md) · [Levantamento de APIs fiscais](etapa-1/fiscal-apis.md)
+
+- [NFS-e Nacional — especificação técnica e PoC](etapa-1/nfse-nacional.md)
