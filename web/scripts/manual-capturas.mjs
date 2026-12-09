@@ -5,7 +5,7 @@
  * no manual. Nunca rode contra um ambiente com dados reais: as fotos vão para o repositório público.
  *
  * Pré-requisitos (ver docs/manual/README.md, "Como atualizar as fotos"):
- *   cd backend && php artisan migrate:fresh --seed     # banco local de demonstração, do zero
+ *   cd backend && php artisan barbervix:demo-restore   # demonstração com os dados de hoje (S4)
  *   php artisan serve · php artisan reverb:start · cd web && npm run dev
  *   cd web && npm run manual:capturas                  # ou: node scripts/manual-capturas.mjs [prefixo...]
  *
@@ -20,6 +20,8 @@ const WEB = process.env.MANUAL_WEB_URL ?? 'http://localhost:5173'
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/manual/img')
 const ONLY = process.argv.slice(2)
 const PASSWORD = 'demo12345'
+// Opcional: adianta o relógio do navegador (ms), quando o servidor local também roda com o relógio adiantado.
+const CLOCK_OFFSET = Number(process.env.MANUAL_CLOCK_OFFSET_MS ?? 0)
 
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB)) {
   console.error('As fotos do manual só podem ser tiradas do ambiente local de demonstração.')
@@ -51,6 +53,7 @@ const step = async (label, fn) => {
 }
 const newPage = async (opts) => {
   const ctx = await browser.newContext(opts)
+  if (CLOCK_OFFSET) await ctx.clock.install({ time: Date.now() + CLOCK_OFFSET })
   const p = await ctx.newPage()
   p.on('pageerror', (e) => failures.push(`erro na página: ${e.message}`))
   return p
@@ -225,6 +228,15 @@ await step('meus horários', async () => {
 })
 
 // ---------------------------------------------------------------- 1.5 / 1.11 / 1.12 — painel da TV
+// A demonstração (S4) começa com o João atendendo: termina esse atendimento para ele chamar o próximo.
+let called = null
+await step('liberar o João', async () => {
+  const { active } = await call('GET', `${O}/queue?unit_id=${unit}`)
+  for (const v of active.filter((x) => x.professional?.id === pros['João S.'])) {
+    if (v.status === 'called') await call('POST', `${O}/visits/${v.id}/transition`, { action: 'start' })
+    await call('POST', `${O}/visits/${v.id}/transition`, { action: 'finish' })
+  }
+})
 const tv = await newPage({ viewport: { width: 1920, height: 1080 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
 await step('painel da TV', async () => {
   const display = await call('POST', `${O}/displays`, { unit_id: unit, name: 'TV da recepção', highlight_sec: 8 })
@@ -234,7 +246,7 @@ await step('painel da TV', async () => {
   await tv.fill('#tv-code', code); await tv.click('button[type=submit]'); await settle(tv, 2000)
   await tv.mouse.click(5, 5)
   await shot(tv, '06-tv-cards')
-  await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
+  called = await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
   await tv.waitForTimeout(1500)
   await shot(tv, '06-tv-chamada')
 })
@@ -242,20 +254,27 @@ await step('painel da TV', async () => {
 // ---------------------------------------------------------------- 1.6 — atendimento e comanda
 let tabId = null
 await step('comanda', async () => {
-  await call('POST', `${O}/visits/${visits['Ana Clara']}/transition`, { action: 'start' })
-  const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open')
+  // quem o João chamou na TV
+  await call('POST', `${O}/visits/${called.id}/transition`, { action: 'start' })
+  const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open' && t.name === called.name)
   tabId = open.id
   let tab = await call('GET', `${O}/tabs/${tabId}`)
   tab = await call('POST', `${O}/tabs/${tabId}/items`, { version: tab.version, id: crypto.randomUUID(), service_id: services['Corte + Barba'], quantity: 1 })
   await owner.goto(`${base}/comandas`); await shot(owner, '08-comandas')
-  await owner.getByRole('button', { name: /Ana/ }).first().click(); await settle(owner, 800)
+  await owner.getByRole('button', { name: new RegExp(called.name.split(' ')[0]) }).first().click(); await settle(owner, 800)
   await shot(owner, '08-comanda')
   await owner.keyboard.press('Escape')
-  await call('POST', `${O}/visits/${visits['Ana Clara']}/transition`, { action: 'finish' })
+  await call('POST', `${O}/visits/${called.id}/transition`, { action: 'finish' })
 })
 
 // ---------------------------------------------------------------- 1.7 — caixa, pagamento registrado e recibo
 await step('caixa', async () => {
+  // A demonstração (S4) já vem com o caixa aberto: fecha conferido para a foto do caixa fechado.
+  const current = await call('GET', `${O}/cash?unit_id=${unit}`)
+  if (current.session) {
+    const { expected } = await call('GET', `${O}/cash-sessions/${current.session.id}`)
+    await call('POST', `${O}/cash-sessions/${current.session.id}/close`, { request_id: crypto.randomUUID(), counts: expected.map((r) => ({ method_id: r.method_id, informed_cents: r.expected_cents })) })
+  }
   await owner.goto(`${base}/caixa`); await shot(owner, '09-caixa-fechado')
   await owner.getByLabel('Fundo de troco').fill('100,00')
   await owner.getByRole('button', { name: 'Abrir caixa' }).click(); await settle(owner, 800)
@@ -275,7 +294,7 @@ await step('atendimentos pagos', async () => {
     await call('POST', `${O}/visits`, { unit_id: unit, name, professional_id: pros['João S.'] })
     const v = await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
     await call('POST', `${O}/visits/${v.id}/transition`, { action: 'start' })
-    const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open')
+    const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open' && t.name === v.name)
     let tab = await call('GET', `${O}/tabs/${open.id}`)
     tab = await call('POST', `${O}/tabs/${tab.id}/items`, { version: tab.version, id: crypto.randomUUID(), service_id: services['Corte masculino'], quantity: 1 })
     await call('POST', `${O}/visits/${v.id}/transition`, { action: 'finish' })
@@ -327,7 +346,7 @@ await step('comissões e acerto', async () => {
   await d.getByLabel('Valor').fill('1000'); await d.getByLabel('Descrição').fill('Vale para o almoço')
   await shot(owner, '10-vale')
   await d.getByRole('button', { name: 'Registrar' }).click(); await settle(owner)
-  await shot(owner, '10-comissoes', { fullPage: true })
+  await shot(owner, '10-comissoes') // com duas semanas de histórico (S4) a página inteira fica longa demais
   await owner.getByRole('button', { name: 'Novo acerto' }).click(); await owner.waitForTimeout(500)
   await owner.getByRole('dialog').last().getByLabel('Profissional').selectOption(pros['João S.']); await settle(owner, 1200)
   await shot(owner, '10-acerto')
@@ -398,7 +417,7 @@ await step('histórico', async () => {
   await owner.locator('li button[aria-expanded]').first().click().catch(() => {})
   await shot(owner, '02-historico')
 })
-// ---------------------------------------------------------------- S3 — painel Vixforge (conta da plataforma)
+// ---------------------------------------------------------------- 1.23 — financeiro
 // Financeiro (1.23): contas a pagar e gastos fixos (cenário da demonstração).
 await step('financeiro (1.23)', async () => {
   await owner.goto(`${base}/financeiro`); await settle(owner)
@@ -411,6 +430,7 @@ await step('financeiro (1.23)', async () => {
   await shot(owner, '16-gastos-fixos')
 })
 
+// ---------------------------------------------------------------- S3 — painel Vixforge (conta da plataforma)
 await step('painel vixforge', async () => {
   const v = await newPage()
   await v.goto(`${WEB}/entrar`)

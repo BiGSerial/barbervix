@@ -32,7 +32,7 @@ type Recurring = {
   id: string; category: string; category_label: string; description: string; person: string | null; amount_cents: number; amount_label: string
   due_day: number; starts_on: string; starts_label: string; ends_on: string | null; ends_label: string | null; active: boolean; allowed_actions: string[]
 }
-type RecurringResponse = { data: Recurring[]; meta: { can_manage: boolean; categories: Category[]; members: { id: string; name: string }[]; monthly_total_label: string; max_months_back: number } }
+type RecurringResponse = { data: Recurring[]; meta: { can_manage: boolean; categories: Category[]; members: { id: string; name: string }[]; monthly_total_label: string; max_months_back: number; current_month: string } }
 
 type View = 'open' | 'overdue' | 'paid' | 'cancelled' | 'all'
 const VIEWS: { value: View; label: string }[] = [
@@ -365,11 +365,9 @@ function RecurringTab({ orgId, unitId }: { orgId: string; unitId?: string }) {
 
 function RecurringForm({ orgId, unitId, meta, entry, onClose }: { orgId: string; unitId: string; meta: RecurringResponse['meta']; entry?: Recurring; onClose: () => void }) {
   const refresh = useRefresh(orgId)
-  const now = new Date()
-  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const [form, setForm] = useState({
     category: entry?.category ?? 'rent', description: entry?.description ?? '', amount_cents: entry?.amount_cents ?? null as number | null,
-    due_day: entry?.due_day ?? 10, starts_on: entry?.starts_on ?? thisMonth, ends_on: entry?.ends_on ?? '', membership_id: '', active: entry?.active ?? true,
+    due_day: entry?.due_day ?? 10, starts_on: entry?.starts_on ?? meta.current_month, ends_on: entry?.ends_on ?? '', membership_id: '', active: entry?.active ?? true,
   })
   const save = useMutation({
     mutationFn: () => entry

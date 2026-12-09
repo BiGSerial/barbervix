@@ -68,7 +68,8 @@ Mais detalhes em [docs/lgpd](../lgpd/inventario.md).
 ## Como atualizar as fotos
 
 As fotos são tiradas automaticamente pelo roteiro `web/scripts/manual-capturas.mjs`. Ele usa a
-barbearia de demonstração e um dia de trabalho completo:
+barbearia de demonstração (S4), que já vem com duas semanas de histórico, caixa aberto, fila e gastos
+fixos, e completa um dia de trabalho:
 - três atendimentos pagos, com comissão e margem;
 - TV conectada;
 - recibo assinado.
@@ -80,9 +81,9 @@ barbearia de demonstração e um dia de trabalho completo:
 3. Rode o roteiro `cd web && npm run manual:capturas` durante o expediente da unidade de demonstração
    (todos os dias, 8h–21h), para a agenda ter horários livres e a fila ter gente.
 
-> **Pendente (S4):** desde a S4, a demonstração já vem com caixa aberto, fila e histórico. Os passos
-> do roteiro que abriam o caixa e montavam o dia precisam ser ajustados a esse cenário antes da
-> próxima rodada completa de fotos (1.18 em diante).
+Fora do expediente, dá para rodar com o relógio adiantado só nas fotos: suba uma API local separada com
+o relógio do Carbon adiantado, aponte o roteiro para ela com `MANUAL_WEB_URL` e informe o mesmo avanço
+em `MANUAL_CLOCK_OFFSET_MS`, para o relógio do navegador (TV, agenda) acompanhar.
 
 O roteiro só aceita endereço local (`localhost`) e falha se alguma tela não abrir. Nunca rode contra
 um ambiente com dados reais, porque as fotos vão para o repositório público.

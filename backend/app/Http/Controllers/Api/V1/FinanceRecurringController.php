@@ -11,6 +11,7 @@ use App\Models\RecurringEntry;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class FinanceRecurringController extends Controller
                 'members' => $this->access->canManage($unit) ? $members : [],
                 'monthly_total_label' => Money::format((int) $rows->where('active', true)->sum('amount_cents')),
                 'max_months_back' => ManageRecurring::MAX_MONTHS_BACK,
+                'current_month' => CarbonImmutable::now()->setTimezone($unit->timezone)->format('Y-m'),
             ],
         ]);
     }
