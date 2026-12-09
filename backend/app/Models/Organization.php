@@ -22,6 +22,11 @@ use Illuminate\Support\Carbon;
  * @property string $theme tema de fundo (1.21)
  * @property string $tv_theme dark|light
  * @property array<string, bool>|null $features chaves de recurso (1.21)
+ * @property string|null $subdomain endereço <subdomain>.vixforge.com.br (ADR-0008)
+ * @property string $db_status shared|provisioning|ready|failed|suspended|closing|closed
+ * @property string|null $database_name
+ * @property Carbon|null $provisioned_at
+ * @property string|null $provision_error
  */
 class Organization extends Model
 {
@@ -35,11 +40,12 @@ class Organization extends Model
         'brand_color' => BrandPalette::DEFAULT_COLOR,
         'theme' => ThemePresets::DEFAULT,
         'tv_theme' => 'dark',
+        'db_status' => 'shared',
     ];
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime'];
     }
 
     public function isActive(): bool

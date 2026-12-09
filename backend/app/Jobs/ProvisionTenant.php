@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Organization;
+use App\Support\Tenancy\TenantDatabase;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Cria o banco da barbearia, roda as migrations e libera o endereço (ADR-0008). Cada passo verifica
+ * se já foi feito, então pode ser repetido depois de uma falha.
+ */
+final class ProvisionTenant implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 600;
+
+    public function __construct(public readonly string $organizationId) {}
+
+    public function handle(TenantDatabase $databases): void
+    {
+        $org = Organization::query()->findOrFail($this->organizationId);
+        if ($org->db_status === 'ready') {
+            return;
+        }
+        $org->forceFill(['db_status' => 'provisioning', 'provision_error' => null])->save();
+        try {
+            $databases->provision($org);
+        } catch (Throwable $e) {
+            // Sem DSN nem senha no registro: só a barbearia e o tipo do erro (ADR-0009).
+            Log::error('Falha ao provisionar banco da barbearia', ['organization_id' => $org->id, 'error' => $e::class]);
+            $org->forceFill(['db_status' => 'failed', 'provision_error' => mb_substr(class_basename($e).': '.self::safeMessage($e), 0, 200)])->save();
+
+            throw $e;
+        }
+        $org->forceFill(['db_status' => 'ready', 'database_name' => TenantDatabase::nameFor($org), 'provisioned_at' => now()])->save();
+    }
+
+    /** Mensagem sem senha: corta qualquer trecho de DSN ou PASSWORD. */
+    private static function safeMessage(Throwable $e): string
+    {
+        return (string) preg_replace(['/PASSWORD\s+\'[^\']*\'/i', '/password=[^;\s]+/i'], ['PASSWORD ***', 'password=***'], $e->getMessage());
+    }
+}

@@ -6,7 +6,8 @@
 - Decisões (ADRs): [0001 Stack](adr/0001-stack.md) · [0002 Multiorganização](adr/0002-multiorganizacao.md) ·
   [0003 Regras só no backend](adr/0003-regras-no-backend.md) · [0004 Autenticação e segurança](adr/0004-autenticacao-e-seguranca.md) ·
   [0005 Dinheiro e tempo](adr/0005-dinheiro-e-tempo.md) · [0006 Pagamentos só registrados](adr/0006-pagamentos-somente-registro.md) ·
-  [0007 Contingência offline](adr/0007-contingencia-offline.md)
+  [0007 Contingência offline](adr/0007-contingencia-offline.md) · [0008 Banco por barbearia e subdomínio](adr/0008-banco-por-barbearia-e-subdominio.md) ·
+  [0009 Credenciais dos bancos e exportação](adr/0009-credenciais-dos-bancos-e-exportacao.md)
 - Etapa 1: [Plano](etapa-1/plano.md) · [1.1 Fundação](etapa-1/1.1-fundacao.md)
 - [API v1](api/v1.md)
 - LGPD: [Inventário de tratamentos](lgpd/inventario.md) · [Retenção](lgpd/retencao.md)

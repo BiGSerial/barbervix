@@ -1,6 +1,6 @@
 # ADR-0002 — Multiorganização e isolamento de dados
 
-**Status:** aceita (2026-12-07)
+**Status:** aceita (2026-12-07). O "banco único" foi substituído pela [ADR-0008](0008-banco-por-barbearia-e-subdominio.md) (um banco por barbearia); as regras de isolamento abaixo continuam valendo dentro de cada banco.
 
 ## Decisão
 - Banco único; tabelas operacionais têm `organization_id` (e `unit_id` quando o dado é da unidade).

@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Domain\Offline\OfflineReplay;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
+use App\Support\Tenancy\EncryptedTenantCredentials;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantCredentials;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
         Connection::resolverFor('pgsql', fn ($pdo, $database, $prefix, $config) => new UtcPostgresConnection($pdo, $database, $prefix, $config));
         // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
         $this->app->scoped(TenantContext::class);
+        // Senhas dos bancos das barbearias (ADR-0009): hoje cifradas no central; amanhã um cofre.
+        $this->app->singleton(TenantCredentials::class, EncryptedTenantCredentials::class);
         $this->app->scoped(OfflineReplay::class);
         $this->app->singleton(BlindIndex::class, fn () => new BlindIndex(config('app.blind_index_key')));
     }

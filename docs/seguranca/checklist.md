@@ -119,6 +119,21 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Base SaaS S1 — revisão (banco por barbearia: infraestrutura)
+- Nome do banco e do usuário só a partir do UUID (regex `^bv_t_[0-9a-f]{32}$` antes de qualquer SQL
+  com identificador); a senha vai ao Postgres por `PDO::quote`.
+- Um usuário Postgres por barbearia, dono só do próprio banco; `REVOKE CONNECT … FROM PUBLIC`.
+  Testado: o usuário de A não conecta no banco de B.
+- Senhas cifradas (AES-256-GCM) com `TENANT_CREDENTIALS_KEY`; recusa chave ausente, inválida ou
+  igual à `APP_KEY` (falha fechada, testado); não decifra com a `APP_KEY` (testado). Senha e DSN fora
+  de logs e da mensagem de falha gravada.
+- Rotação de senha (testada) e de chave (`--rekey`). O usuário administrativo (`TENANT_ADMIN_*`) é
+  usado só no provisionamento e no encerramento.
+- `/site`: só marca pública; desconhecido, outro domínio, em provisionamento ou com falha respondem
+  igual (`found:false`); limitado por `throttle`. O endereço não autoriza nada (o vínculo continua
+  obrigatório).
+- Implantação: `TENANT_CREDENTIALS_KEY` com backup separado do banco central (ADR-0009).
+
 ## Entrega 1.21 — revisão (temas e cores)
 - Tema e tema da TV são chaves de listas fechadas (validação + CHECK no banco): nenhuma cor ou CSS
   livre chega a outras telas (sem injeção de estilo). Testado com valor fora da lista.

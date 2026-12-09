@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
+use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\Api\V1\StationController;
 use App\Http\Controllers\Api\V1\TabController;
 use App\Http\Controllers\Api\V1\TimeBlockController;
@@ -44,6 +45,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    // Qual barbearia o endereço mostra (ADR-0008): marca pública da tela de entrada.
+    Route::get('site', SiteController::class)->middleware('throttle:checkin');
 
     // Check-in pelo link do agendamento (sem login; o link assinado é a credencial).
     Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
