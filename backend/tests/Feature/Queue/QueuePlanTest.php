@@ -107,8 +107,8 @@ it('fila da unidade encerrada: sem encaixe nem agendamento para hoje; agendados 
     walkIn($s['org'], $s['unit']->id, 'Ana');
     $this->postJson(api($s['org'], '/queue/reopen'), ['unit_id' => $s['unit']->id])->assertStatus(409)->assertJsonPath('error.code', 'queue_not_closed');
 
-    $actions = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'like', 'queue.%')->pluck('action')->all());
-    expect($actions)->toBe(['queue.closed', 'queue.reopened']);
+    $actions = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'like', 'queue.%')->orderBy('action')->pluck('action')->all());
+    expect($actions)->toBe(['queue.closed', 'queue.reopened']); // ordem alfabética: mesmo instante sob tempo congelado
 });
 
 it('encerramento vale só no dia (F5)', function () {

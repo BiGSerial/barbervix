@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\UnitHoursController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\ResolveOrganization;
+use App\Http\Middleware\ResolveSiteOrganization;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -49,23 +50,26 @@ Route::prefix('v1')->group(function () {
     // Qual barbearia o endereço mostra (ADR-0008): marca pública da tela de entrada.
     Route::get('site', SiteController::class)->middleware('throttle:checkin');
 
-    // Check-in pelo link do agendamento (sem login; o link assinado é a credencial).
-    Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
-    Route::post('public/check-in/{token}', [PublicCheckInController::class, 'store'])->middleware('throttle:checkin');
+    // Rotas públicas que acham a barbearia pelo endereço (ADR-0008).
+    Route::middleware(ResolveSiteOrganization::class)->group(function () {
+        // Check-in pelo link do agendamento (sem login; o link assinado é a credencial).
+        Route::get('public/check-in/{token}', [PublicCheckInController::class, 'show'])->middleware('throttle:checkin');
+        Route::post('public/check-in/{token}', [PublicCheckInController::class, 'store'])->middleware('throttle:checkin');
 
-    // Convite de equipe pelo link do e-mail (1.1c): o código do link é a credencial.
-    Route::middleware('throttle:invite')->group(function () {
-        Route::get('public/invitations/{token}', [PublicInvitationController::class, 'show']);
-        Route::post('public/invitations/{token}/register', [PublicInvitationController::class, 'register']);
-        Route::post('public/invitations/{token}/decline', [PublicInvitationController::class, 'decline']);
-    });
+        // Convite de equipe pelo link do e-mail (1.1c): o código do link é a credencial.
+        Route::middleware('throttle:invite')->group(function () {
+            Route::get('public/invitations/{token}', [PublicInvitationController::class, 'show']);
+            Route::post('public/invitations/{token}/register', [PublicInvitationController::class, 'register']);
+            Route::post('public/invitations/{token}/decline', [PublicInvitationController::class, 'decline']);
+        });
 
-    // TV do painel: pareamento por código e token de aparelho (sem sessão de pessoa).
-    Route::post('tv/pair', [TvController::class, 'pair'])->middleware('throttle:tv-pair');
-    Route::middleware('throttle:tv')->group(function () {
-        Route::get('tv/state', [TvController::class, 'state']);
-        Route::get('tv/logo', [TvController::class, 'logo']);
-        Route::post('tv/realtime/auth', [TvController::class, 'realtimeAuth']);
+        // TV do painel: pareamento por código e token de aparelho (sem sessão de pessoa).
+        Route::post('tv/pair', [TvController::class, 'pair'])->middleware('throttle:tv-pair');
+        Route::middleware('throttle:tv')->group(function () {
+            Route::get('tv/state', [TvController::class, 'state']);
+            Route::get('tv/logo', [TvController::class, 'logo']);
+            Route::post('tv/realtime/auth', [TvController::class, 'realtimeAuth']);
+        });
     });
     Route::get('realtime/config', [RealtimeController::class, 'config']);
     // Foto de perfil: só com link assinado e com validade (1.19b, P3).
@@ -79,7 +83,7 @@ Route::prefix('v1')->group(function () {
         Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
         Route::patch('me/photo', [PhotoController::class, 'update']);
         Route::delete('me/photo', [PhotoController::class, 'destroy']);
-        Route::post('invitations/{token}/accept', [InvitationResponseController::class, 'acceptByToken'])->middleware('throttle:invite');
+        Route::post('invitations/{token}/accept', [InvitationResponseController::class, 'acceptByToken'])->middleware(['throttle:invite', ResolveSiteOrganization::class]);
         Route::post('me/invitations/{invitation}/accept', [InvitationResponseController::class, 'accept'])->whereUuid('invitation');
         Route::post('me/invitations/{invitation}/decline', [InvitationResponseController::class, 'decline'])->whereUuid('invitation');
 

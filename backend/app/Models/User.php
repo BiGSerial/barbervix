@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OnCentralConnection;
 use App\Support\Security\BlindIndex;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -17,6 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $email
  * @property string $email_hash
  * @property string $status
+ * @property bool $mirror espelho de perfil no banco da barbearia (ADR-0008), sem credenciais
  * @property bool $must_change_password
  * @property Carbon|null $last_login_at
  * @property array<string, mixed>|null $preferences
@@ -28,6 +30,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     use HasApiTokens, HasUuids, Notifiable;
+    use OnCentralConnection;
 
     public const STATUS_ACTIVE = 'active';
 
@@ -56,6 +59,7 @@ class User extends Authenticatable
             'photo_updated_at' => 'datetime',
             'photo_visibility_at' => 'datetime',
             'must_change_password' => 'boolean',
+            'mirror' => 'boolean',
             'password' => 'hashed',
             'preferences' => 'array',
         ];

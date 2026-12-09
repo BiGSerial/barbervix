@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\MemberInvitation;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 
@@ -22,14 +23,17 @@ final class PruneInvitations extends Command
     {
         $limit = now()->subDays(self::KEEP_DAYS);
 
-        $deleted = $context->withoutTenancy(fn () => MemberInvitation::query()
-            ->where(function ($q) use ($limit) {
-                // Encerrados (aceito, recusado, cancelado, vencido marcado)…
-                $q->where(fn ($q) => $q->where('status', '!=', MemberInvitation::PENDING)->where('closed_at', '<', $limit))
-                    // …e pendentes que venceram há mais de 30 dias sem ninguém olhar.
-                    ->orWhere(fn ($q) => $q->where('status', MemberInvitation::PENDING)->where('expires_at', '<', $limit));
-            })
-            ->delete());
+        $deleted = 0;
+        Tenancy::each(function () use ($context, $limit, &$deleted) {
+            $deleted += $context->withoutTenancy(fn () => MemberInvitation::query()
+                ->where(function ($q) use ($limit) {
+                    // Encerrados (aceito, recusado, cancelado, vencido marcado)…
+                    $q->where(fn ($q) => $q->where('status', '!=', MemberInvitation::PENDING)->where('closed_at', '<', $limit))
+                        // …e pendentes que venceram há mais de 30 dias sem ninguém olhar.
+                        ->orWhere(fn ($q) => $q->where('status', MemberInvitation::PENDING)->where('expires_at', '<', $limit));
+                })
+                ->delete());
+        });
 
         $this->info("Convites apagados: {$deleted}.");
 

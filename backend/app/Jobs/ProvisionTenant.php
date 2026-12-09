@@ -2,7 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Actions\Organizations\CreateOrganization;
 use App\Models\Organization;
+use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantDatabase;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,7 +24,7 @@ final class ProvisionTenant implements ShouldQueue
 
     public int $timeout = 600;
 
-    public function __construct(public readonly string $organizationId) {}
+    public function __construct(public readonly string $organizationId, public readonly ?string $ownerId = null) {}
 
     public function handle(TenantDatabase $databases): void
     {
@@ -32,6 +35,10 @@ final class ProvisionTenant implements ShouldQueue
         $org->forceFill(['db_status' => 'provisioning', 'provision_error' => null])->save();
         try {
             $databases->provision($org);
+            $owner = $this->ownerId === null ? null : User::query()->find($this->ownerId);
+            if ($owner !== null) {
+                Tenancy::run($org, fn () => app(CreateOrganization::class)->seed($org, $owner));
+            }
         } catch (Throwable $e) {
             // Sem DSN nem senha no registro: só a barbearia e o tipo do erro (ADR-0009).
             Log::error('Falha ao provisionar banco da barbearia', ['organization_id' => $org->id, 'error' => $e::class]);

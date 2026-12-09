@@ -8,6 +8,8 @@ use App\Models\MemberInvitation;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,29 @@ final class RespondInvitation
             : null;
 
         return $this->enter($invitation);
+    }
+
+    /**
+     * Com banco por barbearia, o convite fica no banco de quem convidou: o índice central diz qual
+     * (só para convites do e-mail da própria pessoa). Desconhecido: o mesmo 404 de sempre.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function inInvitingOrganization(User $user, string $invitationId, callable $callback): mixed
+    {
+        if (! Tenancy::enabled()) {
+            return $callback();
+        }
+        $orgId = TenancyIndex::pendingInvitations((string) $user->email_hash)[$invitationId] ?? null;
+        $organization = $orgId === null ? null : Organization::query()->whereKey($orgId)->first();
+        if ($organization === null || ! Tenancy::available($organization)) {
+            throw new BusinessRuleException('invalid_invite', 'Convite não encontrado. Confira o link ou peça um novo.', 404);
+        }
+
+        return Tenancy::run($organization, $callback);
     }
 
     /** Convite pendente para o e-mail da própria pessoa logada (C18). */

@@ -10,6 +10,8 @@ use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
+use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,64 +29,70 @@ final class MeController extends Controller
 
         $preferences = UserPreferences::resolve($user->preferences);
 
-        $memberships = $user->memberships()
-            ->with(['role', 'units'])
-            ->where('status', Membership::STATUS_ACTIVE)
-            ->get();
-
+        // Índice central diz em quais barbearias procurar (ADR-0008); o vínculo é conferido no banco de cada uma.
         $organizations = Organization::query()
-            ->whereIn('id', $memberships->pluck('organization_id'))
+            ->whereIn('id', TenancyIndex::organizationsOf($user))
             ->where('status', Organization::STATUS_ACTIVE)
+            ->orderBy('created_at')
             ->get()
-            ->keyBy('id');
+            ->filter(fn (Organization $o) => Tenancy::available($o));
 
-        $result = $memberships
-            ->filter(fn (Membership $m) => $organizations->has($m->organization_id))
-            ->map(function (Membership $m) use ($organizations, $context, $preferences) {
-                $units = $m->all_units
-                    ? $context->withoutTenancy(fn () => Unit::query()
-                        ->where('organization_id', $m->organization_id)
-                        ->where('status', Unit::STATUS_ACTIVE)
-                        ->orderBy('name')->get())
-                    : $m->units->where('status', Unit::STATUS_ACTIVE)->sortBy('name');
+        $result = $organizations->map(fn (Organization $organization) => Tenancy::run($organization, function () use ($organization, $user, $context, $preferences) {
+            $m = $context->withoutTenancy(fn () => Membership::query()->withoutGlobalScope('organization')
+                ->with(['role', 'units'])
+                ->where('organization_id', $organization->id)
+                ->where('user_id', $user->id)
+                ->where('status', Membership::STATUS_ACTIVE)
+                ->first());
+            if ($m === null) {
+                return null;
+            }
+            $units = $m->all_units
+                ? $context->withoutTenancy(fn () => Unit::query()
+                    ->where('organization_id', $m->organization_id)
+                    ->where('status', Unit::STATUS_ACTIVE)
+                    ->orderBy('name')->get())
+                : $m->units->where('status', Unit::STATUS_ACTIVE)->sortBy('name');
 
-                $organization = $organizations[$m->organization_id];
-                $start = Screen::startFor($m, $preferences['start_page']);
+            $start = Screen::startFor($m, $preferences['start_page']);
 
-                return [
-                    'id' => $m->organization_id,
-                    'name' => $organization->publicName(),
-                    'branding' => $organization->branding(),
-                    // Menu e tela inicial decididos aqui; a interface só desenha.
-                    'navigation' => array_map(fn (Screen $s) => [
-                        'key' => $s->value,
-                        'label' => $s->label(),
-                        'path' => $s->path(),
-                        'section' => $s->section(),
-                    ], Screen::availableTo($m)),
-                    'start_path' => $start?->path(),
-                    'membership_id' => $m->id,
-                    'role' => ['key' => $m->role->key, 'name' => $m->role->name],
-                    'permissions' => $m->role->permissions,
-                    'all_units' => $m->all_units,
-                    'units' => $units->map(fn (Unit $u) => [
-                        'id' => $u->id, 'name' => $u->name, 'timezone' => $u->timezone,
-                    ])->values(),
-                ];
-            })->values();
+            return [
+                'id' => $m->organization_id,
+                'name' => $organization->publicName(),
+                'branding' => $organization->branding(),
+                // Menu e tela inicial decididos aqui; a interface só desenha.
+                'navigation' => array_map(fn (Screen $s) => [
+                    'key' => $s->value,
+                    'label' => $s->label(),
+                    'path' => $s->path(),
+                    'section' => $s->section(),
+                ], Screen::availableTo($m)),
+                'start_path' => $start?->path(),
+                'membership_id' => $m->id,
+                'role' => ['key' => $m->role->key, 'name' => $m->role->name],
+                'permissions' => $m->role->permissions,
+                'all_units' => $m->all_units,
+                'units' => $units->map(fn (Unit $u) => [
+                    'id' => $u->id, 'name' => $u->name, 'timezone' => $u->timezone,
+                ])->values(),
+            ];
+        }))->filter()->values();
 
         // C18: convites pendentes e válidos para o e-mail desta pessoa, de qualquer barbearia.
-        $invitations = $context->withoutTenancy(fn () => MemberInvitation::query()
-            ->with('role')
-            ->where('email_hash', $user->email_hash)
-            ->where('status', MemberInvitation::PENDING)
-            ->where('expires_at', '>', now())
-            ->orderBy('created_at')
-            ->get());
-        $inviting = $context->withoutTenancy(fn () => Organization::query()
-            ->whereIn('id', $invitations->pluck('organization_id'))
+        $pending = TenancyIndex::pendingInvitations((string) $user->email_hash);
+        $inviting = Organization::query()
+            ->whereIn('id', array_unique(array_values($pending)))
             ->where('status', Organization::STATUS_ACTIVE)
-            ->get()->keyBy('id'));
+            ->get()->filter(fn (Organization $o) => Tenancy::available($o))->keyBy('id');
+        $invitations = collect($pending)
+            ->filter(fn (string $orgId) => $inviting->has($orgId))
+            ->map(fn (string $orgId, string $invitationId) => Tenancy::run($inviting[$orgId], fn () => $context->withoutTenancy(
+                fn () => MemberInvitation::query()->with('role')->whereKey($invitationId)
+                    ->where('email_hash', $user->email_hash)
+                    ->where('status', MemberInvitation::PENDING)
+                    ->where('expires_at', '>', now())->first(),
+            )))
+            ->filter()->values();
 
         return response()->json(['data' => [
             'user' => [
@@ -102,7 +110,6 @@ final class MeController extends Controller
             ],
             'organizations' => $result,
             'invitations' => $invitations
-                ->filter(fn (MemberInvitation $i) => $inviting->has($i->organization_id))
                 ->map(fn (MemberInvitation $i) => [
                     'id' => $i->id,
                     'organization' => [

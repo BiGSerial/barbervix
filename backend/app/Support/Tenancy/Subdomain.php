@@ -3,7 +3,6 @@
 namespace App\Support\Tenancy;
 
 use App\Models\Organization;
-use Illuminate\Support\Facades\DB;
 
 /** Endereço <endereco>.<domínio> da barbearia (ADR-0008). Só identifica: nunca autoriza. */
 final class Subdomain
@@ -26,7 +25,7 @@ final class Subdomain
             return 'Este endereço é reservado.';
         }
         $taken = Organization::query()->where('subdomain', $value)->when($except, fn ($q) => $q->whereKeyNot($except?->id))->exists()
-            || DB::table('reserved_subdomains')->where('subdomain', $value)->where('until', '>', now())
+            || Tenancy::centralDb()->table('reserved_subdomains')->where('subdomain', $value)->where('until', '>', now())
                 ->when($except, fn ($q) => $q->where('organization_id', '!=', $except?->id))->exists();
 
         return $taken ? 'Este endereço já está em uso.' : null;
@@ -46,7 +45,7 @@ final class Subdomain
         }
         $org = Organization::query()->where('subdomain', $label)->whereNotIn('db_status', ['closed'])->first();
         if ($org === null) {
-            $moved = DB::table('reserved_subdomains')->where('subdomain', $label)->where('until', '>', now())->value('organization_id');
+            $moved = Tenancy::centralDb()->table('reserved_subdomains')->where('subdomain', $label)->where('until', '>', now())->value('organization_id');
             $org = $moved === null ? null : Organization::query()->whereKey((string) $moved)->first();
         }
 

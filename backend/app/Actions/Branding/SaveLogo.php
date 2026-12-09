@@ -5,6 +5,7 @@ namespace App\Actions\Branding;
 use App\Audit\AuditLogger;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
+use App\Support\Tenancy\Tenancy;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -49,15 +50,17 @@ final class SaveLogo
     private function replace(Organization $organization, ?string $path, string $action): Organization
     {
         $old = null;
-        $org = DB::transaction(function () use ($organization, $path, $action, &$old) {
-            $org = Organization::query()->lockForUpdate()->findOrFail($organization->id);
-            $old = $org->logo_path;
-            $org->logo_path = $path;
-            $org->logo_updated_at = now();
-            $org->save();
-            $this->audit->record($action, $org, ['logo' => $old !== null], ['logo' => $path !== null]);
+        $org = Tenancy::centralDb()->transaction(function () use ($organization, $path, $action, &$old) {
+            return DB::transaction(function () use ($organization, $path, $action, &$old) {
+                $org = Organization::query()->lockForUpdate()->findOrFail($organization->id);
+                $old = $org->logo_path;
+                $org->logo_path = $path;
+                $org->logo_updated_at = now();
+                $org->save();
+                $this->audit->record($action, $org, ['logo' => $old !== null], ['logo' => $path !== null]);
 
-            return $org;
+                return $org;
+            });
         });
 
         if ($old !== null) {

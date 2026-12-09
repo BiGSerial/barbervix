@@ -23,7 +23,8 @@ final class InvitationResponseController extends Controller
     public function accept(Request $request, string $invitation): JsonResponse
     {
         $user = $this->user($request);
-        $membership = $this->respond->acceptAsUser($this->respond->findForUser($user, $invitation), $user);
+        $membership = $this->respond->inInvitingOrganization($user, $invitation,
+            fn () => $this->respond->acceptAsUser($this->respond->findForUser($user, $invitation), $user));
 
         return response()->json(['data' => ['organization_id' => $membership->organization_id]]);
     }
@@ -31,7 +32,8 @@ final class InvitationResponseController extends Controller
     public function decline(Request $request, string $invitation): JsonResponse
     {
         $user = $this->user($request);
-        $declined = $this->respond->decline($this->respond->findForUser($user, $invitation), $user);
+        $declined = $this->respond->inInvitingOrganization($user, $invitation,
+            fn () => $this->respond->decline($this->respond->findForUser($user, $invitation), $user));
 
         return response()->json(['data' => ['status' => $declined->status]]);
     }

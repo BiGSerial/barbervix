@@ -14,7 +14,6 @@ use App\Domain\Products\RestockForecast;
 use App\Domain\Tabs\TabAccess;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
-use App\Models\Organization;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductStock;
@@ -157,7 +156,8 @@ final class ProductController extends Controller
         $this->authorizePermission(Permission::ProductsManage);
         $name = $this->categoryName($request);
         $category = DB::transaction(function () use ($name) {
-            Organization::query()->whereKey($this->context->organizationId())->lockForUpdate()->first(); // uma criação de cada vez
+            // uma criação de cada vez: trava a linha da barbearia no banco dela (a cópia, com banco por barbearia)
+            DB::table('organizations')->where('id', $this->context->organizationId())->lockForUpdate()->first();
             if (ProductCategory::query()->count() >= ProductCategory::MAX) {
                 throw new BusinessRuleException('too_many_categories', 'Limite de '.ProductCategory::MAX.' categorias.', 422);
             }

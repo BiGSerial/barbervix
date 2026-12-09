@@ -7,6 +7,7 @@ use App\Domain\Branding\BrandPalette;
 use App\Domain\Organizations\Features;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Support\Facades\DB;
 
 /** Altera nome de exibição e cor da marca da organização do contexto. */
@@ -17,7 +18,7 @@ final class UpdateBranding
     /** @param  array{display_name?: string|null, brand_color?: string, theme?: string, tv_theme?: string}  $data */
     public function __invoke(Organization $organization, array $data): Organization
     {
-        return DB::transaction(function () use ($organization, $data) {
+        return Tenancy::centralDb()->transaction(fn () => DB::transaction(function () use ($organization, $data) {
             $org = Organization::query()->lockForUpdate()->findOrFail($organization->id);
             $before = $org->getAttributes();
 
@@ -43,6 +44,6 @@ final class UpdateBranding
             }
 
             return $org;
-        });
+        }));
     }
 }

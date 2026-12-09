@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -37,7 +38,7 @@ function inOrg(Organization $org, callable $callback): mixed
     $context->set($org, null);
 
     try {
-        return $callback();
+        return Tenancy::run($org, $callback);
     } finally {
         $context->clear();
     }

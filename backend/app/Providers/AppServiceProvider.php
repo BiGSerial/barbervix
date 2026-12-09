@@ -6,6 +6,7 @@ use App\Domain\Offline\OfflineReplay;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\EncryptedTenantCredentials;
+use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantCredentials;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Índice central de vínculos e convites, espelho de perfil (ADR-0008).
+        TenancyIndex::register();
+
         // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
         Model::shouldBeStrict(! $this->app->isProduction());
 

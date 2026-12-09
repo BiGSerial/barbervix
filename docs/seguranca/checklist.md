@@ -119,6 +119,20 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Base SaaS S2 — revisão (dados no banco da barbearia)
+- Em requisição de barbearia, a conexão padrão vira a do banco dela; só contas e registro (`User`,
+  `Organization`, índices, credenciais) ficam fixos no central. Testado: serviços, unidades e
+  auditoria não aparecem no central.
+- O índice central só evita abrir bancos: o vínculo é conferido de novo no banco da barbearia
+  (testado com índice adulterado → 404). Barbearia suspensa ou sem banco pronto → 404.
+- Rotas públicas (TV, check-in, convite) acham o banco pelo endereço; endereço desconhecido → 404
+  genérico; o token continua sendo a credencial (testado).
+- Espelho de perfil sem e-mail e sem senha (CHECK no banco); no central, conta sem e-mail ou senha é
+  recusada (testado). Busca de equipe por e-mail consulta o central pelo índice cego.
+- Gravações no registro central (marca, logo, preços) em transação do central envolvendo a da
+  barbearia; o índice é gravado depois da confirmação, e `tenants-reindex` corrige divergência.
+- Comandos agendados passam por cada barbearia (`Tenancy::each`), um banco por vez.
+
 ## Base SaaS S1 — revisão (banco por barbearia: infraestrutura)
 - Nome do banco e do usuário só a partir do UUID (regex `^bv_t_[0-9a-f]{32}$` antes de qualquer SQL
   com identificador); a senha vai ao Postgres por `PDO::quote`.

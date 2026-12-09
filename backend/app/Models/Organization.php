@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Branding\BrandPalette;
 use App\Domain\Branding\ThemePresets;
 use App\Domain\Organizations\Features;
+use App\Models\Concerns\OnCentralConnection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
 class Organization extends Model
 {
     use HasUuids;
+    use OnCentralConnection;
 
     public const STATUS_ACTIVE = 'active';
 

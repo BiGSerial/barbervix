@@ -5,7 +5,6 @@ namespace App\Support\Tenancy;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
 use Illuminate\Encryption\Encrypter;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -17,7 +16,7 @@ final class EncryptedTenantCredentials implements TenantCredentials
     /** @return array{username: string, password: string} */
     public function for(Organization $organization): array
     {
-        $row = DB::table('tenant_credentials')->where('organization_id', $organization->id)->first();
+        $row = Tenancy::centralDb()->table('tenant_credentials')->where('organization_id', $organization->id)->first();
         if ($row === null) {
             throw new BusinessRuleException('tenant_credentials_missing', 'Banco da barbearia sem credenciais.', 500);
         }
@@ -28,13 +27,13 @@ final class EncryptedTenantCredentials implements TenantCredentials
     /** @return array{username: string, password: string} */
     public function create(Organization $organization): array
     {
-        $existing = DB::table('tenant_credentials')->where('organization_id', $organization->id)->first();
+        $existing = Tenancy::centralDb()->table('tenant_credentials')->where('organization_id', $organization->id)->first();
         if ($existing !== null) { // provisionamento repetido: reaproveita
             return ['username' => (string) $existing->username, 'password' => $this->decrypt((string) $existing->secret)];
         }
         $username = TenantDatabase::nameFor($organization);
         $password = Str::password(40, symbols: false);
-        DB::table('tenant_credentials')->insert([
+        Tenancy::centralDb()->table('tenant_credentials')->insert([
             'organization_id' => $organization->id, 'username' => $username, 'secret' => $this->encrypter()->encryptString($password),
             'rotated_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -45,7 +44,7 @@ final class EncryptedTenantCredentials implements TenantCredentials
     public function rotate(Organization $organization): string
     {
         $password = Str::password(40, symbols: false);
-        DB::table('tenant_credentials')->where('organization_id', $organization->id)
+        Tenancy::centralDb()->table('tenant_credentials')->where('organization_id', $organization->id)
             ->update(['secret' => $this->encrypter()->encryptString($password), 'rotated_at' => now(), 'updated_at' => now()]);
 
         return $password;
@@ -53,7 +52,7 @@ final class EncryptedTenantCredentials implements TenantCredentials
 
     public function forget(Organization $organization): void
     {
-        DB::table('tenant_credentials')->where('organization_id', $organization->id)->delete();
+        Tenancy::centralDb()->table('tenant_credentials')->where('organization_id', $organization->id)->delete();
     }
 
     /** Recifra todas as senhas com a chave atual, lendo com a anterior (rotação da chave). */
@@ -61,9 +60,9 @@ final class EncryptedTenantCredentials implements TenantCredentials
     {
         $previous = self::makeEncrypter((string) config('tenancy.previous_credentials_key'));
         $count = 0;
-        foreach (DB::table('tenant_credentials')->get() as $row) {
+        foreach (Tenancy::centralDb()->table('tenant_credentials')->get() as $row) {
             $plain = $previous->decryptString((string) $row->secret);
-            DB::table('tenant_credentials')->where('organization_id', $row->organization_id)
+            Tenancy::centralDb()->table('tenant_credentials')->where('organization_id', $row->organization_id)
                 ->update(['secret' => $this->encrypter()->encryptString($plain), 'updated_at' => now()]);
             $count++;
         }

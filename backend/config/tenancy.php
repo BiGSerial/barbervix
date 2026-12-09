@@ -7,6 +7,10 @@ return [
     // false: tudo num banco só (desenvolvimento e testes atuais); true: cada barbearia no próprio banco.
     'databases' => (bool) env('TENANCY_DATABASES', false),
 
+    // Conexão do banco central (contas, registro das barbearias, índices). Em requisições de uma
+    // barbearia, a conexão padrão passa a ser a dela (`tenant`); o central segue por este nome.
+    'central_connection' => env('DB_CONNECTION', 'pgsql'),
+
     // Domínio dos endereços das barbearias: <endereco>.<domain>.
     'domain' => env('TENANT_DOMAIN', 'vixforge.com.br'),
 

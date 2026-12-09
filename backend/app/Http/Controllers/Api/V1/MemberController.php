@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Models\Membership;
+use App\Models\User;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -31,7 +32,8 @@ final class MemberController extends Controller
                 $query->where(function ($q) use ($search, $canManage) {
                     $q->where('users.name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
                     if ($canManage && str_contains($search, '@')) {
-                        $q->orWhere('users.email_hash', app(BlindIndex::class)->email($search));
+                        // e-mail fica só no central (ADR-0008): acha a conta lá e filtra pelo id
+                        $q->orWhereIn('memberships.user_id', User::query()->where('email_hash', app(BlindIndex::class)->email($search))->pluck('id'));
                     }
                 });
             })

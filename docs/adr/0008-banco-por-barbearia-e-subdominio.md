@@ -20,8 +20,12 @@ barbearia o banco dela (portabilidade, ADR-0009). Por enquanto não há cobranç
 - O nome do banco vem **sempre do UUID** da barbearia, nunca do nome ou do endereço digitado.
 - Cada banco da barbearia tem um **usuário próprio** do Postgres (`bv_t_<uuid>`), com permissão só
   no próprio banco. A senha é aleatória (32 bytes) e fica no central, cifrada (ADR-0009).
-- O schema é o mesmo em todos os bancos de barbearia. As migrations ficam divididas em `central/` e
-  `tenant/`.
+- O schema é o mesmo no central e em todos os bancos de barbearia (uma pasta de migrations só).
+  Tabelas que não são do lado em questão ficam vazias: a operação vazia no central, contas e
+  credenciais vazias na barbearia. Isso mantém um único caminho de migrations, e o banco entregue na
+  exportação tem o mesmo formato do BarberVix.
+- O banco da barbearia guarda uma **cópia** da linha dela em `organizations`, só para as chaves
+  estrangeiras. Quem vale é o registro central (marca, tema, preços, situação).
 
 ### Contas e vínculos
 - A conta (login) é **global**: uma pessoa pode trabalhar em mais de uma barbearia com o mesmo e-mail.
@@ -45,8 +49,15 @@ barbearia o banco dela (portabilidade, ADR-0009). Por enquanto não há cobranç
 - A API continua em `/api/v1/organizations/{id}/…`. O subdomínio não muda o contrato da API.
 
 ### Conexão por requisição
-- O middleware `ResolveOrganization` encontra a barbearia no central, confere o vínculo e abre a
-  conexão `tenant` com as credenciais dela. Todos os modelos operacionais usam a conexão `tenant`.
+- O middleware `ResolveOrganization` encontra a barbearia no central, confere o índice e abre a
+  conexão `tenant` com as credenciais dela, que passa a ser a **conexão padrão** até o fim da
+  requisição (`Tenancy::enter/leave`). Lá dentro, confere o vínculo de novo. Os modelos da operação
+  não mudam; só `User` e `Organization` ficam fixos no central (`OnCentralConnection`).
+- Rotas públicas sem barbearia na URL (TV, check-in, convite por link) acham o banco pelo endereço
+  (`ResolveSiteOrganization`).
+- Gravações no registro central durante uma requisição da barbearia (marca, logo, política de
+  preços) usam uma transação do central que envolve a da barbearia. Duas bases não têm transação
+  única: a do central confirma por último, e o índice é gravado depois da confirmação da barbearia.
 - Jobs e comandos recebem o id da barbearia e abrem a conexão do mesmo jeito (`Tenancy::run($org, fn)`).
   Nenhum job atravessa duas barbearias.
 - Tempo real (Reverb): os canais já levam o id da unidade e da barbearia, sem mudança.
@@ -65,16 +76,19 @@ barbearia o banco dela (portabilidade, ADR-0009). Por enquanto não há cobranç
   O registro central fica, anonimizado.
 
 ### Modo de implantação
-`TENANCY_DATABASES=false` (padrão em desenvolvimento e nos testes atuais) mantém tudo num banco só,
-como hoje. Com `true`, cada barbearia usa o próprio banco. O código é o mesmo nos dois modos. A
-migração das barbearias que já existem é um comando (`barbervix:tenants-split`) que copia os dados de
-cada barbearia para o banco novo, confere as contagens e só então troca o modo.
+`TENANCY_DATABASES=false` (padrão em desenvolvimento e na maior parte dos testes) mantém tudo num
+banco só. Com `true`, cada barbearia usa o próprio banco. O código é o mesmo nos dois modos, e a
+suíte tem testes nos dois.
+
+**Pendente:** `barbervix:tenants-split`, para copiar barbearias de um banco único já em produção.
+Hoje não há produção no modo de banco único, então a primeira implantação já sobe com `true`. O
+comando só será feito se isso mudar.
 
 ## Fases de entrega
 | Fase | Conteúdo |
 |---|---|
-| S1 | ADR-0008/0009, registro e endereço no central, `TenantCredentials`, job de provisionamento, `tenants-migrate`, resolução por subdomínio |
-| S2 | divisão das migrations `central/` × `tenant/`, conexão `tenant` por requisição, espelho de perfil, índice `organization_user`, `tenants-split` |
+| S1 ✓ | ADR-0008/0009, registro e endereço no central, `TenantCredentials`, job de provisionamento, `tenants-migrate`, resolução por subdomínio |
+| S2 ✓ | conexão `tenant` por requisição, job e comando; espelho de perfil; índice `organization_user` e `invitation_index`; rotas públicas pelo endereço (`tenants-split` só se houver produção em banco único) |
 | S3 | painel Vixforge (cadastrar barbearia, acompanhar provisionamento, suspender, trocar endereço, chaves de recurso) |
 | S4 | barbearia de demonstração restaurável (dados sempre relativos a hoje) |
 | S5 | serviço de e-mail transacional (convites, redefinição de senha, aviso de exportação pronta) |

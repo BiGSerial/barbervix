@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TimeOffRequest;
+use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 
@@ -18,10 +19,13 @@ final class PruneTimeOffRequests extends Command
 
     public function handle(TenantContext $context): int
     {
-        $deleted = $context->withoutTenancy(fn () => TimeOffRequest::query()
-            ->where('status', '!=', TimeOffRequest::PENDING)
-            ->where('end_date', '<', now()->subYear()->toDateString())
-            ->delete());
+        $deleted = 0;
+        Tenancy::each(function () use ($context, &$deleted) {
+            $deleted += $context->withoutTenancy(fn () => TimeOffRequest::query()
+                ->where('status', '!=', TimeOffRequest::PENDING)
+                ->where('end_date', '<', now()->subYear()->toDateString())
+                ->delete());
+        });
 
         $this->info("Pedidos apagados: {$deleted}.");
 
