@@ -53,6 +53,7 @@ enum Permission: string
     case CounterpartiesManage = 'counterparties.manage';
     case FiscalDocumentViewFull = 'fiscal.document.view_full';
     case FiscalManage = 'fiscal.manage';
+    case LedgerManage = 'ledger.manage';
 
     public function label(): string
     {
@@ -99,6 +100,7 @@ enum Permission: string
             self::CounterpartiesManage => 'Cadastrar contrapartes e informar CPF/CNPJ',
             self::FiscalDocumentViewFull => 'Ver CPF/CNPJ completo (registrado no histórico)',
             self::FiscalManage => 'Cadastrar empresas (CNPJ) do estabelecimento e configuração fiscal',
+            self::LedgerManage => 'Plano de contas, contas financeiras, aportes, empréstimos e transferências',
         };
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Demo;
 
+use App\Domain\Ledger\ChartOfAccounts;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -74,6 +75,8 @@ final class OrganizationWiper
             }
             $remaining = array_values(array_diff($remaining, $leaves));
         }
+
+        ChartOfAccounts::forget(); // ids do plano de contas mudam na nova semeadura
 
         return array_filter($deleted);
     }

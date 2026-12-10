@@ -2,6 +2,7 @@
 
 namespace App\Domain\Finance;
 
+use App\Domain\Ledger\LedgerPostings;
 use App\Models\Bill;
 use App\Models\RecurringEntry;
 use Carbon\CarbonImmutable;
@@ -29,12 +30,16 @@ final class RecurringGenerator
                     continue;
                 }
                 try {
-                    DB::transaction(fn () => (new Bill)->forceFill([
-                        'organization_id' => $entry->organization_id, 'unit_id' => $entry->unit_id, 'category' => $entry->category, 'description' => $entry->description,
-                        'amount_cents' => $entry->amount_cents, 'competence' => $month->toDateString(),
-                        'due_on' => $month->setDay($entry->due_day)->toDateString(), 'status' => Bill::OPEN,
-                        'recurring_id' => $entry->id, 'membership_id' => $entry->membership_id,
-                    ])->save());
+                    DB::transaction(function () use ($entry, $month) {
+                        $bill = (new Bill)->forceFill([
+                            'organization_id' => $entry->organization_id, 'unit_id' => $entry->unit_id, 'category' => $entry->category, 'description' => $entry->description,
+                            'amount_cents' => $entry->amount_cents, 'competence' => $month->toDateString(),
+                            'due_on' => $month->setDay($entry->due_day)->toDateString(), 'status' => Bill::OPEN,
+                            'recurring_id' => $entry->id, 'membership_id' => $entry->membership_id,
+                        ]);
+                        $bill->save();
+                        app(LedgerPostings::class)->billAccrued($bill->setRelation('unit', $entry->unit)); // 1.24b
+                    });
                     $created++;
                 } catch (UniqueConstraintViolationException) {
                     // outra requisição gerou primeiro

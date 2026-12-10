@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $kind
  * @property bool $active
  * @property int $position
+ * @property string|null $financial_account_id conta externa onde o valor cai (1.24b)
  */
 class PaymentMethod extends Model
 {

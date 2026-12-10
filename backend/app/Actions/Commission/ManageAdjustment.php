@@ -4,6 +4,7 @@ namespace App\Actions\Commission;
 
 use App\Audit\AuditLogger;
 use App\Domain\Agenda\Availability;
+use App\Domain\Ledger\LedgerPostings;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CommissionPayout;
 use App\Models\ProfessionalAdjustment;
@@ -45,6 +46,7 @@ final class ManageAdjustment
                 'method' => $adjustment->method ? CommissionPayout::METHODS[$adjustment->method] : null, 'description' => $adjustment->description,
                 'date' => CarbonImmutable::parse($date)->format('d/m/Y'),
             ]), $unit->id);
+            app(LedgerPostings::class)->adjustment($adjustment); // 1.24b: vale sai do caixa; bônus é custo
 
             return $adjustment;
         });
@@ -64,6 +66,7 @@ final class ManageAdjustment
             $this->audit->record('adjustment.cancelled', $locked, ['status' => 'Em aberto'], [
                 'status' => 'Cancelado', 'kind' => $locked->kindLabel(), 'amount' => Money::format($locked->amount_cents), 'reason' => $reason,
             ], $locked->unit_id);
+            app(LedgerPostings::class)->adjustmentCancelled($locked, $reason);
 
             return $locked;
         });

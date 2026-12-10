@@ -4,6 +4,7 @@ namespace App\Actions\Commission;
 
 use App\Audit\AuditLogger;
 use App\Domain\Commission\PayoutDocument;
+use App\Domain\Ledger\LedgerPostings;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CommissionEntry;
 use App\Models\CommissionPayout;
@@ -113,6 +114,7 @@ final class ManagePayout
             CommissionEntry::query()->whereKey($entries->modelKeys())->update(['payout_id' => $payout->id]);
             ProfessionalConsumption::query()->whereKey($consumptions->modelKeys())->update(['payout_id' => $payout->id, 'status' => ProfessionalConsumption::SETTLED]); // K9
             ProfessionalAdjustment::query()->whereKey($adjustments->modelKeys())->update(['payout_id' => $payout->id, 'status' => ProfessionalConsumption::SETTLED]);
+            app(LedgerPostings::class)->payout($payout); // 1.24b: saída do líquido; consumo acertado vira receita própria
             $this->audit->record('commission_payout.created', $payout, null, [
                 'number' => $payout->code(), 'professional' => $professional->display_name, 'net' => Money::format($net),
                 'consumption' => $consumption > 0 ? Money::format($consumption) : null,
@@ -138,6 +140,7 @@ final class ManagePayout
             CommissionEntry::query()->where('payout_id', $locked->id)->update(['payout_id' => null]);
             ProfessionalConsumption::query()->where('payout_id', $locked->id)->update(['payout_id' => null, 'status' => ProfessionalConsumption::OPEN]);
             ProfessionalAdjustment::query()->where('payout_id', $locked->id)->update(['payout_id' => null, 'status' => ProfessionalConsumption::OPEN]);
+            app(LedgerPostings::class)->payoutCancelled($locked, $reason);
             $this->audit->record('commission_payout.cancelled', $locked, ['status' => $before], [
                 'status' => CommissionPayout::statusLabel(CommissionPayout::CANCELLED), 'number' => $locked->code(), 'reason' => $reason,
             ], $locked->unit_id);

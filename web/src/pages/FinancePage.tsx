@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import { useCurrentOrg } from '../auth/session'
+import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
 import { MoneyField, Tabs } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
@@ -42,7 +43,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'bills' | 'recurring'>('bills')
+  const [tab, setTab] = useState<'bills' | 'recurring' | 'ledger' | 'setup'>('bills')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -58,21 +59,25 @@ export function FinancePage() {
       <PageHeader title="Financeiro" description="Contas e gastos registrados pela barbearia. Nada aqui movimenta dinheiro: é o controle do dono." />
       <div className="flex flex-wrap items-end gap-3">
         <div className="shrink-0 whitespace-nowrap">
-          <Tabs value={tab} onChange={setTab} tabs={[{ value: 'bills', label: 'Contas a pagar' }, { value: 'recurring', label: 'Gastos fixos' }]} />
+          <Tabs value={tab} onChange={setTab} tabs={[
+            { value: 'bills', label: 'Contas a pagar' }, { value: 'recurring', label: 'Gastos fixos' },
+            { value: 'ledger', label: 'Lançamentos' }, { value: 'setup', label: 'Contas e plano' },
+          ]} />
         </div>
         {units.length > 1 && (
           <div className="ml-auto w-56">
             <SelectField label="Unidade" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-              {tab === 'bills' && <option value="">Todas as unidades</option>}
+              {(tab === 'bills' || tab === 'ledger') && <option value="">Todas as unidades</option>}
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </SelectField>
           </div>
         )}
       </div>
       {bills.error && <ErrorAlert error={bills.error} />}
-      {tab === 'bills' ? (
-        <BillsTab orgId={org.id} data={bills.data} loading={bills.isPending} view={view} onView={setView} manageable={manageable} />
-      ) : meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
+      {tab === 'bills' && <BillsTab orgId={org.id} data={bills.data} loading={bills.isPending} view={view} onView={setView} manageable={manageable} />}
+      {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
+      {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
+      {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}
     </div>
   )
 }

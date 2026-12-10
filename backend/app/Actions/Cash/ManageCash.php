@@ -8,6 +8,7 @@ use App\Domain\Cash\CashAccess;
 use App\Domain\Cash\CashLedger;
 use App\Domain\Cash\PaymentPlan;
 use App\Domain\Commission\CommissionLedger;
+use App\Domain\Ledger\LedgerPostings;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CashMovement;
 use App\Models\CashSession;
@@ -55,11 +56,12 @@ final class ManageCash
         }
     }
 
-    public function movement(CashSession $session, string $kind, int $amountCents, string $reason): CashMovement
+    /** @param  bool  $ledger  false quando quem chama já lança o fato (ex.: conta paga com dinheiro da gaveta) */
+    public function movement(CashSession $session, string $kind, int $amountCents, string $reason, bool $ledger = true): CashMovement
     {
         $this->assertOperate($session->unit);
 
-        return DB::transaction(function () use ($session, $kind, $amountCents, $reason) {
+        return DB::transaction(function () use ($session, $kind, $amountCents, $reason, $ledger) {
             $locked = $this->lockOpen($session);
             if ($kind === 'withdrawal' && $amountCents > CashLedger::expectedCash($locked)) {
                 throw new BusinessRuleException('insufficient_cash', 'A sangria passa do dinheiro esperado na gaveta ('.Money::format(max(0, CashLedger::expectedCash($locked))).').', 422,
@@ -67,6 +69,9 @@ final class ManageCash
             }
             $movement = CashMovement::create(['cash_session_id' => $locked->id, 'kind' => $kind, 'amount_cents' => $amountCents, 'reason' => $reason, 'created_by' => auth()->id(), 'created_at' => now()]);
             $this->audit->record($kind === 'supply' ? 'cash.supply' : 'cash.withdrawal', $locked, null, ['amount' => Money::format($amountCents), 'reason' => $reason], $locked->unit_id);
+            if ($ledger) {
+                app(LedgerPostings::class)->cashMovement($movement, $locked->unit); // 1.24b
+            }
 
             return $movement;
         });
@@ -100,8 +105,9 @@ final class ManageCash
             $plan = PaymentPlan::build($locked, $parts);
             $plan->assertValid();
 
+            $created = [];
             foreach ($plan->parts as $part) {
-                Payment::create([
+                $created[] = Payment::create([
                     'unit_id' => $locked->unit_id, 'cash_session_id' => $session->id, 'tab_id' => $locked->id,
                     'payment_method_id' => $part['method']->id, 'method_name' => $part['method']->name, 'method_kind' => $part['method']->kind,
                     'kind' => 'payment', 'amount_cents' => $part['amount_cents'], 'received_cents' => $part['received_cents'],
@@ -113,6 +119,7 @@ final class ManageCash
             $locked->forceFill(['status' => Tab::PAID, 'paid_at' => now(), 'paid_by' => auth()->id(), 'paid_total_cents' => $plan->total,
                 'paid_request_id' => $requestId, 'version' => $locked->version + 1])->save();
             CommissionLedger::recordPayment($locked, $session); // C10
+            app(LedgerPostings::class)->tabPaid($locked, $requestId, $created); // 1.24b: receita, custo e recebimento
             $this->audit->record('tab.paid', $locked, null, [
                 'total' => Money::format($plan->total),
                 'methods' => implode(', ', array_map(fn ($p) => $p['method']->name.' '.Money::format($p['amount_cents']), $plan->parts)) ?: 'Sem valor',
@@ -139,8 +146,9 @@ final class ManageCash
             $session = $this->currentSession($locked->unit);
             $originals = Payment::query()->where('tab_id', $locked->id)->where('kind', 'payment')
                 ->whereNotIn('id', Payment::query()->whereNotNull('reversal_of')->select('reversal_of'))->get();
+            $reversals = [];
             foreach ($originals as $original) {
-                Payment::create([
+                $reversals[] = Payment::create([
                     'unit_id' => $locked->unit_id, 'cash_session_id' => $session->id, 'tab_id' => $locked->id,
                     'payment_method_id' => $original->payment_method_id, 'method_name' => $original->method_name, 'method_kind' => $original->method_kind,
                     'kind' => 'reversal', 'amount_cents' => -$original->amount_cents, 'change_cents' => 0, 'reversal_of' => $original->id,
@@ -148,6 +156,7 @@ final class ManageCash
                 ]);
             }
             CommissionLedger::reversePayment($locked, $session); // C12
+            app(LedgerPostings::class)->tabRefunded($locked, (string) $locked->paid_request_id, $reversals, $reason); // 1.24b
             $total = (int) $locked->paid_total_cents;
             $locked->forceFill(['status' => Tab::CLOSED, 'paid_at' => null, 'paid_by' => null, 'paid_total_cents' => null, 'paid_request_id' => null, 'version' => $locked->version + 1])->save();
             $this->audit->record('tab.refunded', $locked, ['status' => Tab::statusLabel(Tab::PAID), 'total' => Money::format($total)],

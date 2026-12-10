@@ -31,6 +31,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $cash_movement_id
  * @property string|null $cancel_reason
  * @property Carbon $created_at
+ * @property string|null $chart_account_id subconta do plano (1.24b)
+ * @property string|null $cost_center_id
+ * @property string|null $counterparty_id fornecedor/credor (1.24b)
+ * @property string|null $financial_account_id conta de onde saiu o pagamento (1.24b)
  * @property-read Unit $unit
  * @property-read Membership|null $membership
  * @property-read User|null $payer

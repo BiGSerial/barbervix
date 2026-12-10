@@ -5,6 +5,7 @@ namespace App\Actions\Organizations;
 use App\Audit\AuditLogger;
 use App\Domain\Access\Permission;
 use App\Domain\Access\SystemRole;
+use App\Domain\Ledger\ChartOfAccounts;
 use App\Jobs\ProvisionTenant;
 use App\Models\Membership;
 use App\Models\Organization;
@@ -111,6 +112,7 @@ final class CreateOrganization
                 }
 
                 ProductCategory::createDefaults(); // 1.20b: Bar, Loja e Insumo
+                ChartOfAccounts::seedDefaults(); // 1.24b: plano de contas gerencial
 
                 $membership = Membership::create([
                     'user_id' => $owner->id,

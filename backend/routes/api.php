@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\FiscalEntityController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvitationResponseController;
+use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\OfflineController;
@@ -256,6 +257,19 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Registro financeiro (1.24b, ADR-0010)
+                Route::get('finance/ledger', [LedgerController::class, 'index']);
+                Route::post('finance/ledger', [LedgerController::class, 'store']);
+                Route::post('finance/ledger/transfer', [LedgerController::class, 'transfer']);
+                Route::post('finance/ledger/{entry}/reverse', [LedgerController::class, 'reverse'])->whereUuid('entry');
+                Route::get('finance/setup', [LedgerController::class, 'setup']);
+                Route::post('finance/chart-accounts', [LedgerController::class, 'storeChartAccount']);
+                Route::patch('finance/chart-accounts/{account}', [LedgerController::class, 'updateChartAccount'])->whereUuid('account');
+                Route::post('finance/cost-centers', [LedgerController::class, 'saveCostCenter']);
+                Route::patch('finance/cost-centers/{center}', [LedgerController::class, 'saveCostCenter'])->whereUuid('center');
+                Route::post('finance/financial-accounts', [LedgerController::class, 'saveFinancialAccount']);
+                Route::patch('finance/financial-accounts/{account}', [LedgerController::class, 'saveFinancialAccount'])->whereUuid('account');
+                Route::put('finance/payment-methods/{method}/account', [LedgerController::class, 'mapPaymentMethod'])->whereUuid('method');
                 Route::get('consumptions', [ConsumptionController::class, 'index']);
                 Route::get('consumptions/products', [ConsumptionController::class, 'products']);
                 Route::post('consumptions', [ConsumptionController::class, 'store']);

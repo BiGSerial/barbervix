@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Contas a pagar (financeiro 1.23). Regras em App\Actions\Finance\ManageBills. */
@@ -122,11 +123,13 @@ class FinanceBillController extends Controller
             'paid_cents' => ['sometimes', 'nullable', 'integer', 'between:0,100000000'], 'note' => ['sometimes', 'nullable', 'string', 'max:200'],
             'adjustment_ids' => ['sometimes', 'array', 'max:200'], 'adjustment_ids.*' => ['uuid'],
             'consumption_ids' => ['sometimes', 'array', 'max:200'], 'consumption_ids.*' => ['uuid'],
+            'financial_account_id' => ['sometimes', 'nullable', 'uuid', $this->owned('financial_accounts')],
         ], [], ['paid_on' => 'data do pagamento', 'method' => 'forma', 'paid_cents' => 'valor pago', 'note' => 'observação']);
         $model = $manage->pay($model, [
             'paid_on' => (string) $data['paid_on'], 'method' => (string) $data['method'],
             'paid_cents' => isset($data['paid_cents']) ? (int) $data['paid_cents'] : null, 'note' => $data['note'] ?? null,
             'adjustment_ids' => array_values(array_map('strval', $data['adjustment_ids'] ?? [])), 'consumption_ids' => array_values(array_map('strval', $data['consumption_ids'] ?? [])),
+            'financial_account_id' => isset($data['financial_account_id']) ? (string) $data['financial_account_id'] : null,
         ], $this->user($request));
 
         return response()->json(['data' => $this->row($model->load(['unit', 'membership.user']), $this->today($model->unit))]);
@@ -167,6 +170,10 @@ class FinanceBillController extends Controller
             'competence' => $b->competence->format('Y-m'), 'competence_label' => $b->competence->format('m/Y'),
             'due_on' => $b->due_on->toDateString(), 'due_label' => $b->due_on->format('d/m/Y'),
             'note' => $b->note,
+            'classification' => [
+                'chart_account_id' => $b->chart_account_id, 'cost_center_id' => $b->cost_center_id,
+                'counterparty_id' => $b->counterparty_id, 'financial_account_id' => $b->financial_account_id,
+            ],
             'recurring' => $b->recurring_id !== null,
             'status' => $b->status, 'overdue' => $overdue,
             'status_label' => match (true) {
@@ -202,7 +209,17 @@ class FinanceBillController extends Controller
             'competence' => [$req, 'date_format:Y-m'],
             'due_on' => [$req, 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:200'],
+            // 1.24b: classificação opcional, sempre conferida na organização
+            'chart_account_id' => ['sometimes', 'nullable', 'uuid', $this->owned('chart_accounts')->whereIn('nature', ['expense', 'cost'])->where('active', true)],
+            'cost_center_id' => ['sometimes', 'nullable', 'uuid', $this->owned('cost_centers')],
+            'counterparty_id' => ['sometimes', 'nullable', 'uuid', $this->owned('counterparties')],
+            'financial_account_id' => ['sometimes', 'nullable', 'uuid', $this->owned('financial_accounts')],
         ];
+    }
+
+    private function owned(string $table): Exists
+    {
+        return Rule::exists($table, 'id')->where('organization_id', $this->context->organizationId());
     }
 
     /** @return array<string, string> */

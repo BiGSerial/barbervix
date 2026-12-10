@@ -5,6 +5,7 @@ namespace App\Actions\Finance;
 use App\Actions\Cash\ManageCash;
 use App\Audit\AuditLogger;
 use App\Domain\Finance\FinanceCategory;
+use App\Domain\Ledger\LedgerPostings;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Bill;
 use App\Models\Professional;
@@ -22,7 +23,7 @@ final class ManageBills
 {
     public const MAX_PAID_DAYS_BACK = 60;
 
-    public function __construct(private readonly AuditLogger $audit, private readonly ManageCash $cash) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ManageCash $cash, private readonly LedgerPostings $ledger) {}
 
     /** @param  array<string, mixed>  $data */
     public function create(Unit $unit, array $data, User $actor): Bill
@@ -33,8 +34,9 @@ final class ManageBills
                 'amount_cents' => (int) $data['amount_cents'], 'competence' => self::month((string) $data['competence']),
                 'due_on' => (string) $data['due_on'], 'note' => isset($data['note']) ? self::clean((string) $data['note']) : null,
                 'status' => Bill::OPEN, 'created_by' => $actor->id,
-            ]);
+            ] + self::classification($data));
             $this->audit->record('bill.created', $bill, null, self::auditView($bill), $unit->id);
+            $this->ledger->billAccrued($bill->setRelation('unit', $unit)); // 1.24b: despesa na competência
 
             return $bill;
         });
@@ -60,8 +62,12 @@ final class ManageBills
             if (array_key_exists('note', $data)) {
                 $locked->note = $data['note'] === null ? null : self::clean((string) $data['note']);
             }
+            $locked->fill(self::classification($data));
             $locked->save();
             $this->audit->record('bill.updated', $locked, $before, self::auditView($locked), $locked->unit_id);
+            if ($locked->wasChanged(['amount_cents', 'competence', 'category'])) {
+                $this->ledger->billAccrued($locked); // estorna a despesa anterior e lança a nova
+            }
 
             return $locked;
         });
@@ -70,7 +76,7 @@ final class ManageBills
     /**
      * Dar baixa (F12–F16).
      *
-     * @param  array{paid_on: string, method: string, paid_cents?: int|null, note?: string|null, adjustment_ids?: list<string>, consumption_ids?: list<string>}  $data
+     * @param  array{paid_on: string, method: string, paid_cents?: int|null, note?: string|null, adjustment_ids?: list<string>, consumption_ids?: list<string>, financial_account_id?: string|null}  $data
      */
     public function pay(Bill $bill, array $data, User $actor): Bill
     {
@@ -93,15 +99,17 @@ final class ManageBills
             if ($data['method'] === 'cash_drawer' && $paid > 0) { // F13
                 $session = ManageCash::openSession($locked->unit)
                     ?? throw new BusinessRuleException('cash_closed', 'Abra o caixa da unidade para pagar com o dinheiro da gaveta.', 409);
-                $movementId = $this->cash->movement($session, 'withdrawal', $paid, mb_substr('Conta: '.$locked->description, 0, 200))->id;
+                $movementId = $this->cash->movement($session, 'withdrawal', $paid, mb_substr('Conta: '.$locked->description, 0, 200), ledger: false)->id;
             }
             $locked->forceFill([
                 'status' => Bill::PAID, 'paid_on' => $paidOn, 'paid_cents' => $paid, 'deductions_cents' => $deductions,
                 'paid_method' => (string) $data['method'], 'paid_note' => isset($data['note']) ? self::clean((string) $data['note']) : null,
                 'cash_movement_id' => $movementId, 'paid_by' => $actor->id,
+                'financial_account_id' => $data['method'] === 'cash_drawer' ? null : ($data['financial_account_id'] ?? $locked->financial_account_id),
             ])->save();
             ProfessionalAdjustment::query()->whereKey($adjustments->modelKeys())->update(['bill_id' => $locked->id, 'status' => ProfessionalConsumption::SETTLED]);
             ProfessionalConsumption::query()->whereKey($consumptions->modelKeys())->update(['bill_id' => $locked->id, 'status' => ProfessionalConsumption::SETTLED]);
+            $this->ledger->billPaid($locked, $consumptions); // 1.24b: saída de caixa, juros/desconto, consumo descontado
             $this->audit->record('bill.paid', $locked, ['status' => 'Em aberto'], ['status' => 'Paga'] + self::auditView($locked) + array_filter([
                 'paid_on' => CarbonImmutable::parse($paidOn)->format('d/m/Y'), 'method' => Bill::METHODS[(string) $data['method']],
                 'paid' => $locked->membership_id === null ? Money::format($paid) : null,
@@ -127,6 +135,7 @@ final class ManageBills
                 'status' => Bill::OPEN, 'paid_on' => null, 'paid_cents' => null, 'deductions_cents' => 0, 'paid_method' => null,
                 'paid_note' => null, 'cash_movement_id' => null, 'paid_by' => null,
             ])->save();
+            $this->ledger->billUnpaid($locked, $reason);
             $this->audit->record('bill.unpaid', $locked, ['status' => 'Paga'], ['status' => 'Em aberto', 'reason' => $reason] + self::auditView($locked), $locked->unit_id);
 
             return $locked;
@@ -138,6 +147,7 @@ final class ManageBills
         return DB::transaction(function () use ($bill, $reason, $actor) {
             $locked = $this->lockOpen($bill);
             $locked->forceFill(['status' => Bill::CANCELLED, 'cancelled_at' => now(), 'cancelled_by' => $actor->id, 'cancel_reason' => $reason])->save();
+            $this->ledger->billAccrualReversed($locked, 'Conta cancelada');
             $this->audit->record('bill.cancelled', $locked, ['status' => 'Em aberto'], ['status' => 'Cancelada', 'reason' => $reason] + self::auditView($locked), $locked->unit_id);
 
             return $locked;
@@ -193,6 +203,19 @@ final class ManageBills
         ProfessionalConsumption::query()->whereKey($consumptions->modelKeys())->lockForUpdate()->get();
 
         return [$adjustments, $consumptions];
+    }
+
+    /**
+     * Classificação opcional (1.24b): subconta do plano, centro de custo, fornecedor e conta de saída.
+     * Os ids já foram conferidos na organização pelo controller.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, string|null>
+     */
+    private static function classification(array $data): array
+    {
+        return array_intersect_key(array_map(fn ($v) => $v === null ? null : (string) $v, $data),
+            array_flip(['chart_account_id', 'cost_center_id', 'counterparty_id', 'financial_account_id']));
     }
 
     private function lockOpen(Bill $bill): Bill

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Ledger\ChartOfAccounts;
 use App\Domain\Offline\OfflineReplay;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
@@ -13,6 +14,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Índice central de vínculos e convites, espelho de perfil (ADR-0008).
         TenancyIndex::register();
+        // Worker de fila é longo: o cache de ids do plano de contas não atravessa jobs (1.24b).
+        Event::listen(JobProcessing::class, fn () => ChartOfAccounts::forget());
 
         // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
         Model::shouldBeStrict(! $this->app->isProduction());
