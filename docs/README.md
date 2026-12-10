@@ -16,3 +16,5 @@
 - Financeiro e fiscal: [BarberVix Contábil](etapa-1/contabil.md) · [Levantamento de APIs fiscais](etapa-1/fiscal-apis.md)
 
 - [NFS-e Nacional — especificação técnica e PoC](etapa-1/nfse-nacional.md)
+
+- **[Handoff de desenvolvimento Contábil e Fiscal](etapa-1/handoff-contabil-fiscal.md)** — ponto de entrada para implementação e gates de homologação.
