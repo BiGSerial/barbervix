@@ -45,6 +45,10 @@ use Illuminate\Support\Carbon;
  * @property-read Client|null $client
  * @property-read Professional|null $professional
  * @property-read Collection<int, TabItem> $items
+ * @property string|null $payer_counterparty_id pagador (1.24a)
+ * @property string|null $tax_taker_counterparty_id tomador fiscal (1.24a)
+ * @property-read Counterparty|null $payer
+ * @property-read Counterparty|null $taxTaker
  */
 class Tab extends Model
 {
@@ -116,5 +120,17 @@ class Tab extends Model
     public function items(): HasMany
     {
         return $this->hasMany(TabItem::class)->orderBy('position')->orderBy('created_at');
+    }
+
+    /** @return BelongsTo<Counterparty, $this> */
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(Counterparty::class, 'payer_counterparty_id');
+    }
+
+    /** @return BelongsTo<Counterparty, $this> */
+    public function taxTaker(): BelongsTo
+    {
+        return $this->belongsTo(Counterparty::class, 'tax_taker_counterparty_id');
     }
 }

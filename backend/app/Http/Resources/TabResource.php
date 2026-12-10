@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Actions\Cash\ManageCash;
+use App\Domain\Access\Permission;
 use App\Domain\Agenda\Availability;
 use App\Domain\Cash\CashAccess;
 use App\Domain\Tabs\TabAccess;
@@ -13,6 +14,7 @@ use App\Models\Tab;
 use App\Models\TabItem;
 use App\Models\Visit;
 use App\Support\Money;
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -40,6 +42,13 @@ final class TabResource extends JsonResource
             'status_label' => Tab::statusLabel($this->status),
             'name' => $this->personName(),
             'client' => $this->client ? ['id' => $this->client->id, 'name' => $this->client->name] : null,
+            // 1.24a: quem recebe o serviço (cliente), quem paga e o tomador do documento fiscal podem ser distintos.
+            'fiscal_parties' => [
+                'payer' => $this->relationLoaded('payer') && $this->payer ? ['id' => $this->payer->id, 'name' => $this->payer->name, 'tax_id_masked' => $this->payer->maskedTaxId()] : null,
+                'tax_taker' => $this->relationLoaded('taxTaker') && $this->taxTaker ? ['id' => $this->taxTaker->id, 'name' => $this->taxTaker->name, 'tax_id_masked' => $this->taxTaker->maskedTaxId(),
+                    'kind' => $this->taxTaker->kind, 'fiscal_address_complete' => $this->taxTaker->hasFiscalAddress()] : null,
+                'can_edit' => $this->status !== Tab::CANCELLED && app(TabAccess::class)->canManage($this->unit) && app(TenantContext::class)->can(Permission::CounterpartiesManage),
+            ],
             'professional' => $this->professional ? ['id' => $this->professional->id, 'name' => $this->professional->display_name] : null,
             'unit' => ['id' => $this->unit->id, 'name' => $this->unit->name],
             'date' => $this->business_date->toDateString(),

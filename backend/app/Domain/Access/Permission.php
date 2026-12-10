@@ -49,6 +49,10 @@ enum Permission: string
     case ReportsView = 'reports.view';
     case FinanceView = 'finance.view';
     case FinanceManage = 'finance.manage';
+    case CounterpartiesView = 'counterparties.view';
+    case CounterpartiesManage = 'counterparties.manage';
+    case FiscalDocumentViewFull = 'fiscal.document.view_full';
+    case FiscalManage = 'fiscal.manage';
 
     public function label(): string
     {
@@ -91,6 +95,10 @@ enum Permission: string
             self::ReportsView => 'Ver margem dos serviços e relatórios financeiros',
             self::FinanceView => 'Ver contas, painel financeiro e DRE',
             self::FinanceManage => 'Lançar contas, gastos fixos e dar baixa',
+            self::CounterpartiesView => 'Ver contrapartes (clientes, fornecedores, tomadores) com documento mascarado',
+            self::CounterpartiesManage => 'Cadastrar contrapartes e informar CPF/CNPJ',
+            self::FiscalDocumentViewFull => 'Ver CPF/CNPJ completo (registrado no histórico)',
+            self::FiscalManage => 'Cadastrar empresas (CNPJ) do estabelecimento e configuração fiscal',
         };
     }
 

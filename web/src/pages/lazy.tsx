@@ -30,3 +30,5 @@ export const MarginsPage = lazy(() => import('./MarginsPage').then((m) => ({ def
 export const MySchedulePage = lazy(() => import('./MySchedulePage').then((m) => ({ default: m.MySchedulePage })))
 export const EarningsPage = lazy(() => import('./EarningsPage').then((m) => ({ default: m.EarningsPage })))
 export const InvitePage = lazy(() => import('./InvitePage').then((m) => ({ default: m.InvitePage })))
+export const CounterpartiesPage = lazy(() => import('./CounterpartiesPage').then((m) => ({ default: m.CounterpartiesPage })))
+export const FiscalEntitiesPage = lazy(() => import('./FiscalEntitiesPage').then((m) => ({ default: m.FiscalEntitiesPage })))

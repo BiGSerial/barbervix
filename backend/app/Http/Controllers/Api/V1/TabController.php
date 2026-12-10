@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Tabs\ManageTab;
+use App\Actions\Tabs\SetFiscalParties;
+use App\Domain\Access\Permission;
 use App\Domain\Tabs\TabAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TabChangeRequest;
@@ -13,6 +15,7 @@ use App\Models\Unit;
 use App\Models\Visit;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Comandas (entrega 1.6). Controller só autoriza, valida e serializa; regras em ManageTab. */
 final class TabController extends Controller
 {
-    private const WITH = ['unit', 'visit', 'client', 'professional', 'items.professional', 'payments.author'];
+    private const WITH = ['unit', 'visit', 'client', 'professional', 'items.professional', 'payments.author', 'payer', 'taxTaker'];
 
     public function __construct(private readonly TenantContext $context, private readonly TabAccess $access) {}
 
@@ -151,6 +154,21 @@ final class TabController extends Controller
     {
         $model = $this->find($tab);
         $manage->cancel($model, (int) $request->validated('version'), (string) $request->validated('reason'));
+
+        return $this->fresh($model);
+    }
+
+    /** Pagador e tomador fiscal (1.24a). */
+    public function fiscalParties(Request $request, string $tab, SetFiscalParties $set): JsonResponse
+    {
+        $model = $this->find($tab);
+        if (! $this->access->canManage($model->unit) || ! app(TenantContext::class)->can(Permission::CounterpartiesManage)) {
+            throw new AuthorizationException('Você não tem permissão para identificar o pagador ou o tomador.');
+        }
+        $data = $request->validate([
+            'payer_counterparty_id' => ['present', 'nullable', 'uuid'], 'tax_taker_counterparty_id' => ['present', 'nullable', 'uuid'],
+        ]);
+        $set($model, $data['payer_counterparty_id'] ?? null, $data['tax_taker_counterparty_id'] ?? null);
 
         return $this->fresh($model);
     }

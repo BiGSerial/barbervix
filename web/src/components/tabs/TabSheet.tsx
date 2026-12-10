@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ApiError, api } from '../../api/client'
 import type { CashState, TabDetail, TabItem } from '../../api/types'
 import { PaySheet, ReceiptLink } from '../cash/PaySheet'
+import { CounterpartyPicker } from '../erp/common'
 import { ProductPicker } from '../products/ProductPicker'
 import { errorMessage } from '../../lib/errors'
 import { MoneyField } from '../forms'
@@ -137,6 +138,7 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
             </div>
             {can('adjust') && <Button className="mt-3" size="sm" variant="secondary" icon={<Receipt className="size-4" aria-hidden />} onClick={() => setDialog('adjust')}>Desconto geral ou acréscimo</Button>}
           </section>
+          <FiscalPartiesSection orgId={orgId} tab={tab} onSaved={(res) => done(res, 'Dados fiscais salvos.')} />
           {tab.payments.length > 0 && (
             <section>
               <h3 className="mb-2 font-semibold text-ink">Pagamentos {tab.paid_label && <span className="text-sm font-normal text-muted">· pago em {tab.paid_label}</span>}</h3>
@@ -316,5 +318,47 @@ function ReasonDialog({ title, description, confirm, loading, onClose, onConfirm
         </div>
       </div>
     </Modal>
+  )
+}
+
+/**
+ * Quem recebeu o serviço (cliente), quem pagou e quem consta no documento fiscal (1.24a).
+ * Tudo opcional: o consumidor não identificado é admitido quando a operação permite.
+ */
+function FiscalPartiesSection({ orgId, tab, onSaved }: { orgId: string; tab: TabDetail; onSaved: (res: { data: TabDetail }) => void }) {
+  const fp = tab.fiscal_parties
+  const [editing, setEditing] = useState(false)
+  const [payer, setPayer] = useState(fp.payer)
+  const [taker, setTaker] = useState<TabDetail['fiscal_parties']['payer']>(fp.tax_taker)
+  const save = useMutation({
+    mutationFn: () => api.put<{ data: TabDetail }>(`/organizations/${orgId}/tabs/${tab.id}/fiscal-parties`, { payer_counterparty_id: payer?.id ?? null, tax_taker_counterparty_id: taker?.id ?? null }),
+    onSuccess: (res) => { onSaved(res); setEditing(false) },
+  })
+  if (!fp.can_edit && !fp.payer && !fp.tax_taker) return null
+  return (
+    <section aria-label="Dados fiscais" className="rounded-2xl border border-line p-4 text-sm">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="font-semibold text-ink">Pagador e tomador</h3>
+        {fp.can_edit && !editing && <Button size="sm" variant="ghost" onClick={() => { setPayer(fp.payer); setTaker(fp.tax_taker); setEditing(true) }}>Identificar</Button>}
+      </div>
+      {!editing ? (
+        <dl className="grid gap-1">
+          <div className="flex justify-between gap-2"><dt className="text-muted">Atendido</dt><dd className="text-ink">{tab.client?.name ?? tab.name}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-muted">Pagador</dt><dd className="text-ink">{fp.payer ? `${fp.payer.name}${fp.payer.tax_id_masked ? ` · ${fp.payer.tax_id_masked}` : ''}` : 'Não identificado'}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-muted">Tomador da nota</dt><dd className="text-ink">{fp.tax_taker ? `${fp.tax_taker.name}${fp.tax_taker.tax_id_masked ? ` · ${fp.tax_taker.tax_id_masked}` : ''}` : 'Consumidor não identificado'}</dd></div>
+        </dl>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <CounterpartyPicker orgId={orgId} label="Pagador" role="payer" value={payer} onChange={setPayer} />
+          <CounterpartyPicker orgId={orgId} label="Tomador do documento fiscal" role="tax_taker" value={taker} onChange={setTaker} />
+          <p className="text-xs text-muted">O CPF/CNPJ só é exigido quando a operação ou a legislação pedir. Não comprova quem pagou.</p>
+          {save.error && <ErrorAlert error={save.error} />}
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>Voltar</Button>
+            <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Salvar</Button>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }

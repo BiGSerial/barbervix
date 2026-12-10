@@ -11,6 +11,7 @@ use App\Actions\Tabs\ManageTab;
 use App\Actions\Units\SaveUnit;
 use App\Domain\Access\SystemRole;
 use App\Domain\Cash\CashLedger;
+use App\Domain\Counterparties\CounterpartyLinks;
 use App\Domain\Products\Barcode;
 use App\Domain\Products\StockLedger;
 use App\Domain\Tabs\TabTotals;
@@ -189,6 +190,7 @@ final class DemoScenario
         foreach ([['João S.', $joao->id, [720, 780]], ['Pedro A.', null, [780, 840]], ['Lucas M.', null, null]] as [$name, $membershipId, $break]) {
             $pro = Professional::create(['display_name' => $name, 'membership_id' => $membershipId]);
             $pro->units()->attach($this->unit->id);
+            CounterpartyLinks::syncProfessional($pro);
             $pro->services()->attach(array_fill_keys(array_values($this->services), ['duration_min' => null]));
             for ($d = 0; $d <= 6; $d++) {
                 WorkSchedule::create(['professional_id' => $pro->id, 'unit_id' => $this->unit->id, 'weekday' => $d, 'kind' => 'work', 'start_min' => self::OPEN_MIN, 'end_min' => self::CLOSE_MIN]);
@@ -199,7 +201,9 @@ final class DemoScenario
             $this->professionals[] = $pro->id;
         }
         foreach (self::CLIENTS as $name => $phone) {
-            $this->clients[] = Client::create(['name' => $name, 'phone' => $phone ? Phone::normalize($phone) : null])->id;
+            $client = Client::create(['name' => $name, 'phone' => $phone ? Phone::normalize($phone) : null]);
+            CounterpartyLinks::syncClient($client);
+            $this->clients[] = $client->id;
         }
 
         $category = ProductCategory::query()->pluck('id', 'name'); // Bar, Loja e Insumo

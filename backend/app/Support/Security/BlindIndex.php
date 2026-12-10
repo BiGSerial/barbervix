@@ -35,6 +35,15 @@ final class BlindIndex
         return $this->hash('phone', $phone);
     }
 
+    /**
+     * CPF/CNPJ já normalizado (TaxId::normalize). Segregado por organização e tipo de documento
+     * (contabil.md §1): o mesmo CPF em duas barbearias gera hashes diferentes.
+     */
+    public function taxId(string $organizationId, string $type, string $normalized): string
+    {
+        return $this->hash('tax_id:'.$type.':'.$organizationId, $normalized);
+    }
+
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));

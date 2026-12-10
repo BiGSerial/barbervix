@@ -14,12 +14,14 @@ final class RedactPersonalData implements ProcessorInterface
 {
     private const SENSITIVE_KEYS = [
         'password', 'password_confirmation', 'current_password', 'token',
-        'email', 'phone', 'cpf', 'latitude', 'longitude', 'authorization', 'cookie',
+        'email', 'phone', 'cpf', 'tax_id', 'access_token', 'refresh_token', 'client_secret', 'certificate', 'pfx', 'passphrase', 'latitude', 'longitude', 'authorization', 'cookie',
     ];
 
     private const PATTERNS = [
         '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/' => '[email]',
         '/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/' => '[cpf]',
+        // CNPJ formatado, numérico ou alfanumérico (1.24a)
+        '/\b[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9A-Z]{4}-\d{2}\b/' => '[cnpj]',
         '/(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[\s\-]?\d{4}(?!\d)/' => '[telefone]',
         // Sequência solta de 11 dígitos (CPF ou telefone sem formatação).
         '/(?<![\d\-])\d{11}(?![\d\-])/' => '[numero]',

@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 final class AuditLogger
 {
     /** Campos nunca gravados em auditoria (segredos e dados pessoais desnecessários). */
-    private const REDACTED = ['password', 'remember_token', 'email', 'email_hash', 'phone', 'phone_hash'];
+    private const REDACTED = ['password', 'remember_token', 'email', 'email_hash', 'phone', 'phone_hash', 'tax_id', 'tax_id_hash', 'cpf', 'access_token', 'refresh_token'];
 
     public function __construct(
         private readonly TenantContext $context,

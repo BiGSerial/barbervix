@@ -3,6 +3,7 @@
 namespace App\Actions\Agenda;
 
 use App\Audit\AuditLogger;
+use App\Domain\Counterparties\CounterpartyLinks;
 use App\Domain\Queue\DisplayName;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Client;
@@ -48,12 +49,16 @@ final class SaveClient
             return DB::transaction(function () use ($fields, $client, $actorId) {
                 if ($client === null) {
                     $client = Client::create([...$fields, 'created_by' => $actorId]);
+                    CounterpartyLinks::syncClient($client);
                     $this->audit->record('client.created', $client, null, $this->describe($client, array_keys($fields)));
 
                     return $client;
                 }
                 $before = ['name' => $client->name, 'display_name' => $client->display_name, 'status' => $client->status];
                 $client->fill($fields)->save();
+                if ($client->wasChanged(['name', 'status'])) {
+                    CounterpartyLinks::syncClient($client);
+                }
                 $after = ['name' => $client->name, 'display_name' => $client->display_name, 'status' => $client->status];
                 $old = array_diff_assoc($before, $after);
                 $new = array_intersect_key($after, $old);

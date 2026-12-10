@@ -471,7 +471,15 @@ export type TabItem = {
   allowed_actions: string[]
 }
 
+export type FiscalPartyRef = { id: string; name: string; tax_id_masked: string | null }
+export type TabFiscalParties = {
+  payer: FiscalPartyRef | null
+  tax_taker: (FiscalPartyRef & { kind: 'person' | 'company'; fiscal_address_complete: boolean }) | null
+  can_edit: boolean
+}
+
 export type TabDetail = TabSummary & {
+  fiscal_parties: TabFiscalParties
   version: number
   items: TabItem[]
   totals: {

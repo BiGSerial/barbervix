@@ -10,10 +10,12 @@ use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
+use App\Http\Controllers\Api\V1\CounterpartyController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\FinanceBillController;
 use App\Http\Controllers\Api\V1\FinanceRecurringController;
+use App\Http\Controllers\Api\V1\FiscalEntityController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvitationResponseController;
@@ -193,6 +195,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('close', [TabController::class, 'close'])->name('tabs.close');
                     Route::post('reopen', [TabController::class, 'reopen'])->name('tabs.reopen');
                     Route::post('cancel', [TabController::class, 'cancel'])->name('tabs.cancel');
+                    Route::put('fiscal-parties', [TabController::class, 'fiscalParties']);
                     Route::post('payment-preview', [CashController::class, 'preview']);
                     Route::post('pay', [CashController::class, 'pay']);
                     Route::post('refund', [CashController::class, 'refund'])->middleware('throttle:sensitive');
@@ -281,6 +284,16 @@ Route::prefix('v1')->group(function () {
                 Route::post('clients', [ClientController::class, 'store']);
                 Route::get('clients/{client}', [ClientController::class, 'show'])->whereUuid('client');
                 Route::patch('clients/{client}', [ClientController::class, 'update'])->whereUuid('client');
+
+                // Cadastro fiscal e contrapartes (1.24a)
+                Route::get('counterparties', [CounterpartyController::class, 'index']);
+                Route::post('counterparties', [CounterpartyController::class, 'store']);
+                Route::get('counterparties/{counterparty}', [CounterpartyController::class, 'show'])->whereUuid('counterparty');
+                Route::patch('counterparties/{counterparty}', [CounterpartyController::class, 'update'])->whereUuid('counterparty');
+                Route::post('counterparties/{counterparty}/reveal', [CounterpartyController::class, 'reveal'])->whereUuid('counterparty')->middleware('throttle:sensitive');
+                Route::get('fiscal-entities', [FiscalEntityController::class, 'index']);
+                Route::post('fiscal-entities', [FiscalEntityController::class, 'store']);
+                Route::patch('fiscal-entities/{entity}', [FiscalEntityController::class, 'update'])->whereUuid('entity');
 
                 Route::get('roles', [RoleController::class, 'index']);
 

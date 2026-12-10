@@ -34,6 +34,8 @@ enum Screen: string
     case Audit = 'audit';
     case Branding = 'branding';
     case Displays = 'displays';
+    case Counterparties = 'counterparties';
+    case FiscalEntities = 'fiscal_entities';
 
     public function label(): string
     {
@@ -60,6 +62,8 @@ enum Screen: string
             self::Audit => 'Histórico',
             self::Branding => 'Marca da barbearia',
             self::Displays => 'Painel da TV',
+            self::Counterparties => 'Contrapartes',
+            self::FiscalEntities => 'Empresas (CNPJ)',
         };
     }
 
@@ -88,6 +92,8 @@ enum Screen: string
             self::Audit => 'auditoria',
             self::Branding => 'configuracoes/marca',
             self::Displays => 'configuracoes/painel',
+            self::Counterparties => 'contrapartes',
+            self::FiscalEntities => 'configuracoes/empresas',
         };
     }
 
@@ -95,7 +101,7 @@ enum Screen: string
     public function section(): string
     {
         return match ($this) {
-            self::Branding, self::Displays, self::CommissionRules, self::Offline, self::Units, self::Members, self::Audit => 'settings',
+            self::Branding, self::Displays, self::CommissionRules, self::Offline, self::Units, self::Members, self::Audit, self::FiscalEntities => 'settings',
             default => 'main',
         };
     }
@@ -126,13 +132,15 @@ enum Screen: string
             self::Audit => Permission::AuditView,
             self::Branding => Permission::OrganizationManage,
             self::Displays => Permission::DisplaysManage,
+            self::Counterparties => Permission::CounterpartiesView,
+            self::FiscalEntities => Permission::FiscalManage,
         };
     }
 
     /** Pode ser escolhida como tela inicial? */
     public function canBeStartPage(): bool
     {
-        return ! in_array($this, [self::Branding, self::Displays, self::CommissionRules, self::Offline], true);
+        return ! in_array($this, [self::Branding, self::Displays, self::CommissionRules, self::Offline, self::FiscalEntities], true);
     }
 
     /** @return list<self> */

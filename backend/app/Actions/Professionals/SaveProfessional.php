@@ -3,6 +3,7 @@
 namespace App\Actions\Professionals;
 
 use App\Audit\AuditLogger;
+use App\Domain\Counterparties\CounterpartyLinks;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Membership;
 use App\Models\Professional;
@@ -40,6 +41,9 @@ final class SaveProfessional
             $professional ??= new Professional;
             $professional->fill(array_intersect_key($data, array_flip(['display_name', 'membership_id', 'status'])));
             $professional->save();
+            if ($creating || $professional->wasChanged('status')) {
+                CounterpartyLinks::syncProfessional($professional);
+            }
 
             if (isset($data['unit_ids'])) {
                 $this->syncUnits($professional, $data['unit_ids']);
