@@ -33,9 +33,7 @@ it('monta a DPS na ordem do XSD com identificador e valores no formato do esquem
 });
 
 it('prepara rascunho de DPS de comanda paga, válido no XSD oficial, numerado e sem transmissão', function () {
-    if (! NfseSchema::installed()) {
-        $this->markTestSkipped('XSD oficial não instalado (php artisan barbervix:nfse-schemas).');
-    }
+    requireNfseSchemas($this);
     $s = agendaScenario();
     [$entity, $tab] = nfseSetup($s);
     $q = '?fiscal_entity_id='.$entity['id'].'&month=2027-03';
@@ -72,9 +70,7 @@ it('prepara rascunho de DPS de comanda paga, válido no XSD oficial, numerado e 
 });
 
 it('identifica o tomador quando a comanda tem um, e o XML continua válido', function () {
-    if (! NfseSchema::installed()) {
-        $this->markTestSkipped('XSD oficial não instalado.');
-    }
+    requireNfseSchemas($this);
     $s = agendaScenario();
     $entity = $this->postJson(api($s['org'], '/fiscal-entities'), [
         'legal_name' => 'Barbearia Teste Ltda', 'cnpj' => '11222333000181', 'tax_regime' => 'simples_nacional', 'city_ibge' => '3205309', 'unit_ids' => [$s['unit']->id],
@@ -94,9 +90,7 @@ it('identifica o tomador quando a comanda tem um, e o XML continua válido', fun
 });
 
 it('rejeita XML adulterado, DTD e comandas não pagas; respeita permissões', function () {
-    if (! NfseSchema::installed()) {
-        $this->markTestSkipped('XSD oficial não instalado.');
-    }
+    requireNfseSchemas($this);
     expect(NfseSchema::validate('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><DPS>&e;</DPS>'))->toBe(['DTD não é permitido.'])
         ->and(NfseSchema::validate('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infDPS/></DPS>'))->not->toBe([]);
 
@@ -119,3 +113,15 @@ it('rejeita XML adulterado, DTD e comandas não pagas; respeita permissões', fu
     $this->actingAs($manager)->putJson(api($s['org'], '/fiscal/nfse/profile'), ['fiscal_entity_id' => $entity['id']])->assertForbidden();
     expect(inOrg($s['org'], fn () => NfseDocument::query()->count()))->toBe(0);
 });
+
+/** No CI (NFSE_SCHEMAS_REQUIRED=1) a falta do XSD reprova; localmente, pula com o aviso. */
+function requireNfseSchemas(PHPUnit\Framework\TestCase $test): void
+{
+    if (NfseSchema::installed()) {
+        return;
+    }
+    if (getenv('NFSE_SCHEMAS_REQUIRED') === '1') {
+        $test->fail('XSD oficial da NFS-e ausente no CI (php artisan barbervix:nfse-schemas).');
+    }
+    $test->markTestSkipped('XSD oficial não instalado (php artisan barbervix:nfse-schemas).');
+}

@@ -37,13 +37,19 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: PGPASSWORD=barbervix psql -h 127.0.0.1 -p 5433 -U barbervix -d barbervix_test -c "CREATE EXTENSION IF NOT EXISTS btree_gist"
+      - name: Esquemas oficiais da NFS-e (SHA-256 fixado em config/fiscal.php)
+        run: |
+          for i in 1 2 3; do php artisan barbervix:nfse-schemas && exit 0; sleep 10; done; exit 1
       - name: Estilo (Pint)
         run: ./vendor/bin/pint --test
       - name: Análise estática (Larastan)
         run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
       - name: Testes (Pest)
+        env:
+          NFSE_SCHEMAS_REQUIRED: "1"
         run: ./vendor/bin/pest
-      - name: Dependências vulneráveis
+      - name: Dependências vulneráveis (roda mesmo se os testes falharem)
+        if: ${{ !cancelled() }}
         run: composer audit
 
   web:

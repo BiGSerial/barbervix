@@ -21,11 +21,12 @@ return [
 
     // Usuário com CREATEDB e CREATEROLE, usado só no provisionamento e no encerramento.
     'admin' => [
-        'host' => env('TENANT_DB_HOST', env('DB_HOST', '127.0.0.1')),
-        'port' => env('TENANT_DB_PORT', env('DB_PORT', '5432')),
-        'username' => env('TENANT_ADMIN_USERNAME', env('DB_USERNAME')),
-        'password' => env('TENANT_ADMIN_PASSWORD', env('DB_PASSWORD')),
-        'database' => env('TENANT_ADMIN_DATABASE', 'postgres'),
+        // Variável vazia no .env conta como ausente (o .env.example as traz em branco).
+        'host' => env('TENANT_DB_HOST') ?: env('DB_HOST', '127.0.0.1'),
+        'port' => env('TENANT_DB_PORT') ?: env('DB_PORT', '5432'),
+        'username' => env('TENANT_ADMIN_USERNAME') ?: env('DB_USERNAME'),
+        'password' => env('TENANT_ADMIN_PASSWORD') ?: env('DB_PASSWORD'),
+        'database' => env('TENANT_ADMIN_DATABASE') ?: 'postgres',
     ],
 
     // Endereços que nenhuma barbearia pode usar.
