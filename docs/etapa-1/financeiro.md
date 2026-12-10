@@ -3,7 +3,7 @@
 Decidido com o dono do produto em 2026-12-09. Substitui a antiga entrega 1.17 (salário fixo e
 relatório contábil).
 
-> O BarberVix **não movimenta dinheiro**. Nada aqui conversa com banco, maquininha ou Pix (ADR-0006).
+> O BarberVix **não movimenta dinheiro**. As entregas existentes registram pagamentos manualmente. A futura comunicação com provedor externo é opcional e segue ADR-0006 revisada e [Self-Checkout](self-checkout.md).
 > Contas a pagar e a receber são **registros** que a barbearia confere e marca à mão. O painel e o
 > DRE são **gerenciais**: ajudam o dono a enxergar o negócio. Não substituem a contabilidade oficial.
 
@@ -284,3 +284,7 @@ data passada aparecem como **Atrasada**.
 - **Conciliação com o extrato:** não existe. A conferência é manual.
 - **Impostos sobre o faturamento:** não são calculados. Simples Nacional e MEI, por exemplo, entram
   como conta a pagar na categoria Impostos.
+
+## Revisão contábil planejada (2026-12-09)
+
+A [fundação contábil](contabil.md) e o [handoff](handoff-contabil-fiscal.md) complementam esta especificação. Antes de concluir 1.24/1.25, resolver em ADR as diferenças de cadastro fiscal, regime de competência, eventos financeiros, cotas-partes versus comissões, recebíveis e exportação. Preservar entregas concluídas; não reinterpretar históricos automaticamente. A conciliação futura será por importação e conferência, sem movimentação de recursos pela Vixforge; a futura integração externa respeita Self-Checkout. A identificação fiscal não será coletada indiscriminadamente. O DRE deverá separar receita própria do movimento bruto e não deduzir a mesma cota-parte duas vezes.

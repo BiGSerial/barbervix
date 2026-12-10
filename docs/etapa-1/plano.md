@@ -37,13 +37,35 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | S5 | **E-mail transacional** — convites, redefinição de senha, avisos | — |
 | S6 | **Exportação do banco da barbearia** (ADR-0009) | — |
 | 1.23 ✓ | **[Contas a pagar, gastos fixos e salário](financeiro.md#123--contas-a-pagar-gastos-fixos-e-salário)** — categorias fixas ligadas ao DRE; gasto fixo gera a conta de cada mês; baixa com forma (dinheiro do caixa vira sangria); salário como gasto fixo de Pessoal com desconto de vales e consumo (substitui a 1.17) | O dono lança os gastos fixos e sabe o que vence |
+| 1.24a | **[Cadastro fiscal e contrapartes](contabil.md)** — CPF/CNPJ protegido, pagador/tomador/cliente distintos | Identificar a origem quando necessária |
+| 1.24b | **Registro financeiro e plano de contas** — origem, destino, natureza, competência, contas externas e centros de custo | Aporte e recebimento de fiado não duplicam receita |
+| 1.24c | **Vínculos e contratos** — empregado, parceiro, locação, sócio e prestador | Separar comissão de cota-parte |
 | 1.24 | **[Contas a receber](financeiro.md#124--contas-a-receber)** — cartão a cair com prazo e taxa por forma; fiado com cliente e vencimento, recebido depois no caixa; entradas avulsas e recorrentes | O dono sabe o que vai entrar e quem deve |
-| 1.25 | **[Painel do dono e DRE](financeiro.md#125--painel-do-dono-e-dre)** — faturamento, ticket médio, despesas, resultado e margem com comparação ao mês anterior; DRE gerencial do mês em PDF e planilha para o contador | O dono enxerga o empreendimento |
+| 1.25 | **[Painel do dono e DRE](financeiro.md#125--painel-do-dono-e-dre)** — faturamento, ticket médio, despesas, resultado e margem com comparação ao mês anterior; DRE gerencial do mês em PDF e planilha para o contador; separar movimento bruto, receita própria e repasse conforme [Contábil](contabil.md) | O dono enxerga o empreendimento |
 | 1.26 | **Relatório de atendimento** — espera do cliente (chegada → chamada na TV/app → início), duração por serviço e por profissional, metas de espera (SLA) e evolução por período, para melhoria contínua | O dono sabe quanto o cliente espera e quanto dura cada corte |
+| 1.27 | **Documentos e comprovantes** — anexos privados e auditados | Despesa ligada ao comprovante |
+| 1.28 | **Conciliação** — importação de extratos OFX/CSV e conferência | Liquidação externa conferida sem movimentar dinheiro |
+| 1.29 | **Fechamento mensal** — competência, checklist, bloqueio e versões | Proprietário encerra o mês |
+| 1.30 | **Portal do contador** — acesso revogável e granular | Contador consulta e solicita correção |
+| 1.31 | **Pacote contábil** — exportação versionada por CNPJ | Contador baixa ZIP com relatórios e documentos |
+| 1.32 | **Fiscal** — emissão/importação conforme legislação e homologação | Documento fiscal vinculado à operação |
+
+| 1.33a | **[Self-Checkout: fundação](self-checkout.md)** — OAuth, contas, terminais, contrato e PoC | Vincular terminal em teste |
+| 1.33b | Point Orders e caixa | Recepção envia comanda para terminal externo |
+| 1.33c | Self-Checkout PWA e fila de terminais | Cliente solicita pagamento presencial no celular |
+| 1.33d | QR dinâmico e Pix copia e cola | Cliente paga no app bancário, quando canal homologado |
+| 1.33e | Conciliação da operadora | Aprovação, taxas e liquidação diferenciadas |
+| 1.33f | Homologação e piloto | Integração opcional liberada após validações |
+
+Fundação e critérios: [BarberVix Contábil](contabil.md). As entregas 1.24a/b/c antecedem a finalização de 1.24 e 1.25; numeração proposta, sem alterar o status das entregas concluídas.
+
+## Decisões confirmadas (2026-12-09)
+- BarberVix Contábil e cadastro fiscal integram o escopo.
+- O BarberVix não recebe, custodia, movimenta nem intermedeia dinheiro de clientes, barbearias ou profissionais. Registra fatos externos; sem split financeiro ou custódia. Comunicação de ordens de cobrança comercial com provedores externos autorizada conforme ADR-0006 revisada e Self-Checkout; liquidação direta ao estabelecimento.
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.
 - Check-in do cliente na Etapa 1 por **link assinado do agendamento**, sem conta.
 - Comissão sobre **valor líquido do item**, desconto geral rateado proporcionalmente; cortesia = 0 salvo regra.
 - Painel: identificação configurável por unidade; padrão **primeiro nome + inicial** ("João S.").
-- Pagamentos apenas registrados; offline conforme ADR-0007.
+- Pagamentos apenas registrados nas entregas originais; evolução opcional de integração externa conforme decisão de 09/12. Offline conforme ADR-0007.

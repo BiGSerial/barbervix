@@ -12,3 +12,11 @@
 - [API v1](api/v1.md)
 - LGPD: [Inventário de tratamentos](lgpd/inventario.md) · [Retenção](lgpd/retencao.md)
 - Segurança: [Checklist por entrega](seguranca/checklist.md)
+
+- Financeiro e fiscal: [BarberVix Contábil](etapa-1/contabil.md) · [Levantamento de APIs fiscais](etapa-1/fiscal-apis.md)
+
+- [NFS-e Nacional — especificação técnica e PoC](etapa-1/nfse-nacional.md)
+
+- **[Handoff de desenvolvimento Contábil e Fiscal](etapa-1/handoff-contabil-fiscal.md)** — ponto de entrada para implementação e gates de homologação.
+
+- [BarberVix Self-Checkout — Point, QR e Pix](etapa-1/self-checkout.md) — integração externa sem custódia, estados, segurança e homologação.
