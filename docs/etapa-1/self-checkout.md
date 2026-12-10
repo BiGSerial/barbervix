@@ -1,6 +1,6 @@
 # BarberVix Self-Checkout — integração externa de pagamentos
 
-Decisão de produto de 2026-12-09: permitir comunicação tecnológica com provedores externos, sem que a Vixforge receba, custodie, liquide, intermedeie recursos ou atue como credenciador/subcredenciador. Evolução da ADR-0006: caixa manual preservado; integração opcional após validação contratual e homologação. Documento de planejamento, não código entregue.
+Decisão de produto de 2026-12-09: permitir comunicação tecnológica com provedores externos, sem que a Vixforge receba, custodie, liquide, intermedeie recursos ou atue como credenciador/subcredenciador. Evolução da ADR-0006: caixa manual preservado; integração opcional após validação contratual e homologação. Documento de planejamento. Implementação: [1.33a](1.33-cobranca-externa.md) (simulador) e [1.33b–e](1.33b-mercadopago.md) (Mercado Pago, só mocks, não homologado).
 
 ## 1. Escopo e limites
 

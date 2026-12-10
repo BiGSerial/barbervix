@@ -84,7 +84,7 @@ final class ManageCash
      *
      * @param  list<array{method_id: string, amount_cents: int, received_cents?: int|null, reference?: string|null}>  $parts
      */
-    public function pay(Tab $tab, int $version, string $requestId, array $parts): Tab
+    public function pay(Tab $tab, int $version, string $requestId, array $parts, bool $confirmedByProvider = false): Tab
     {
         // Repetição do mesmo pedido (F9).
         $previous = Tab::query()->where('paid_request_id', $requestId)->first();
@@ -95,7 +95,10 @@ final class ManageCash
 
             return $tab->refresh();
         }
-        $this->assertOperate($tab->unit);
+        // baixa confirmada pela operadora (webhook/autoatendimento) não tem operador logado; o pedido vem da tentativa
+        if (! $confirmedByProvider) {
+            $this->assertOperate($tab->unit);
+        }
         $pending = CheckoutAttempt::pendingFor($tab->id);
         if ($pending !== null && $pending->settle_request_id !== $requestId) {
             throw new BusinessRuleException('checkout_in_progress', 'Há uma cobrança externa aguardando nesta comanda. Cancele-a antes de receber no caixa.', 409);

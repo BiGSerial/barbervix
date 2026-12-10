@@ -2,8 +2,9 @@
 
 [← Manual](README.md) · Entregas 1.7 e 1.22 · Perfis: recepção/caixa e gerência
 
-> **O BarberVix não cobra.** Não há integração com Pix, cartão ou banco. O caixa **registra** a forma
-> que o cliente informou e confere depois na maquininha ou no extrato.
+> **O BarberVix não cobra.** O caixa **registra** a forma que o cliente informou e confere depois na
+> maquininha ou no extrato. A cobrança pela conta Mercado Pago da própria barbearia (capítulo 19) é
+> opcional, está desligada e ainda não foi homologada.
 
 ## Abrir o caixa
 

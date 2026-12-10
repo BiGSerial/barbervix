@@ -2,8 +2,6 @@
 
 namespace App\Providers;
 
-use App\Domain\Checkout\CheckoutProvider;
-use App\Domain\Checkout\SimulatedCheckoutProvider;
 use App\Domain\Fiscal\Providers\FiscalProvider;
 use App\Domain\Fiscal\Providers\NationalNfseProvider;
 use App\Domain\Ledger\ChartOfAccounts;
@@ -32,7 +30,6 @@ class AppServiceProvider extends ServiceProvider
         // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
         $this->app->scoped(TenantContext::class);
         // Cobrança externa (1.33a): só o simulador existe; operadora real depende de homologação.
-        $this->app->bind(CheckoutProvider::class, SimulatedCheckoutProvider::class);
         $this->app->bind(FiscalProvider::class, NationalNfseProvider::class);
         // Senhas dos bancos das barbearias (ADR-0009): hoje cifradas no central; amanhã um cofre.
         $this->app->singleton(TenantCredentials::class, EncryptedTenantCredentials::class);
@@ -82,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('invite-ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(600)->by('webhook:'.$request->ip()));
         RateLimiter::for('tv-pair', fn (Request $request) => Limit::perMinute(5)->by('tv-pair:'.$request->ip()));
         RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(60)->by('tv:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));
 

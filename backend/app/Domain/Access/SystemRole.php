@@ -50,7 +50,7 @@ enum SystemRole: string
                 Permission::CounterpartiesView, Permission::CounterpartiesManage, Permission::FiscalDocumentViewFull, Permission::LedgerManage, Permission::ContractsManage,
                 Permission::DocumentsView, Permission::DocumentsManage, Permission::ReconciliationManage,
                 Permission::AccountingView, Permission::AccountingExport, Permission::AccountingClose,
-                Permission::NfseView, Permission::NfseManage, Permission::NfseTransmit,
+                Permission::NfseView, Permission::NfseManage, Permission::NfseTransmit, Permission::CheckoutIntegrations,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,

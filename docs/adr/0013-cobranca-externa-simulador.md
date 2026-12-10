@@ -22,3 +22,14 @@ escrever o adapter. Não há conta de teste, aplicação registrada nem contrato
 Adapter Mercado Pago (Orders API, Point/QR/Pix), OAuth por estabelecimento com tokens cifrados,
 webhooks com verificação de assinatura, terminais e fila, link de self-checkout para o cliente
 (1.33b–e). Nada disso foi implementado nem testado contra a operadora.
+
+## Revisão 1.33b–e (10/12/2026)
+Implementado o adapter **Mercado Pago** atrás de chaves desligadas por padrão, testado só com respostas
+simuladas no formato da documentação oficial — **não homologado**. Ver [1.33b](../etapa-1/1.33b-mercadopago.md).
+- `CheckoutProviders` escolhe por barbearia: Mercado Pago (integração ligada + conta ativa), senão simulador
+  (fora de produção), senão nenhum. A tentativa guarda a conta usada.
+- Pedido de cobrança como `OrderRequest` (chave de idempotência e corpo idênticos em toda repetição).
+- Estados `queued` (fila/reserva) e `unknown` (gravado antes da chamada remota).
+- Webhook só como sinal: assinatura verificada, rota central decide a barbearia, consulta autenticada decide o estado.
+- Baixa confirmada pela operadora usa `ManageCash::pay(..., confirmedByProvider: true)`, que dispensa apenas
+  a checagem de operador logado (webhook e autoatendimento não têm operador); todo o resto do caixa vale.

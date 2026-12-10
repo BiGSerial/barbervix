@@ -68,6 +68,7 @@ enum Permission: string
     case NfseView = 'nfse.view';
     case NfseManage = 'nfse.manage';
     case NfseTransmit = 'nfse.transmit';
+    case CheckoutIntegrations = 'checkout.integrations';
 
     public function label(): string
     {
@@ -128,6 +129,7 @@ enum Permission: string
             self::NfseView => 'Ver rascunhos e notas de serviço (NFS-e)',
             self::NfseManage => 'Preparar e descartar rascunhos de NFS-e',
             self::NfseTransmit => 'Transmitir, cancelar e substituir NFS-e; gerenciar o certificado digital',
+            self::CheckoutIntegrations => 'Conectar a conta da operadora de pagamento e vincular lojas e maquininhas',
         };
     }
 

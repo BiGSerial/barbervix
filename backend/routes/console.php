@@ -12,3 +12,4 @@ Schedule::command('barbervix:documents-purge')->dailyAt('04:10');
 Schedule::command('barbervix:exports-purge')->dailyAt('04:20');
 Schedule::command('barbervix:nfse-recover')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('barbervix:nfse-distribution')->hourly()->withoutOverlapping();
+Schedule::command('barbervix:checkout-reconcile')->everyMinute()->withoutOverlapping();

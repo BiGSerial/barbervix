@@ -33,9 +33,16 @@ final class SimulatedCheckoutProvider implements CheckoutProvider
         return ['point', 'pix'];
     }
 
-    public function createOrder(string $idempotencyKey, int $amountCents, string $channel, string $reference): array
+    public function usesTerminal(string $channel): bool
+    {
+        return false;
+    }
+
+    public function createOrder(OrderRequest $request): array
     {
         $this->guard();
+        $idempotencyKey = $request->idempotencyKey;
+        $amountCents = $request->amountCents;
         $existing = DB::table('checkout_simulated_orders')->where('idempotency_key', $idempotencyKey)->first();
         if ($existing !== null) {
             return ['external_id' => (string) $existing->external_id, 'status' => (string) $existing->status];
@@ -55,7 +62,7 @@ final class SimulatedCheckoutProvider implements CheckoutProvider
         return $o === null ? null : ['status' => (string) $o->status, 'amount_cents' => (int) $o->amount_cents];
     }
 
-    public function cancelOrder(string $externalId): string
+    public function cancelOrder(string $externalId, string $idempotencyKey): string
     {
         $this->guard();
         DB::table('checkout_simulated_orders')->where('external_id', $externalId)->where('status', 'at_terminal')->update(['status' => 'canceled', 'updated_at' => now()]);

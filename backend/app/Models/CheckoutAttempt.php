@@ -30,6 +30,15 @@ use Illuminate\Support\Carbon;
  * @property string|null $requested_by
  * @property Carbon $expires_at
  * @property Carbon|null $finished_at
+ * @property string|null $account_id
+ * @property string|null $terminal_id
+ * @property string $origin staff|customer
+ * @property string|null $qr_data
+ * @property string|null $external_payment_id
+ * @property string|null $payer_email Pix: só até a ordem ser criada
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $checked_at
+ * @property int $checks
  * @property Carbon $created_at
  * @property-read Tab $tab
  * @property-read PaymentMethod $method
@@ -40,26 +49,45 @@ class CheckoutAttempt extends Model
 
     public const PENDING = 'pending';
 
+    public const QUEUED = 'queued';
+
+    public const UNKNOWN = 'unknown';
+
+    /** Em andamento: prendem a comanda (índice único parcial). */
+    public const OPEN = [self::QUEUED, self::PENDING, self::UNKNOWN];
+
     public const LABELS = [
-        'pending' => 'Aguardando pagamento', 'approved' => 'Pago (confirmado pelo provedor)', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado',
+        'queued' => 'Na fila da maquininha', 'unknown' => 'Sem resposta da operadora: consultando', 'pending' => 'Aguardando pagamento', 'approved' => 'Pago (confirmado pelo provedor)', 'rejected' => 'Recusado', 'cancelled' => 'Cancelado',
         'expired' => 'Expirado', 'exception' => 'Precisa de revisão',
     ];
 
-    public const CHANNELS = ['point' => 'Maquininha', 'pix' => 'Pix'];
+    public const CHANNELS = ['point' => 'Maquininha', 'qr' => 'QR Code no balcão', 'pix' => 'Pix (copia e cola)'];
 
     /** Formas da unidade aceitas por canal. */
-    public const CHANNEL_KINDS = ['point' => ['debit', 'credit', 'pix'], 'pix' => ['pix']];
+    public const CHANNEL_KINDS = ['point' => ['debit', 'credit', 'pix'], 'qr' => ['pix', 'debit', 'credit'], 'pix' => ['pix']];
+
+    /** Tipo informado pela operadora → forma da unidade (a forma efetivamente usada pelo cliente). */
+    public const PROVIDER_KINDS = ['credit_card' => 'credit', 'debit_card' => 'debit', 'bank_transfer' => 'pix'];
+
+    protected $hidden = ['qr_data', 'payer_email'];
 
     protected $guarded = ['id', 'organization_id'];
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'finished_at' => 'datetime', 'amount_cents' => 'integer', 'tab_version' => 'integer'];
+        return ['expires_at' => 'datetime', 'finished_at' => 'datetime', 'submitted_at' => 'datetime', 'checked_at' => 'datetime',
+            'amount_cents' => 'integer', 'tab_version' => 'integer', 'checks' => 'integer', 'qr_data' => 'encrypted', 'payer_email' => 'encrypted'];
     }
 
+    /** Tentativa em andamento (fila, pendente ou sem resposta) que prende a comanda. */
     public static function pendingFor(string $tabId): ?self
     {
-        return self::query()->where('tab_id', $tabId)->where('status', self::PENDING)->first();
+        return self::query()->where('tab_id', $tabId)->whereIn('status', self::OPEN)->first();
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN, true);
     }
 
     /** @return BelongsTo<Tab, $this> */

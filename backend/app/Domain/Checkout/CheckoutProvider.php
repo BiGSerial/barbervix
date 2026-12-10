@@ -12,22 +12,29 @@ interface CheckoutProvider
 
     public function environment(): string;
 
-    /** @return list<string> canais suportados (point, pix) */
+    /** @return list<string> canais suportados (point, qr, pix) */
     public function channels(): array;
 
-    /** @return array{external_id: string, status: string} */
-    public function createOrder(string $idempotencyKey, int $amountCents, string $channel, string $reference): array;
+    /** Canal que exige maquininha reservada. */
+    public function usesTerminal(string $channel): bool;
+
+    /**
+     * Cria a ordem. Repetir com a mesma chave de idempotência devolve a mesma ordem.
+     *
+     * @return array{external_id: string, status: string, qr_data?: string|null}
+     */
+    public function createOrder(OrderRequest $request): array;
 
     /**
      * Situação autoritativa, consultada pelo backend.
      *
-     * @return array{status: string, amount_cents: int}|null null = não encontrada
+     * @return array{status: string, amount_cents: int, reference?: string|null, payment_id?: string|null, method_type?: string|null}|null null = não encontrada
      */
     public function getOrder(string $externalId): ?array;
 
     /** Cancela ordem ainda não paga; devolve a situação após o pedido. */
-    public function cancelOrder(string $externalId): string;
+    public function cancelOrder(string $externalId, string $idempotencyKey): string;
 
-    /** Mapeia a situação do provedor para a nossa: pending, approved, rejected, cancelled, expired. */
+    /** Mapeia a situação do provedor: pending, approved, rejected, cancelled, expired, refunded. */
     public function map(string $providerStatus): string;
 }

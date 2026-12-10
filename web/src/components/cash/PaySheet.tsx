@@ -55,7 +55,7 @@ export function PaySheet({ orgId, tab, methods, onClose, onPaid }: {
         <Button loading={pay.isPending} disabled={!p?.valid || preview.isFetching} onClick={() => pay.mutate()}>Confirmar recebimento</Button>
       </>}>
       <div className="flex flex-col gap-5">
-        <p className="rounded-xl bg-surface-2 p-3 text-sm text-muted">Registre a forma <strong>informada pelo cliente</strong>. Não há integração com Pix, cartão ou banco: confira na maquininha ou no extrato.</p>
+        <p className="rounded-xl bg-surface-2 p-3 text-sm text-muted">Registre a forma <strong>informada pelo cliente</strong>. O recebimento manual não é confirmado por banco ou operadora: confira na maquininha ou no extrato.</p>
         {pay.error instanceof ApiError && !Object.keys(pay.error.fields).length && <ErrorAlert error={pay.error} />}
         {tab.allowed_actions.includes('external_checkout') && tab.totals.total_cents > 0 && <ExternalCheckoutPanel orgId={orgId} tab={tab} onPaid={onPaid} />}
 

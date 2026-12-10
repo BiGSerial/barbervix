@@ -48,14 +48,13 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.29 | **Fechamento mensal** — competência, checklist, bloqueio e versões | Proprietário encerra o mês |
 | 1.30 | **Portal do contador** — acesso revogável e granular | Contador consulta e solicita correção |
 | 1.31 | **Pacote contábil** — exportação versionada por CNPJ | Contador baixa ZIP com relatórios e documentos |
-| 1.32 | **Fiscal** — emissão/importação conforme legislação e homologação | Documento fiscal vinculado à operação |
-
-| 1.33a | **[Self-Checkout: fundação](self-checkout.md)** — OAuth, contas, terminais, contrato e PoC | Vincular terminal em teste |
-| 1.33b | Point Orders e caixa | Recepção envia comanda para terminal externo |
-| 1.33c | Self-Checkout PWA e fila de terminais | Cliente solicita pagamento presencial no celular |
-| 1.33d | QR dinâmico e Pix copia e cola | Cliente paga no app bancário, quando canal homologado |
-| 1.33e | Conciliação da operadora | Aprovação, taxas e liquidação diferenciadas |
-| 1.33f | Homologação e piloto | Integração opcional liberada após validações |
+| 1.32 | **Fiscal** — emissão/importação conforme legislação e homologação ([rascunho](1.32-nfse-rascunho.md), [transmissão](1.32b-nfse-transmissao.md): implementada com mocks, **não homologada**; [NF-e/NFC-e](1.32e-nfe-nfce-es.md): bloqueada) | Documento fiscal vinculado à operação |
+| 1.33a | **[Self-Checkout: fundação](self-checkout.md)** — fluxo no servidor com [simulador](1.33-cobranca-externa.md) (testado) | Vincular terminal em teste |
+| 1.33b | [Point Orders e caixa](1.33b-mercadopago.md) — implementado com mocks, **não homologado** | Recepção envia comanda para terminal externo |
+| 1.33c | Self-Checkout PWA e fila de terminais — implementado com mocks, **não homologado** | Cliente solicita pagamento presencial no celular |
+| 1.33d | QR dinâmico e Pix copia e cola — implementado com mocks, **não homologado** | Cliente paga no app bancário, quando canal homologado |
+| 1.33e | Conciliação da operadora — consulta periódica e exceções implementadas; taxas/liquidação reais **pendentes** | Aprovação, taxas e liquidação diferenciadas |
+| 1.33f | Homologação e piloto — **bloqueado** (credenciais, conta, maquininha, contrato) | Integração opcional liberada após validações |
 
 Fundação e critérios: [BarberVix Contábil](contabil.md). As entregas 1.24a/b/c antecedem a finalização de 1.24 e 1.25; numeração proposta, sem alterar o status das entregas concluídas.
 

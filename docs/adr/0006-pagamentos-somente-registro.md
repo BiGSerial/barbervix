@@ -1,6 +1,6 @@
 # ADR-0006 — Pagamentos externos: registro e integração tecnológica opcional
 
-**Status:** aceita originalmente em 2026-12-07; revisão de escopo em 2026-12-09 aprovada pelo dono do produto para planejamento. Integrações ainda não implementadas/homologadas.
+**Status:** aceita originalmente em 2026-12-07; revisão de escopo em 2026-12-09 aprovada pelo dono do produto. Em 10/12/2026 o adapter Mercado Pago foi implementado atrás de chaves desligadas e testado só com mocks ([1.33b](../etapa-1/1.33b-mercadopago.md)); **não homologado**.
 
 ## Decisão vigente
 

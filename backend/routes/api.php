@@ -28,9 +28,11 @@ use App\Http\Controllers\Api\V1\InvitationResponseController;
 use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\MercadoPagoWebhookController;
 use App\Http\Controllers\Api\V1\NfseController;
 use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\OwnScheduleController;
+use App\Http\Controllers\Api\V1\PaymentIntegrationController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
@@ -39,6 +41,7 @@ use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
+use App\Http\Controllers\Api\V1\PublicCheckoutController;
 use App\Http\Controllers\Api\V1\PublicInvitationController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
@@ -80,6 +83,14 @@ Route::prefix('v1')->group(function () {
             Route::post('public/invitations/{token}/decline', [PublicInvitationController::class, 'decline']);
         });
 
+        // Autoatendimento do pagamento (1.33d): o link é a credencial.
+        Route::middleware('throttle:checkin')->group(function () {
+            Route::get('public/checkout/{token}', [PublicCheckoutController::class, 'show']);
+            Route::post('public/checkout/{token}', [PublicCheckoutController::class, 'start']);
+            Route::post('public/checkout/{token}/ready', [PublicCheckoutController::class, 'ready']);
+            Route::post('public/checkout/{token}/cancel', [PublicCheckoutController::class, 'cancel']);
+        });
+
         // TV do painel: pareamento por código e token de aparelho (sem sessão de pessoa).
         Route::post('tv/pair', [TvController::class, 'pair'])->middleware('throttle:tv-pair');
         Route::middleware('throttle:tv')->group(function () {
@@ -89,6 +100,8 @@ Route::prefix('v1')->group(function () {
         });
     });
     Route::get('realtime/config', [RealtimeController::class, 'config']);
+    // Notificações do Mercado Pago (1.33c): assinatura x-signature; a barbearia vem da rota central.
+    Route::post('webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:webhook');
     // Foto de perfil: só com link assinado e com validade (1.19b, P3).
     Route::get('photos/{user}', [PhotoController::class, 'show'])->whereUuid('user')->middleware('signed:relative')->name('photos.show');
 
@@ -216,9 +229,10 @@ Route::prefix('v1')->group(function () {
                     Route::put('fiscal-parties', [TabController::class, 'fiscalParties']);
                     Route::post('payment-preview', [CashController::class, 'preview']);
                     Route::post('pay', [CashController::class, 'pay']);
-                    // Cobrança externa (1.33a): só simulador, fora de produção
+                    // Cobrança externa (1.33): simulador fora de produção ou conta Mercado Pago do estabelecimento
                     Route::get('checkout', [CheckoutController::class, 'show']);
                     Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:sensitive');
+                    Route::post('checkout/link', [CheckoutController::class, 'link'])->middleware('throttle:sensitive');
                     Route::post('refund', [CashController::class, 'refund'])->middleware('throttle:sensitive');
                     Route::get('receipt', [CashController::class, 'receipt']);
                     Route::get('products', [ProductController::class, 'forTab']);
@@ -300,6 +314,16 @@ Route::prefix('v1')->group(function () {
                 Route::post('checkout-attempts/{attempt}/refresh', [CheckoutController::class, 'refresh'])->whereUuid('attempt');
                 Route::post('checkout-attempts/{attempt}/cancel', [CheckoutController::class, 'cancel'])->whereUuid('attempt');
                 Route::post('checkout-attempts/{attempt}/simulate', [CheckoutController::class, 'simulate'])->whereUuid('attempt');
+                // Integração com a operadora (1.33b): conta do estabelecimento, maquininhas, caixas
+                Route::get('payment-integrations/mercadopago', [PaymentIntegrationController::class, 'show']);
+                Route::middleware('throttle:sensitive')->group(function () {
+                    Route::post('payment-integrations/mercadopago/connect', [PaymentIntegrationController::class, 'connect']);
+                    Route::post('payment-integrations/mercadopago/callback', [PaymentIntegrationController::class, 'callback']);
+                    Route::post('payment-integrations/mercadopago/disconnect', [PaymentIntegrationController::class, 'disconnect']);
+                    Route::post('payment-integrations/mercadopago/terminals/sync', [PaymentIntegrationController::class, 'syncTerminals']);
+                    Route::put('payment-integrations/mercadopago/terminals/{terminal}', [PaymentIntegrationController::class, 'bindTerminal'])->whereUuid('terminal');
+                    Route::post('payment-integrations/mercadopago/units/{unit}', [PaymentIntegrationController::class, 'bindUnit'])->whereUuid('unit');
+                });
                 // Pacote do contador (1.31)
                 Route::get('accounting/exports', [AccountingExportController::class, 'index']);
                 Route::post('accounting/exports', [AccountingExportController::class, 'store'])->middleware('throttle:documents');

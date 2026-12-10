@@ -126,6 +126,18 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Pagamento manual, reabrir e cancelar bloqueados durante cobrança pendente (testado).
 - Sem dado de cartão, token ou credencial; sem split/taxa/repasse. Auditoria de pedido, aprovação e encerramento.
 
+## Entrega 1.33b–e — revisão (Mercado Pago: OAuth, Orders, webhook, fila, autoatendimento)
+- Tudo desligado por padrão; produção exige segunda chave (testado); hosts oficiais em lista fechada, HTTPS, TLS verificado, sem redirecionamento, ids externos validados antes de ir para a URL.
+- OAuth: `state` aleatório de uso único (hash no banco), preso a pessoa, barbearia e ambiente, 10 min; PKCE S256; troca no servidor; `live_mode` conferido; conta ligada a uma só barbearia (rota central). Testado: state reaproveitado → 403.
+- Tokens cifrados com `CHECKOUT_TOKEN_KEY` (≠ APP_KEY), ocultos na serialização; renovação sob trava com rotação do refresh; recusa grava `expired` fora do rollback (testado).
+- Sem `marketplace_fee`/`application_fee`/split no corpo (testado); sem chamada de reembolso/transferência no cliente HTTP.
+- Webhook: HMAC-SHA256 do manifesto com `hash_equals`; inválido → 401 e registrado; duplicado ignorado (único por ordem+requisição); corpo nunca usado como verdade (testado: corpo "pago" não paga); barbearia vem da rota central, não do corpo; limite de 600/min por IP.
+- Baixa só após consulta autenticada conferindo conta, BRL, referência e valor (divergência → `exception`, testado); `request_id` fixo da tentativa (sem duplicar receita).
+- Nenhuma transação SQL aberta durante I/O remoto; `unknown` gravado antes da chamada; repetição com a mesma chave e o mesmo corpo (testado); maquininha reservada com `FOR UPDATE SKIP LOCKED` e `current_attempt_id` único.
+- Autoatendimento: token de 43 caracteres, só o hash no banco, 15 min, revogado ao gerar outro e ao mudar a comanda; sem nome/telefone/e-mail do cliente na página (testado); ordem na maquininha só com confirmação de presença; limite por link e IP.
+- QR e e-mail do Pix cifrados e apagados ao terminar; e-mail fora da auditoria (testado); `/api/` nunca no service worker.
+- Permissão `checkout.integrations` separada (caixa sem acesso, testado).
+
 ## Entrega 1.32b–d — revisão (NFS-e: certificado, transmissão, eventos, distribuição, DANFSe)
 - Transmissão desligada por padrão; produção exige segunda chave; hosts oficiais em lista fechada, HTTPS, TLS verificado, sem redirecionamento, tempo-limite e tamanho de resposta limitados (testado: host fora da lista não sai).
 - Certificado A1 cifrado com chave própria (AES-256-GCM, `FISCAL_CERT_KEY` ≠ APP_KEY; testado que a APP_KEY não abre); senha nunca em log/auditoria (testado); PEM do mTLS em arquivo 0600, sobrescrito e apagado no `finally`; desativar apaga o conteúdo.

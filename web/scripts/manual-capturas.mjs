@@ -486,7 +486,23 @@ await step('cobrança externa (simulador)', async () => {
   await owner.getByRole('button', { name: 'Cobrar no simulador' }).click(); await settle(owner, 1000)
   await shot(owner, '19-cobranca-simulador')
   await owner.getByRole('button', { name: 'Cancelar cobrança' }).click(); await settle(owner, 800) // não deixa cobrança pendente
+  // autoatendimento: QR do link na tela do balcão e a página do cliente no celular (simulador; nada é cobrado)
+  await owner.getByRole('button', { name: 'Cliente paga pelo celular' }).click(); await settle(owner, 800)
+  await owner.getByAltText('QR Code do link de pagamento').scrollIntoViewIfNeeded()
+  await shot(owner, '19-link-cliente')
   await owner.keyboard.press('Escape')
+  const link = await call('POST', `${O}/tabs/${tab.id}/checkout/link`, { version: (await call('GET', `${O}/tabs/${tab.id}`)).version })
+  const phone = await newPage(PHONE)
+  await phone.goto(link.url); await settle(phone, 800)
+  await shot(phone, '19-pagar-celular')
+  await phone.getByRole('button', { name: /Pix/ }).first().click(); await settle(phone, 1000)
+  await shot(phone, '19-pagar-celular-pix')
+  await phone.getByRole('button', { name: /Cancelar e escolher/ }).click().catch(() => {}); await settle(phone, 600)
+  await phone.context().close()
+})
+await step('maquininhas e pix (integração desligada)', async () => {
+  await owner.goto(`${base}/configuracoes/pagamentos`); await settle(owner, 800)
+  await shot(owner, '19-maquininhas-e-pix')
 })
 await step('atendimento (1.26)', async () => { await owner.goto(`${base}/atendimento`); await settle(owner, 800); await tall(owner, '20-atendimento', 1300) })
 

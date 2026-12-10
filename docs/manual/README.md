@@ -41,7 +41,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 16 | [Financeiro: contas a pagar, gastos fixos e salário](16-financeiro.md) | 1.23 |
 | 17 | [Financeiro completo: painel, DRE, a receber, lançamentos, conciliação, documentos](17-erp-financeiro.md) | 1.24–1.28 |
 | 18 | [Fechamento do mês, portal e pacote do contador](18-fechamento-e-contador.md) | 1.29–1.31 |
-| 19 | [NFS-e e cobrança externa (simulador)](19-nfse-e-cobranca.md) | 1.32a–d, 1.33a |
+| 19 | [NFS-e, cobrança externa e pagamento pelo celular](19-nfse-e-cobranca.md) | 1.32a–d, 1.33a–e |
 | 20 | [Indicadores de atendimento](20-atendimento.md) | 1.26 |
 
 ## Um dia na barbearia, em resumo
