@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CashController;
+use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClosingController;
 use App\Http\Controllers\Api\V1\CommissionController;
@@ -215,6 +216,9 @@ Route::prefix('v1')->group(function () {
                     Route::put('fiscal-parties', [TabController::class, 'fiscalParties']);
                     Route::post('payment-preview', [CashController::class, 'preview']);
                     Route::post('pay', [CashController::class, 'pay']);
+                    // Cobrança externa (1.33a): só simulador, fora de produção
+                    Route::get('checkout', [CheckoutController::class, 'show']);
+                    Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:sensitive');
                     Route::post('refund', [CashController::class, 'refund'])->middleware('throttle:sensitive');
                     Route::get('receipt', [CashController::class, 'receipt']);
                     Route::get('products', [ProductController::class, 'forTab']);
@@ -283,6 +287,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('fiscal/nfse/documents', [NfseController::class, 'prepare'])->middleware('throttle:documents');
                 Route::get('fiscal/nfse/documents/{document}/xml', [NfseController::class, 'xml'])->whereUuid('document');
                 Route::post('fiscal/nfse/documents/{document}/discard', [NfseController::class, 'discard'])->whereUuid('document');
+                Route::post('checkout-attempts/{attempt}/refresh', [CheckoutController::class, 'refresh'])->whereUuid('attempt');
+                Route::post('checkout-attempts/{attempt}/cancel', [CheckoutController::class, 'cancel'])->whereUuid('attempt');
+                Route::post('checkout-attempts/{attempt}/simulate', [CheckoutController::class, 'simulate'])->whereUuid('attempt');
                 // Pacote do contador (1.31)
                 Route::get('accounting/exports', [AccountingExportController::class, 'index']);
                 Route::post('accounting/exports', [AccountingExportController::class, 'store'])->middleware('throttle:documents');

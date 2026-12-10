@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Checkout\CheckoutProvider;
+use App\Domain\Checkout\SimulatedCheckoutProvider;
 use App\Domain\Ledger\ChartOfAccounts;
 use App\Domain\Offline\OfflineReplay;
 use App\Support\Database\UtcPostgresConnection;
@@ -27,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
         Connection::resolverFor('pgsql', fn ($pdo, $database, $prefix, $config) => new UtcPostgresConnection($pdo, $database, $prefix, $config));
         // Um contexto por requisição/job (scoped), nunca compartilhado entre requisições.
         $this->app->scoped(TenantContext::class);
+        // Cobrança externa (1.33a): só o simulador existe; operadora real depende de homologação.
+        $this->app->bind(CheckoutProvider::class, SimulatedCheckoutProvider::class);
         // Senhas dos bancos das barbearias (ADR-0009): hoje cifradas no central; amanhã um cofre.
         $this->app->singleton(TenantCredentials::class, EncryptedTenantCredentials::class);
         $this->app->scoped(OfflineReplay::class);

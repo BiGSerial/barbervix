@@ -9,6 +9,7 @@ use App\Domain\Products\StockLedger;
 use App\Domain\Tabs\TabAccess;
 use App\Domain\Tabs\TabTotals;
 use App\Exceptions\BusinessRuleException;
+use App\Models\CheckoutAttempt;
 use App\Models\Product;
 use App\Models\Professional;
 use App\Models\StockMovement;
@@ -293,12 +294,21 @@ final class ManageTab
         }
     }
 
+    /** Cobrança externa pendente congela a comanda (1.33a). */
+    private static function assertNoCheckout(Tab $tab): void
+    {
+        if (CheckoutAttempt::pendingFor($tab->id) !== null) {
+            throw new BusinessRuleException('checkout_in_progress', 'Há uma cobrança externa aguardando nesta comanda. Cancele-a antes.', 409);
+        }
+    }
+
     public function reopen(Tab $tab, int $version): Tab
     {
         return $this->mutate($tab, $version, function (Tab $tab) {
             if (! $this->access->canManage($tab->unit) || $tab->status !== Tab::CLOSED) {
                 throw new BusinessRuleException('invalid_transition', 'Só uma comanda aguardando pagamento pode ser reaberta.', 409);
             }
+            self::assertNoCheckout($tab);
             $tab->forceFill(['status' => Tab::OPEN, 'closed_at' => null, 'closed_by' => null]);
             $this->audit->record('tab.reopened', $tab, ['status' => Tab::statusLabel(Tab::CLOSED)], ['status' => Tab::statusLabel(Tab::OPEN)], $tab->unit_id);
 
@@ -312,6 +322,7 @@ final class ManageTab
             if (! in_array('cancel', $this->access->actions($tab), true)) {
                 throw new BusinessRuleException('invalid_transition', 'Esta comanda não pode ser cancelada.', 409);
             }
+            self::assertNoCheckout($tab);
             $before = Tab::statusLabel($tab->status);
             $this->returnProducts($tab, $tab->items);
             $tab->forceFill(['status' => Tab::CANCELLED, 'cancelled_at' => now(), 'cancelled_by' => auth()->id(), 'cancel_reason' => $reason]);

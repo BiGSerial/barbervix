@@ -3,6 +3,7 @@
 namespace App\Domain\Cash;
 
 use App\Domain\Access\Permission;
+use App\Domain\Checkout\SimulatedCheckoutProvider;
 use App\Models\CashSession;
 use App\Models\Tab;
 use App\Models\Unit;
@@ -55,6 +56,9 @@ final class CashAccess
         $actions = [];
         if ($tab->status === Tab::CLOSED && $open !== null && $this->canOperate($tab->unit)) {
             $actions[] = 'pay';
+            if (SimulatedCheckoutProvider::enabled()) {
+                $actions[] = 'external_checkout'; // 1.33a: só o simulador, fora de produção
+            }
         }
         if ($tab->status === Tab::PAID && $open !== null && $this->canManage($tab->unit)) {
             $actions[] = 'refund';

@@ -119,6 +119,13 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.33a — revisão (cobrança externa com simulador)
+- Simulador recusado em produção; rótulo SIMULADOR na API e na tela; sem chamada externa.
+- Valor calculado no servidor; baixa só após consulta do backend (simular não paga — testado).
+- Idempotência: uma tentativa pendente por comanda (índice parcial); baixa com `request_id` fixo; consulta repetida não duplica (testado).
+- Pagamento manual, reabrir e cancelar bloqueados durante cobrança pendente (testado).
+- Sem dado de cartão, token ou credencial; sem split/taxa/repasse. Auditoria de pedido, aprovação e encerramento.
+
 ## Entrega 1.32a — revisão (NFS-e: rascunho da DPS)
 - XSD oficial baixado com SHA-256 fixado; extração só por nome-base de uma lista fechada; tamanho limitado.
 - Validação sem rede (carregador de entidades restrito à pasta), DTD/ENTITY recusados (testado).

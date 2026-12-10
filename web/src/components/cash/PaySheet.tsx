@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors'
 import { MoneyField } from '../forms'
 import { Sheet } from '../overlay'
 import { Button, ErrorAlert, TextField } from '../ui'
+import { ExternalCheckoutPanel } from './ExternalCheckoutPanel'
 
 type Part = { key: string; method_id: string; amount: number | null; received: number | null; reference: string; due_on: string }
 
@@ -56,6 +57,7 @@ export function PaySheet({ orgId, tab, methods, onClose, onPaid }: {
       <div className="flex flex-col gap-5">
         <p className="rounded-xl bg-surface-2 p-3 text-sm text-muted">Registre a forma <strong>informada pelo cliente</strong>. Não há integração com Pix, cartão ou banco: confira na maquininha ou no extrato.</p>
         {pay.error instanceof ApiError && !Object.keys(pay.error.fields).length && <ErrorAlert error={pay.error} />}
+        {tab.allowed_actions.includes('external_checkout') && tab.totals.total_cents > 0 && <ExternalCheckoutPanel orgId={orgId} tab={tab} onPaid={onPaid} />}
 
         {tab.totals.total_cents === 0 ? <p className="text-ink">Comanda sem valor a cobrar (cortesia). Confirme para encerrar.</p> : (
           <ul className="flex flex-col gap-4">

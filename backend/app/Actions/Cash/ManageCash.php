@@ -14,6 +14,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\CashMovement;
 use App\Models\CashSession;
 use App\Models\CashSessionCount;
+use App\Models\CheckoutAttempt;
 use App\Models\Payment;
 use App\Models\Tab;
 use App\Models\Unit;
@@ -95,6 +96,10 @@ final class ManageCash
             return $tab->refresh();
         }
         $this->assertOperate($tab->unit);
+        $pending = CheckoutAttempt::pendingFor($tab->id);
+        if ($pending !== null && $pending->settle_request_id !== $requestId) {
+            throw new BusinessRuleException('checkout_in_progress', 'Há uma cobrança externa aguardando nesta comanda. Cancele-a antes de receber no caixa.', 409);
+        }
 
         return DB::transaction(function () use ($tab, $version, $requestId, $parts) {
             $locked = $this->lockTab($tab, $version);
