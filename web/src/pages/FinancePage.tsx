@@ -64,7 +64,7 @@ export function FinancePage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Financeiro" description="Contas e gastos registrados pela barbearia. Nada aqui movimenta dinheiro: é o controle do dono." />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="shrink-0 whitespace-nowrap">
+        <div className="min-w-0 max-w-full">
           <Tabs value={tab} onChange={setTab} tabs={[
             { value: 'dashboard', label: 'Painel' }, { value: 'dre', label: 'DRE e caixa' }, { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
             { value: 'ledger', label: 'Lançamentos' }, { value: 'reconciliation', label: 'Conciliação' },

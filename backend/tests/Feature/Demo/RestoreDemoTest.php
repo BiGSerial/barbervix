@@ -70,8 +70,14 @@ it('restaura com o cenário de hoje: histórico pago, caixa aberto, fila viva e 
     expect($me['demo']['can_restore'])->toBeTrue();
     $this->postJson('/api/v1/auth/logout');
 
-    // restaurar de novo não deixa sobras
+    // ERP fictício: empresa, NFS-e em homologação e fevereiro encerrado (versão imutável)
+    $erp = fn () => inOrg($org, fn () => [DB::table('fiscal_entities')->count(), DB::table('nfse_profiles')->where('environment', 'homologation')->count(),
+        DB::table('period_closings')->where('status', 'closed')->count(), DB::table('period_closing_versions')->count()]);
+    expect($erp())->toBe([1, 1, 1, 1]);
+
+    // restaurar de novo não deixa sobras (inclusive a versão encerrada, no descarte declarado)
     app(RestoreDemo::class)($org->refresh(), $owner);
+    expect($erp())->toBe([1, 1, 1, 1]);
     expect(demoCounts($org))->toBe($c);
     expect(inOrg($org, fn () => AuditLog::query()->where('action', 'demo.restored')->count()))->toBe(1);
 

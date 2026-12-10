@@ -421,6 +421,7 @@ await step('histórico', async () => {
 // Financeiro (1.23): contas a pagar e gastos fixos (cenário da demonstração).
 await step('financeiro (1.23)', async () => {
   await owner.goto(`${base}/financeiro`); await settle(owner)
+  await owner.getByRole('tab', { name: 'Contas a pagar', exact: true }).click(); await settle(owner, 800) // desde a 1.25 a tela abre no Painel
   await shot(owner, '16-contas-a-pagar', { fullPage: true })
   await owner.getByRole('button', { name: /Salário da recepção/ }).first().click(); await owner.waitForTimeout(800)
   await owner.getByRole('button', { name: 'Pagar', exact: true }).click(); await owner.waitForTimeout(600)
@@ -429,6 +430,65 @@ await step('financeiro (1.23)', async () => {
   await owner.getByRole('tab', { name: 'Gastos fixos' }).click(); await settle(owner)
   await shot(owner, '16-gastos-fixos')
 })
+
+// ---------------------------------------------------------------- 1.24–1.33 — ERP (dados fictícios)
+// Telas longas: janela alta em vez de fullPage (o menu lateral fixo não se repete no meio da foto).
+const tall = async (p, name, height = 1500) => {
+  await p.setViewportSize({ width: 1280, height }); await settle(p, 400)
+  await shot(p, name)
+  await p.setViewportSize(DESKTOP.viewport)
+}
+await step('erp financeiro', async () => {
+  await owner.goto(`${base}/financeiro`); await settle(owner)
+  for (const [tab, name, h] of [['Painel', '17-painel', 1500], ['DRE e caixa', '17-dre', 1700], ['Contas a receber', '17-contas-a-receber', 800],
+    ['Lançamentos', '17-lancamentos', 800], ['Conciliação', '17-conciliacao', 800], ['Documentos', '17-documentos', 800], ['Contas e plano', '17-contas-e-plano', 1400]]) {
+    await owner.getByRole('tab', { name: tab, exact: true }).click(); await settle(owner, 800)
+    await tall(owner, name, h)
+  }
+})
+await step('fechamento e pacote', async () => {
+  await owner.goto(`${base}/financeiro`); await settle(owner)
+  await owner.getByRole('tab', { name: 'Fechamento', exact: true }).click(); await settle(owner, 1000)
+  await tall(owner, '18-fechamento', 1100)
+  await owner.getByRole('button', { name: 'Gerar pacote' }).click({ timeout: 3000 }).catch(() => {})
+  await owner.getByText('Pronto', { exact: true }).first().waitFor({ timeout: 30000 }).catch(() => {})
+  await tall(owner, '18-pacote', 1450)
+  await owner.goto(`${base}/contabilidade`); await settle(owner, 800)
+  await tall(owner, '18-portal-contador', 1000)
+})
+await step('nfse', async () => {
+  // um rascunho de DPS para a foto (validado no XSD; nada é transmitido)
+  const entity = (await call('GET', `${O}/fiscal-entities`))[0]
+  const month = new Date().toLocaleDateString('sv-SE').slice(0, 7)
+  const view = await call('GET', `${O}/fiscal/nfse?fiscal_entity_id=${entity.id}&month=${month}`)
+  const candidate = view.candidates.find((c) => !c.blocked)
+  if (candidate && view.documents.length === 0) await call('POST', `${O}/fiscal/nfse/documents`, { tab_id: candidate.tab_id })
+  await owner.goto(`${base}/financeiro`); await settle(owner)
+  await owner.getByRole('tab', { name: 'NFS-e', exact: true }).click(); await settle(owner, 1000)
+  await tall(owner, '19-nfse', 1300)
+  await owner.getByRole('button', { name: 'Configurar' }).click(); await settle(owner, 500)
+  await tall(owner, '19-nfse-configuracao', 1300)
+})
+await step('cobrança externa (simulador)', async () => {
+  // caixa aberto e uma comanda aguardando pagamento
+  const current = await call('GET', `${O}/cash?unit_id=${unit}`)
+  if (!current.session) await call('POST', `${O}/cash/open`, { unit_id: unit, opening_cents: 10000 })
+  await call('POST', `${O}/visits`, { unit_id: unit, name: 'Rafael Souza', professional_id: pros['João S.'] })
+  const v = await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
+  await call('POST', `${O}/visits/${v.id}/transition`, { action: 'start' })
+  const open = (await call('GET', `${O}/tabs`)).find((t) => t.status === 'open' && t.name === v.name)
+  const tab = await call('GET', `${O}/tabs/${open.id}`)
+  await call('POST', `${O}/tabs/${tab.id}/items`, { version: tab.version, id: crypto.randomUUID(), service_id: services['Corte masculino'], quantity: 1 })
+  await call('POST', `${O}/visits/${v.id}/transition`, { action: 'finish' })
+  await owner.goto(`${base}/caixa`); await settle(owner)
+  await owner.getByRole('button', { name: /Receber/ }).first().click(); await settle(owner, 800)
+  await owner.getByRole('button', { name: /^Receber R\$/ }).click(); await settle(owner, 800)
+  await owner.getByRole('button', { name: 'Cobrar no simulador' }).click(); await settle(owner, 1000)
+  await shot(owner, '19-cobranca-simulador')
+  await owner.getByRole('button', { name: 'Cancelar cobrança' }).click(); await settle(owner, 800) // não deixa cobrança pendente
+  await owner.keyboard.press('Escape')
+})
+await step('atendimento (1.26)', async () => { await owner.goto(`${base}/atendimento`); await settle(owner, 800); await tall(owner, '20-atendimento', 1300) })
 
 // ---------------------------------------------------------------- S3 — painel Vixforge (conta da plataforma)
 await step('painel vixforge', async () => {

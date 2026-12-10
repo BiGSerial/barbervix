@@ -172,7 +172,7 @@ export function WeekEditor({ days, onChange, withBreaks, emptyLabel, defaultInte
 /** Tabs simples e acessíveis para painéis com várias seções. */
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string }[] }) {
   return (
-    <div role="tablist" className="mb-5 flex gap-1 rounded-2xl bg-surface-2 p-1">
+    <div role="tablist" className="mb-5 flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-surface-2 p-1">
       {tabs.map((t) => (
         <button
           key={t.value}
@@ -180,7 +180,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
           type="button"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={cx('min-h-10 flex-1 rounded-xl px-3 text-sm font-medium transition', value === t.value ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink')}
+          className={cx('min-h-10 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition', value === t.value ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink')}
         >
           {t.label}
         </button>

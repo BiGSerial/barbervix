@@ -110,7 +110,7 @@ final class AccountingExportController extends Controller
             'status_label' => match ($e->status) {
                 'queued' => 'Na fila', 'running' => 'Gerando', 'ready' => $ready ? 'Pronto' : 'Expirado', 'failed' => 'Falhou', default => 'Expirado'
             },
-            'size_label' => $e->size_bytes !== null ? number_format($e->size_bytes / 1048576, 1, ',', '.').' MB' : null, 'sha256' => $e->sha256,
+            'size_label' => $e->size_bytes === null ? null : ($e->size_bytes < 1048576 ? max(1, (int) round($e->size_bytes / 1024)).' KB' : number_format($e->size_bytes / 1048576, 1, ',', '.').' MB'), 'sha256' => $e->sha256,
             'files' => $e->manifest !== null ? count($e->manifest['files'] ?? []) : null, 'omitted' => $e->manifest !== null ? count($e->manifest['omitted_documents'] ?? []) : null,
             'error' => $e->error, 'created_label' => $e->created_at->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
             'expires_label' => $e->expires_at->setTimezone('America/Sao_Paulo')->format('d/m/Y'),

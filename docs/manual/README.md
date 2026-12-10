@@ -39,6 +39,10 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 14 | [Meus horários (barbeiro no celular)](14-meus-horarios.md) | 1.19 |
 | 15 | [Painel Vixforge (equipe da plataforma)](15-painel-vixforge.md) | S3 |
 | 16 | [Financeiro: contas a pagar, gastos fixos e salário](16-financeiro.md) | 1.23 |
+| 17 | [Financeiro completo: painel, DRE, a receber, lançamentos, conciliação, documentos](17-erp-financeiro.md) | 1.24–1.28 |
+| 18 | [Fechamento do mês, portal e pacote do contador](18-fechamento-e-contador.md) | 1.29–1.31 |
+| 19 | [NFS-e (rascunho) e cobrança externa (simulador)](19-nfse-e-cobranca.md) | 1.32a, 1.33a |
+| 20 | [Indicadores de atendimento](20-atendimento.md) | 1.26 |
 
 ## Um dia na barbearia, em resumo
 

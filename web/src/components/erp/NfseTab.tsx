@@ -36,7 +36,9 @@ export function NfseTab({ orgId }: { orgId: string }) {
   const prepare = useMutation({ mutationFn: (tabId: string) => api.post(`/organizations/${orgId}/fiscal/nfse/documents`, { tab_id: tabId }), onSuccess: () => void refresh() })
   const [discarding, setDiscarding] = useState<Doc | null>(null)
   const [editing, setEditing] = useState(false)
+  const [allCandidates, setAllCandidates] = useState(false)
   const v = view.data
+  const candidates = v ? (allCandidates ? v.data.candidates : v.data.candidates.slice(0, 6)) : []
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,7 +61,7 @@ export function NfseTab({ orgId }: { orgId: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <FileText className="size-5 text-muted" aria-hidden />
               <div className="flex-1">
-                <p className="font-semibold text-ink">{v.data.entity.label} · CNPJ {v.data.entity.cnpj}</p>
+                <p className="font-semibold text-ink">{v.data.entity.label}</p>
                 <p className="text-sm text-muted">Ambiente: homologação · XSD {v.meta.schema.version} {v.meta.schema.installed ? 'instalado' : 'não instalado'}
                   {v.data.profile.series ? ` · série ${v.data.profile.series}` : ''}{v.data.profile.national_service_code ? ` · cTribNac ${v.data.profile.national_service_code}` : ''}</p>
               </div>
@@ -77,7 +79,7 @@ export function NfseTab({ orgId }: { orgId: string }) {
               {prepare.error && <div className="px-4 pt-2"><ErrorAlert error={prepare.error} /></div>}
               {v.data.candidates.length === 0 ? <p className="p-4 text-sm text-muted">Nenhuma comanda paga com serviço pendente neste mês.</p> : (
                 <ul className="divide-y divide-line text-sm">
-                  {v.data.candidates.map((c) => (
+                  {candidates.map((c) => (
                     <li key={c.tab_id} className="flex flex-wrap items-center gap-3 px-4 py-2">
                       <span className="w-28 text-muted">#{c.number} · {c.date}</span>
                       <span className="flex-1 text-ink">{c.blocked ?? c.services}</span>
@@ -87,6 +89,11 @@ export function NfseTab({ orgId }: { orgId: string }) {
                     </li>
                   ))}
                 </ul>
+              )}
+              {v.data.candidates.length > candidates.length && (
+                <div className="border-t border-line px-4 py-2">
+                  <Button variant="secondary" onClick={() => setAllCandidates(true)}>Ver todas ({v.data.candidates.length})</Button>
+                </div>
               )}
             </Card>
           )}

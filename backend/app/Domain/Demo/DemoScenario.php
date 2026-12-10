@@ -2,16 +2,21 @@
 
 namespace App\Domain\Demo;
 
+use App\Actions\Accounting\ManageClosing;
 use App\Actions\Agenda\BookAppointment;
 use App\Actions\Cash\ManageCash;
 use App\Actions\Finance\ManageBills;
 use App\Actions\Finance\ManageRecurring;
+use App\Actions\Fiscal\ManageNfse;
+use App\Actions\Fiscal\SaveFiscalEntity;
 use App\Actions\Queue\ManageQueue;
 use App\Actions\Tabs\ManageTab;
 use App\Actions\Units\SaveUnit;
 use App\Domain\Access\SystemRole;
 use App\Domain\Cash\CashLedger;
+use App\Domain\Closing\ClosingScope;
 use App\Domain\Counterparties\CounterpartyLinks;
+use App\Domain\Fiscal\Nfse\NfseSchema;
 use App\Domain\Products\Barcode;
 use App\Domain\Products\StockLedger;
 use App\Domain\Tabs\TabTotals;
@@ -128,6 +133,7 @@ final class DemoScenario
             $this->travel($this->now);
             $this->tomorrow();
             $this->finance($owner);
+            $this->erp($owner);
         } finally {
             Carbon::setTestNow($previousMutable); // devolve o relógio como estava (testes congelam o tempo)
             CarbonImmutable::setTestNow($previousImmutable);
@@ -161,6 +167,37 @@ final class DemoScenario
         foreach (Bill::query()->where('competence', $lastMonth)->get() as $bill) {
             $paidOn = CarbonImmutable::instance($bill->due_on)->min($this->now)->max($this->now->subDays(ManageBills::MAX_PAID_DAYS_BACK));
             $bills->pay($bill, ['paid_on' => $paidOn->toDateString(), 'method' => $bill->category === 'rent' ? 'boleto' : 'pix'], $owner);
+        }
+    }
+
+    /**
+     * ERP (1.24–1.33), dados fictícios: empresa com CNPJ de exemplo, configuração da NFS-e em
+     * homologação, mês passado encerrado (se o checklist deixar) e um rascunho de DPS de hoje.
+     */
+    private function erp(User $owner): void
+    {
+        $entity = app(SaveFiscalEntity::class)->save(null, [
+            'legal_name' => 'Barbearia Demonstração Ltda', 'trade_name' => 'Barbearia Demonstração', 'cnpj' => '12ABC34501DE35',
+            'tax_regime' => 'simples_nacional', 'city' => 'Vitória', 'state' => 'ES', 'city_ibge' => '3205309', 'unit_ids' => [$this->unit->id],
+        ]);
+        app(ManageNfse::class)->saveProfile($entity, [
+            'series' => '900', 'op_simp_nac' => '3', 'reg_ap_trib_sn' => '1', 'reg_esp_trib' => '0', 'national_service_code' => '060101',
+            'municipal_service_code' => null, 'service_description' => 'Serviços de barbearia', 'trib_issqn' => '1', 'ret_issqn' => '1', 'iss_rate_bp' => null,
+        ]);
+        try {
+            app(ManageClosing::class)->apply(ClosingScope::for($entity->fresh(), $this->now->subMonth()->format('Y-m')), 'close', 'Mês de demonstração', $owner);
+        } catch (BusinessRuleException) {
+            // pendências no checklist: o mês fica aberto para mostrar a conferência
+        }
+        if (NfseSchema::installed()) {
+            $tab = Tab::query()->where('status', Tab::PAID)->whereDate('business_date', $this->now->toDateString())->orderBy('number')->first();
+            if ($tab !== null) {
+                try {
+                    app(ManageNfse::class)->prepare($tab);
+                } catch (BusinessRuleException) {
+                    // comanda sem serviço cobrado: sem rascunho
+                }
+            }
         }
     }
 
