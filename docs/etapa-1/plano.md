@@ -50,15 +50,22 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.31 | **Pacote contábil** — exportação versionada por CNPJ | Contador baixa ZIP com relatórios e documentos |
 | 1.32 | **Fiscal** — emissão/importação conforme legislação e homologação | Documento fiscal vinculado à operação |
 
+| 1.33a | **[Self-Checkout: fundação](self-checkout.md)** — OAuth, contas, terminais, contrato e PoC | Vincular terminal em teste |
+| 1.33b | Point Orders e caixa | Recepção envia comanda para terminal externo |
+| 1.33c | Self-Checkout PWA e fila de terminais | Cliente solicita pagamento presencial no celular |
+| 1.33d | QR dinâmico e Pix copia e cola | Cliente paga no app bancário, quando canal homologado |
+| 1.33e | Conciliação da operadora | Aprovação, taxas e liquidação diferenciadas |
+| 1.33f | Homologação e piloto | Integração opcional liberada após validações |
+
 Fundação e critérios: [BarberVix Contábil](contabil.md). As entregas 1.24a/b/c antecedem a finalização de 1.24 e 1.25; numeração proposta, sem alterar o status das entregas concluídas.
 
 ## Decisões confirmadas (2026-12-09)
 - BarberVix Contábil e cadastro fiscal integram o escopo.
-- O BarberVix não recebe, custodia, movimenta nem intermedeia dinheiro de clientes, barbearias ou profissionais. Registra fatos externos; sem split financeiro, cobrança ou iniciação de pagamentos.
+- O BarberVix não recebe, custodia, movimenta nem intermedeia dinheiro de clientes, barbearias ou profissionais. Registra fatos externos; sem split financeiro ou custódia. Comunicação de ordens de cobrança comercial com provedores externos autorizada conforme ADR-0006 revisada e Self-Checkout; liquidação direta ao estabelecimento.
 
 ## Decisões confirmadas (2026-12-07)
 - Produto: **BarberVix**. Etapa 1 em PWA; Android nativo (Kotlin/Compose) avaliado depois.
 - Check-in do cliente na Etapa 1 por **link assinado do agendamento**, sem conta.
 - Comissão sobre **valor líquido do item**, desconto geral rateado proporcionalmente; cortesia = 0 salvo regra.
 - Painel: identificação configurável por unidade; padrão **primeiro nome + inicial** ("João S.").
-- Pagamentos apenas registrados; offline conforme ADR-0007.
+- Pagamentos apenas registrados nas entregas originais; evolução opcional de integração externa conforme decisão de 09/12. Offline conforme ADR-0007.
