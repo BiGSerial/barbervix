@@ -25,5 +25,5 @@
 - Entregas do ERP: [1.24 A receber](etapa-1/1.24-contas-a-receber.md) · [1.25 Painel e DRE](etapa-1/1.25-painel-dre.md) · [1.26 Atendimento](etapa-1/1.26-atendimento.md) ·
   [1.27 Documentos](etapa-1/1.27-documentos.md) · [1.28 Conciliação](etapa-1/1.28-conciliacao.md) · [1.29 Encerramento](etapa-1/1.29-encerramento.md) ·
   [1.30 Portal do contador](etapa-1/1.30-portal-contador.md) · [1.31 Pacote do contador](etapa-1/1.31-pacote-contador.md) · [1.32a NFS-e rascunho](etapa-1/1.32-nfse-rascunho.md) ·
-  [1.32e Estudo NF-e/NFC-e](etapa-1/1.32e-nfe-nfce-es.md) · [1.33a Cobrança externa](etapa-1/1.33-cobranca-externa.md) · [1.33b–e Mercado Pago](etapa-1/1.33b-mercadopago.md)
+  [1.32e Estudo NF-e/NFC-e](etapa-1/1.32e-nfe-nfce-es.md) · [1.33a Cobrança externa](etapa-1/1.33-cobranca-externa.md) · [1.33b–e Mercado Pago](etapa-1/1.33b-mercadopago.md) · [Relatório da auditoria e conclusão](etapa-1/relatorio-auditoria-conclusao.md)
 - [Implantação e backup do ERP](operacao/implantacao-erp.md)
