@@ -119,6 +119,14 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.30 — revisão (portal do contador)
+- Perfil Contador só leitura + exportar + validar/devolver; testado 403 em encerrar, disponibilizar,
+  reabrir, lançar e abrir caixa. CPF/CNPJ mascarado (sem `fiscal.document.view_full`).
+- Delegação de `accounting.review` restrita a `organization.manage` (gerente recebe `role_escalation`).
+- Escopo por empresa inteira; contador com unidades parciais não vê o encerramento (testado).
+- E-mail sem anexos e sem dados pessoais (testado), enviado após o commit; log sem endereço.
+- Revogação imediata pelo fluxo de equipe (sessão perde a organização no próximo pedido).
+
 ## Entrega 1.29 — revisão (encerramento mensal)
 - Permissões separadas: `accounting.close` (proprietário e gerente), `accounting.reopen` (só
   proprietário), `accounting.review` (contador; o proprietário **não** recebe). Encerrar exige acesso

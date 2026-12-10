@@ -25,11 +25,11 @@ const LABELS: Record<Action, string> = {
 const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 /** Encerramento mensal (1.29): o servidor calcula o checklist, decide as ações possíveis e grava a versão. */
-export function ClosingTab({ orgId }: { orgId: string }) {
+export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: string; initialMonth?: string; initialEntity?: string }) {
   const qc = useQueryClient()
-  const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(0); return d.toLocaleDateString('sv-SE').slice(0, 7) })
+  const [month, setMonth] = useState(() => { if (initialMonth) return initialMonth; const d = new Date(); d.setDate(0); return d.toLocaleDateString('sv-SE').slice(0, 7) })
   const list = useQuery({ queryKey: ['closings', orgId, month], queryFn: () => api.get<{ data: Scope[] }>(`/organizations/${orgId}/finance/closings?month=${month}`) })
-  const [picked, setPicked] = useState('')
+  const [picked, setPicked] = useState(initialEntity ?? '')
   const entity = picked || list.data?.data[0]?.fiscal_entity_id || ''
   const qs = `fiscal_entity_id=${entity}&month=${month}`
   const detail = useQuery({ queryKey: ['closing', orgId, qs], enabled: entity !== '', queryFn: () => api.get<{ data: Detail }>(`/organizations/${orgId}/finance/closings/show?${qs}`) })

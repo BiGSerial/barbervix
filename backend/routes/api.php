@@ -274,6 +274,7 @@ Route::prefix('v1')->group(function () {
                 // Encerramento mensal (1.29)
                 Route::get('finance/closings', [ClosingController::class, 'index']);
                 Route::get('finance/closings/show', [ClosingController::class, 'show']);
+                Route::get('accounting/overview', [ClosingController::class, 'overview']);
                 Route::get('finance/closings/versions/{version}', [ClosingController::class, 'version'])->whereUuid('version')->middleware('throttle:documents');
                 Route::post('finance/closings/{action}', [ClosingController::class, 'transition'])->where('action', '[a-z_]+');
                 // Conciliação (1.28)

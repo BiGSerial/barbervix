@@ -54,6 +54,27 @@ final class ClosingController extends Controller
         })->values(), 'meta' => ['month' => $month]]);
     }
 
+    /** Portal do contador (1.30): últimos 12 meses das empresas que a pessoa vê, com o que aguarda ação. */
+    public function overview(): JsonResponse
+    {
+        $this->authorizePermission(Permission::AccountingView);
+        $since = CarbonImmutable::now('America/Sao_Paulo')->startOfMonth()->subMonths(12)->toDateString();
+        $entities = FiscalEntity::query()->get()->keyBy('id');
+        $rows = PeriodClosing::query()->whereDate('competence', '>=', $since)->orderByDesc('competence')->get()
+            ->map(fn (PeriodClosing $c) => [$c, ClosingScope::for($c->fiscal_entity_id !== null ? $entities[$c->fiscal_entity_id] ?? null : null, $c->competence->format('Y-m'))])
+            ->filter(fn (array $p) => $p[1]->units->isNotEmpty() && $this->canSee($p[1]))
+            ->map(fn (array $p) => [
+                'fiscal_entity_id' => $p[0]->fiscal_entity_id ?? 'none', 'label' => $p[1]->label(), 'month' => $p[0]->competence->format('Y-m'),
+                'month_label' => $p[0]->competence->format('m/Y'), 'status' => $p[0]->status, 'status_label' => PeriodClosing::LABELS[$p[0]->status], 'version' => $p[0]->version,
+                'awaiting' => $p[0]->status === PeriodClosing::DELIVERED && $this->context->can(Permission::AccountingReview),
+            ])->values();
+
+        return response()->json(['data' => $rows, 'meta' => [
+            'awaiting' => $rows->where('awaiting', true)->count(),
+            'can_review' => $this->context->can(Permission::AccountingReview), 'can_export' => $this->context->can(Permission::AccountingExport),
+        ]]);
+    }
+
     public function show(Request $request): JsonResponse
     {
         $this->authorizePermission(Permission::AccountingView);

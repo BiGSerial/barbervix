@@ -4,6 +4,7 @@ namespace App\Actions\Accounting;
 
 use App\Audit\AuditLogger;
 use App\Domain\Closing\ClosingChecklist;
+use App\Domain\Closing\ClosingNotifier;
 use App\Domain\Closing\ClosingScope;
 use App\Domain\Closing\ClosingSnapshot;
 use App\Exceptions\BusinessRuleException;
@@ -34,7 +35,7 @@ final class ManageClosing
         'reopen' => [PeriodClosing::LOCKED, PeriodClosing::REVIEW],
     ];
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ClosingNotifier $notifier) {}
 
     public static function find(ClosingScope $scope): ?PeriodClosing
     {
@@ -77,6 +78,9 @@ final class ManageClosing
             $closing->forceFill(['status' => $to])->save();
             (new PeriodClosingEvent(['closing_id' => $closing->id, 'action' => $action, 'from_status' => $previous, 'to_status' => $to, 'version' => $closing->version,
                 'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 300) : null, 'created_by' => $actor->id, 'created_at' => now()]))->save();
+            if ($action === 'deliver') {
+                $this->notifier->delivered($scope);
+            }
             $this->audit->record('closing.'.$action, $closing, ['status' => $previous], ['status' => $to, 'version' => $closing->version, 'competence' => $scope->month->format('m/Y'), 'note' => $note]);
 
             return $closing;

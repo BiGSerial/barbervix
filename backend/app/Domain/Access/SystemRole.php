@@ -13,6 +13,7 @@ enum SystemRole: string
     case Cashier = 'cashier';
     case Professional = 'professional';
     case Viewer = 'viewer';
+    case Accountant = 'accountant';
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum SystemRole: string
             self::Cashier => 'Recepção/Caixa',
             self::Professional => 'Profissional',
             self::Viewer => 'Consulta',
+            self::Accountant => 'Contador',
         };
     }
 
@@ -59,6 +61,9 @@ enum SystemRole: string
             ],
             self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall, Permission::TabsOwn, Permission::CommissionsOwn],
             self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView, Permission::TabsView, Permission::ProductsView],
+            // 1.30: consulta, exporta, valida e devolve; não opera caixa nem altera registros
+            self::Accountant => [Permission::UnitsView, Permission::FinanceView, Permission::ReportsView, Permission::CounterpartiesView, Permission::ProductsView,
+                Permission::CommissionsView, Permission::DocumentsView, Permission::AccountingView, Permission::AccountingExport, Permission::AccountingReview],
         };
     }
 

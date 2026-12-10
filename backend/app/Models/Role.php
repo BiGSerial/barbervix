@@ -34,9 +34,18 @@ class Role extends Model
         return in_array($permission->value, $this->permissions, true);
     }
 
-    /** O papel não concede nada além do que $other concede. */
+    /**
+     * O papel não concede nada além do que $other concede. Exceção única (1.30): quem administra a
+     * organização pode delegar a validação do contador (`accounting.review`) sem tê-la — o
+     * proprietário convida o contador, mas não valida o próprio fechamento.
+     */
     public function isSubsetOf(Role $other): bool
     {
-        return array_diff($this->permissions, $other->permissions) === [];
+        $held = $other->permissions;
+        if (in_array(Permission::OrganizationManage->value, $held, true)) {
+            $held[] = Permission::AccountingReview->value;
+        }
+
+        return array_diff($this->permissions, $held) === [];
     }
 }
