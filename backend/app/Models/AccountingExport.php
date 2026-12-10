@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $manifest
  * @property string|null $error
  * @property string|null $requested_by
+ * @property bool $include_counterparty_documents
  * @property Carbon|null $ready_at
  * @property Carbon $expires_at
  * @property Carbon $created_at
@@ -42,6 +43,6 @@ class AccountingExport extends Model
 
     protected function casts(): array
     {
-        return ['manifest' => 'array', 'ready_at' => 'datetime', 'expires_at' => 'datetime', 'size_bytes' => 'integer', 'version' => 'integer'];
+        return ['include_counterparty_documents' => 'boolean', 'manifest' => 'array', 'ready_at' => 'datetime', 'expires_at' => 'datetime', 'size_bytes' => 'integer', 'version' => 'integer'];
     }
 }

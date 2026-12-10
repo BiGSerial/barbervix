@@ -63,6 +63,7 @@ enum Permission: string
     case AccountingClose = 'accounting.close';
     case AccountingReopen = 'accounting.reopen';
     case AccountingReview = 'accounting.review';
+    case AccountingExportDocuments = 'accounting.export_documents';
 
     case NfseView = 'nfse.view';
     case NfseManage = 'nfse.manage';
@@ -122,6 +123,7 @@ enum Permission: string
             self::AccountingClose => 'Conferir, encerrar e disponibilizar o mês ao contador',
             self::AccountingReopen => 'Reabrir um mês encerrado (com motivo)',
             self::AccountingReview => 'Validar ou devolver o mês (contador)',
+            self::AccountingExportDocuments => 'Incluir CPF/CNPJ das contrapartes no pacote do contador',
             self::NfseView => 'Ver rascunhos e notas de serviço (NFS-e)',
             self::NfseManage => 'Preparar e descartar rascunhos de NFS-e',
         };

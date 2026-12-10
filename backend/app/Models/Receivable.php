@@ -79,4 +79,10 @@ class Receivable extends Model
     {
         return $this->belongsTo(Client::class);
     }
+
+    /** @return BelongsTo<Counterparty, $this> */
+    public function counterparty(): BelongsTo
+    {
+        return $this->belongsTo(Counterparty::class);
+    }
 }

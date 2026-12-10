@@ -3,17 +3,19 @@
 namespace App\Jobs;
 
 use App\Domain\Accounting\PackageBuilder;
-use App\Domain\Closing\ClosingScope;
 use App\Models\AccountingExport;
-use App\Models\FiscalEntity;
 use App\Models\Organization;
 use App\Models\PeriodClosing;
+use App\Models\PeriodClosingDataset;
 use App\Models\PeriodClosingVersion;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -23,6 +25,9 @@ use Throwable;
 final class BuildAccountingPackage implements ShouldQueue
 {
     use Queueable;
+
+    /** Motivos de falha que podem ir para a tela (os demais viram só o nome da classe). */
+    private const KNOWN = ['closing_changed', 'closing_dataset_missing', 'closing_dataset_tampered', 'zip_manifest_mismatch'];
 
     public int $tries = 1;
 
@@ -44,19 +49,35 @@ final class BuildAccountingPackage implements ShouldQueue
                     return;
                 }
                 $export->forceFill(['status' => 'running'])->save();
+                $built = null;
                 try {
                     $closing = PeriodClosing::query()->whereKey($export->closing_id)->firstOrFail();
                     $version = PeriodClosingVersion::query()->whereKey($export->closing_version_id)->firstOrFail();
                     if (! $closing->locked() || $closing->current_version_id !== $version->id) {
-                        throw new \RuntimeException('closing_changed'); // reaberto ou nova versão: não gera de dados em mudança
+                        throw new RuntimeException('closing_changed'); // reaberto ou nova versão: não gera
                     }
-                    $entity = $closing->fiscal_entity_id !== null ? FiscalEntity::query()->whereKey($closing->fiscal_entity_id)->first() : null;
-                    $built = PackageBuilder::build($org, ClosingScope::for($entity, $closing->competence->format('Y-m')), $version, $export->id);
-                    $export->forceFill(['status' => 'ready', 'path' => $built['path'], 'size_bytes' => $built['size'], 'sha256' => $built['sha256'],
-                        'manifest' => $built['manifest'], 'ready_at' => now()])->save();
+                    $dataset = PeriodClosingDataset::query()->where('closing_version_id', $version->id)->first()
+                        ?? throw new RuntimeException('closing_dataset_missing'); // versão anterior aos dados congelados
+                    $built = PackageBuilder::build($org, $version, $dataset->payload(), $export->id, $export->include_counterparty_documents);
+
+                    // Reabertura durante a geração: confere de novo, com a linha do mês travada, antes de liberar.
+                    DB::transaction(function () use ($export, $version, $built) {
+                        $closing = PeriodClosing::query()->whereKey($export->closing_id)->lockForUpdate()->firstOrFail();
+                        $current = AccountingExport::query()->whereKey($export->id)->lockForUpdate()->firstOrFail();
+                        if (! $closing->locked() || $closing->current_version_id !== $version->id || $current->status !== 'running') {
+                            throw new RuntimeException('closing_changed');
+                        }
+                        $current->forceFill(['status' => 'ready', 'path' => $built['path'], 'size_bytes' => $built['size'], 'sha256' => $built['sha256'],
+                            'manifest' => $built['manifest'], 'ready_at' => now()])->save();
+                    });
                 } catch (Throwable $e) {
-                    Log::error('Falha ao gerar pacote do contador', ['organization_id' => $org->id, 'export_id' => $export->id, 'error' => $e::class]);
-                    $export->forceFill(['status' => 'failed', 'error' => mb_substr($e->getMessage() === 'closing_changed' ? 'closing_changed' : class_basename($e), 0, 120)])->save();
+                    if ($built !== null) {
+                        Storage::disk(AccountingExport::DISK)->delete($built['path']);
+                    }
+                    $known = in_array($e->getMessage(), self::KNOWN, true);
+                    Log::error('Falha ao gerar pacote do contador', ['organization_id' => $org->id, 'export_id' => $export->id, 'error' => $known ? $e->getMessage() : $e::class]);
+                    AccountingExport::query()->whereKey($export->id)->update(['status' => 'failed', 'path' => null,
+                        'error' => mb_substr($known ? $e->getMessage() : class_basename($e), 0, 120), 'updated_at' => now()]);
                 }
             } finally {
                 $context->clear();

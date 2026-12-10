@@ -515,3 +515,19 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Número da comanda serializado por trava na unidade; único por unidade e dia no banco.
 - Corrigido: cache do profissional vinculado (`AgendaAccess`) agora é amarrado ao acesso atual, para
   não vazar entre requisições em processo longo.
+
+## Auditoria 1.31 — pacote do contador fiel à versão encerrada
+- Achado: o pacote era montado com consultas aos dados atuais (conta paga depois aparecia como paga;
+  unidade renomeada ou movida de CNPJ mudava o pacote). Corrigido: tudo o que o pacote mostra é
+  congelado no ato de encerrar (`period_closing_datasets`, cifrado, somente inclusão por gatilho) e
+  o SHA-256 desses dados entra na fotografia da versão. Regerar a mesma versão dá os mesmos arquivos (testado).
+- Reabertura x geração: reabrir marca pacotes na fila como `closing_changed`; o job confere de novo,
+  com a linha do mês travada, antes de liberar, e apaga o arquivo se a versão mudou (testado).
+- Comprovantes: só os listados no encerramento, e só se o arquivo ainda tiver o SHA-256 registrado;
+  alterado ou descartado sai como omitido com o motivo (testado).
+- ZIP relido e conferido contra o manifesto antes de liberar (`zip_manifest_mismatch`).
+- Escopo histórico: baixar exige acesso às unidades congeladas em todas as versões do mês (testado).
+- CPF/CNPJ de contrapartes: fora por padrão; com a permissão `accounting.export_documents` e pedido
+  expresso, auditado no pedido e no download (testado). Contador não tem a permissão por padrão.
+- Encerramentos anteriores (sem dados congelados) não geram pacote: pedem reabrir e encerrar de novo.
+

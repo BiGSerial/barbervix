@@ -93,4 +93,10 @@ class Bill extends Model
     {
         return $this->hasMany(ProfessionalConsumption::class);
     }
+
+    /** @return BelongsTo<Counterparty, $this> */
+    public function counterparty(): BelongsTo
+    {
+        return $this->belongsTo(Counterparty::class);
+    }
 }

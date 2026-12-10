@@ -4,11 +4,14 @@ namespace App\Actions\Accounting;
 
 use App\Audit\AuditLogger;
 use App\Domain\Closing\ClosingChecklist;
+use App\Domain\Closing\ClosingDataset;
 use App\Domain\Closing\ClosingNotifier;
 use App\Domain\Closing\ClosingScope;
 use App\Domain\Closing\ClosingSnapshot;
 use App\Exceptions\BusinessRuleException;
+use App\Models\AccountingExport;
 use App\Models\PeriodClosing;
+use App\Models\PeriodClosingDataset;
 use App\Models\PeriodClosingEvent;
 use App\Models\PeriodClosingVersion;
 use App\Models\User;
@@ -69,11 +72,19 @@ final class ManageClosing
                     throw new BusinessRuleException('closing_blocked', 'Há pendências que impedem o encerramento.', 422, null, ['checklist' => $checklist]);
                 }
                 $version = $closing->version + 1;
-                $built = ClosingSnapshot::build($scope, $checklist, $version);
+                $dataset = ClosingDataset::capture($scope);
+                $datasetSha = hash('sha256', ClosingSnapshot::canonical($dataset));
+                $built = ClosingSnapshot::build($scope, $checklist, $version, $datasetSha);
                 $v = new PeriodClosingVersion(['closing_id' => $closing->id, 'version' => $version, 'snapshot' => $built['snapshot'], 'sha256' => $built['sha256'],
                     'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 300) : null, 'created_by' => $actor->id]);
                 $v->save();
+                PeriodClosingDataset::store($v, $dataset, $datasetSha);
                 $closing->forceFill(['version' => $version, 'current_version_id' => $v->id]);
+            }
+            if ($action === 'reopen') {
+                // pacotes ainda não gerados desta versão não saem mais (o job confere de novo ao terminar)
+                AccountingExport::query()->where('closing_id', $closing->id)->whereIn('status', ['queued', 'running'])
+                    ->update(['status' => 'failed', 'error' => 'closing_changed', 'updated_at' => now()]);
             }
             $closing->forceFill(['status' => $to])->save();
             (new PeriodClosingEvent(['closing_id' => $closing->id, 'action' => $action, 'from_status' => $previous, 'to_status' => $to, 'version' => $closing->version,

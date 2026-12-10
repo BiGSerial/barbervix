@@ -17,7 +17,7 @@ final class ClosingSnapshot
      * @param  list<array<string, mixed>>  $checklist
      * @return array{snapshot: array<string, mixed>, sha256: string}
      */
-    public static function build(ClosingScope $scope, array $checklist, int $version): array
+    public static function build(ClosingScope $scope, array $checklist, int $version, ?string $datasetSha256 = null): array
     {
         $units = $scope->unitIds();
         $month = $scope->month->format('Y-m');
@@ -48,6 +48,8 @@ final class ClosingSnapshot
                 'cash_cents' => (int) $entries->sum('cash_cents'),
             ],
             'ledger_digest' => $digest,
+            // dados congelados que o pacote do contador usa (o hash da versão cobre o conteúdo deles)
+            'dataset_sha256' => $datasetSha256,
             'checklist' => $checklist,
             'disclaimer' => ManagementReport::DISCLAIMER,
             'generated_at' => CarbonImmutable::now()->toIso8601String(),

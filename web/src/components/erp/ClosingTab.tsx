@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError, api } from '../../api/client'
-import { Badge, Button, Card, ErrorAlert, ListSkeleton, TextField } from '../ui'
+import { Badge, Button, Card, ErrorAlert, ListSkeleton, Switch, TextField } from '../ui'
 import { cx } from '../../lib/cx'
 import { Notice, ReasonModal } from './common'
 
@@ -136,19 +136,24 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
   )
 }
 
-type Export = { id: string; version: number; status: string; status_label: string; size_label: string | null; sha256: string | null; files: number | null; omitted: number | null; error: string | null; created_label: string; expires_label: string; download_url: string | null }
+type Export = {
+  id: string; version: number; status: string; status_label: string; size_label: string | null; sha256: string | null; files: number | null; omitted: number | null
+  error: string | null; error_label: string | null; created_label: string; expires_label: string; download_url: string | null; superseded: boolean; include_counterparty_documents: boolean
+}
+type ExportMeta = { can_request: boolean; can_include_documents: boolean; dataset_missing: boolean }
 
 /** Pacote do contador (1.31): gerado no servidor a partir da versão encerrada; link vale 15 minutos. */
 function PackageBox({ orgId, qs }: { orgId: string; qs: string }) {
   const qc = useQueryClient()
   const q = useQuery({
     queryKey: ['accounting-exports', orgId, qs], retry: false,
-    queryFn: () => api.get<{ data: Export[]; meta: { can_request: boolean } }>(`/organizations/${orgId}/accounting/exports?${qs}`),
+    queryFn: () => api.get<{ data: Export[]; meta: ExportMeta }>(`/organizations/${orgId}/accounting/exports?${qs}`),
     refetchInterval: (query) => (query.state.data?.data.some((e) => e.status === 'queued' || e.status === 'running') ? 3000 : false),
   })
   const params = new URLSearchParams(qs)
+  const [withDocs, setWithDocs] = useState(false)
   const make = useMutation({
-    mutationFn: () => api.post(`/organizations/${orgId}/accounting/exports`, { fiscal_entity_id: params.get('fiscal_entity_id'), month: params.get('month') }),
+    mutationFn: () => api.post(`/organizations/${orgId}/accounting/exports`, { fiscal_entity_id: params.get('fiscal_entity_id'), month: params.get('month'), include_counterparty_documents: withDocs }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['accounting-exports', orgId] }),
   })
   if (q.error instanceof ApiError && q.error.status === 403) return null
@@ -158,14 +163,21 @@ function PackageBox({ orgId, qs }: { orgId: string; qs: string }) {
         <h3 className="flex-1 font-semibold text-ink">Pacote do contador (ZIP)</h3>
         {q.data?.meta.can_request && <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>Gerar pacote</Button>}
       </div>
-      <p className="text-sm text-muted">DRE em PDF, planilhas CSV e XLSX, comprovantes e extratos do mês, a fotografia do encerramento e o manifesto com o SHA-256 de cada arquivo. Fica disponível por 30 dias.</p>
+      <p className="text-sm text-muted">Sai dos dados congelados no encerramento: pagamentos e cadastros alterados depois não mudam o pacote. DRE em PDF, planilhas CSV e XLSX, comprovantes conferidos pelo SHA-256, a fotografia do encerramento e o manifesto. Fica disponível por 30 dias.</p>
+      {q.data?.meta.dataset_missing && <Notice>Este encerramento é anterior aos dados congelados do pacote. Reabra e encerre o mês de novo para gerar.</Notice>}
+      {q.data?.meta.can_request && q.data.meta.can_include_documents && (
+        <Switch label="Incluir CPF/CNPJ das contrapartes" description="Só quando o contador precisar para a escrituração. Fica registrado na auditoria." checked={withDocs} onChange={setWithDocs} />
+      )}
       {(q.error || make.error) && <ErrorAlert error={q.error ?? make.error} />}
       {(q.data?.data ?? []).map((e) => (
         <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
           <Badge tone={e.status === 'ready' ? 'success' : e.status === 'failed' ? 'danger' : 'warn'}>{e.status_label}</Badge>
+          {e.superseded && <Badge tone="neutral">Versão substituída</Badge>}
+          {e.include_counterparty_documents && <Badge tone="brand">Com CPF/CNPJ</Badge>}
           <span className="text-ink">v{e.version} · {e.created_label}{e.size_label ? ` · ${e.size_label}` : ''}{e.files ? ` · ${e.files} arquivo(s)` : ''}{e.omitted ? ` · ${e.omitted} omitido(s)` : ''}</span>
           <span className="text-muted">até {e.expires_label}</span>
           {e.download_url && <a href={e.download_url} download className="ml-auto inline-flex items-center gap-1 font-medium text-ink underline"><Download className="size-4" aria-hidden />Baixar ZIP</a>}
+          {e.error_label && <span className="w-full text-danger">{e.error_label}</span>}
           {e.sha256 && <span className="w-full truncate font-mono text-[11px] text-muted" title="SHA-256 do ZIP">{e.sha256}</span>}
         </div>
       ))}
