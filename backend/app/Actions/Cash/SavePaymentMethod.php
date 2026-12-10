@@ -13,7 +13,7 @@ final class SavePaymentMethod
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** @param  array{name?: string, kind?: string, active?: bool}  $data */
+    /** @param  array{name?: string, kind?: string, active?: bool, settle_days?: int, fee_bp?: int}  $data */
     public function __invoke(Unit $unit, ?PaymentMethod $method, array $data): PaymentMethod
     {
         return DB::transaction(function () use ($unit, $method, $data) {
@@ -38,6 +38,14 @@ final class SavePaymentMethod
                 throw new BusinessRuleException('cash_method_required', 'Dinheiro não pode ser desativado: o caixa conta o troco por ela.', 409);
             }
             unset($data['kind']); // o tipo não muda depois de criado (relatórios por forma)
+            // F20: prazo (0–60 dias) e taxa (0–20%) só no cartão; valem para as vendas daqui em diante
+            if (isset($data['settle_days']) || isset($data['fee_bp'])) {
+                $days = (int) ($data['settle_days'] ?? $method->settle_days);
+                $fee = (int) ($data['fee_bp'] ?? $method->fee_bp);
+                if (! in_array($method->kind, ['debit', 'credit'], true) || $days < 0 || $days > 60 || $fee < 0 || $fee > 2000) {
+                    throw new BusinessRuleException('invalid_fee', 'Prazo de 0 a 60 dias e taxa de 0% a 20%, só em cartão.', 422, ['fee_bp' => ['Fora dos limites.']]);
+                }
+            }
             $before = $method->getAttributes();
             $method->fill($data)->save();
             [$old, $new] = AuditLogger::diff($before, $method);

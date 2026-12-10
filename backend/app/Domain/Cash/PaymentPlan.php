@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\PaymentMethod;
 use App\Models\Tab;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 
 /**
  * Partes de um pagamento validadas contra o total da comanda (regras F4–F7).
@@ -19,8 +20,9 @@ final class PaymentPlan
     public const MAX_CHANGE_CENTS = 100_000;
 
     /**
-     * @param  list<array{method: PaymentMethod, amount_cents: int, received_cents: int|null, change_cents: int, reference: string|null}>  $parts
+     * @param  list<array{method: PaymentMethod, amount_cents: int, received_cents: int|null, change_cents: int, reference: string|null, due_on: string|null}>  $parts
      * @param  array<string, list<string>>  $errors
+     * @param  array{0: string, 1: string}|null  $ruleError  código e mensagem de regra do fiado (F24)
      */
     private function __construct(
         public readonly int $total,
@@ -28,7 +30,10 @@ final class PaymentPlan
         public readonly int $paid,
         public readonly int $change,
         public readonly array $errors,
+        public readonly ?array $ruleError = null,
     ) {}
+
+    public const MAX_ACCOUNT_DAYS = 60;
 
     public function remaining(): int
     {
@@ -41,10 +46,12 @@ final class PaymentPlan
     }
 
     /**
-     * @param  list<array{method_id: string, amount_cents: int, received_cents?: int|null, reference?: string|null}>  $input
+     * @param  list<array{method_id: string, amount_cents: int, received_cents?: int|null, reference?: string|null, due_on?: string|null}>  $input
      */
     public static function build(Tab $tab, array $input): self
     {
+        $ruleError = null;
+        $today = CarbonImmutable::now()->setTimezone($tab->unit->timezone)->toDateString();
         $total = TabTotals::of($tab)->total;
         $methods = PaymentMethod::query()->where('unit_id', $tab->unit_id)->where('active', true)->get()->keyBy('id');
         $errors = [];
@@ -86,21 +93,36 @@ final class PaymentPlan
                 $errors["parts.$i.received_cents"][] = 'Valor recebido e troco só existem no dinheiro.';
             }
             $reference = self::reference($part['reference'] ?? null, $i, $errors);
+            $dueOn = null;
+            if ($method->kind === 'account') {
+                // F24: fiado só com cliente cadastrado e vencimento de 0 a 60 dias
+                $dueOn = isset($part['due_on']) ? (string) $part['due_on'] : null;
+                $limit = CarbonImmutable::parse($today)->addDays(self::MAX_ACCOUNT_DAYS)->toDateString();
+                if ($tab->client_id === null) {
+                    $ruleError ??= ['account_needs_client', 'Fiado só para cliente cadastrado. Identifique o cliente na comanda.'];
+                } elseif ($dueOn === null || $dueOn < $today || $dueOn > $limit) {
+                    $ruleError ??= ['due_on_out_of_range', 'Informe o vencimento do fiado: de hoje até '.self::MAX_ACCOUNT_DAYS.' dias.'];
+                    $errors["parts.$i.due_on"][] = 'Vencimento de hoje até '.self::MAX_ACCOUNT_DAYS.' dias.';
+                }
+            }
             $paid += max(0, $amount);
             $change += $partChange;
             $parts[] = ['method' => $method, 'amount_cents' => $amount, 'received_cents' => $method->kind === 'cash' ? ($received ?? $amount) : null,
-                'change_cents' => $partChange, 'reference' => $reference];
+                'change_cents' => $partChange, 'reference' => $reference, 'due_on' => $dueOn];
         }
         if ($cashParts > 1) {
             $errors['parts'][] = 'Use uma única parte em dinheiro.';
         }
 
-        return new self($total, $parts, $paid, $change, $errors);
+        return new self($total, $parts, $paid, $change, $errors, $ruleError);
     }
 
     /** Lança o erro de regra correspondente, se houver (F4). */
     public function assertValid(): void
     {
+        if ($this->ruleError !== null) {
+            throw new BusinessRuleException($this->ruleError[0], $this->ruleError[1], 422, $this->errors);
+        }
         if ($this->errors !== []) {
             throw new BusinessRuleException('invalid_payment', 'Confira as formas de pagamento.', 422, $this->errors);
         }

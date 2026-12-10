@@ -5,7 +5,7 @@ use App\Models\Payment;
 
 it('unidade nasce com as formas padrão e só um caixa aberto por vez', function () {
     $s = agendaScenario();
-    expect(array_keys(methods($s)))->toBe(['cash', 'pix', 'debit', 'credit']);
+    expect(array_keys(methods($s)))->toBe(['cash', 'pix', 'debit', 'credit', 'account']); // 1.24 (F24): fiado nasce desativado
     openCash($s);
     $this->postJson(api($s['org'], '/cash/open'), ['unit_id' => $s['unit']->id, 'opening_cents' => 0])->assertStatus(409)->assertJsonPath('error.code', 'cash_already_open');
 });

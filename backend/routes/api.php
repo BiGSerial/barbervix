@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\PublicInvitationController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
+use App\Http\Controllers\Api\V1\ReceivableController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
@@ -264,6 +265,14 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Contas a receber (1.24)
+                Route::get('finance/receivables', [ReceivableController::class, 'index']);
+                Route::post('finance/receivables', [ReceivableController::class, 'store']);
+                Route::post('finance/receivables/receive', [ReceivableController::class, 'receiveMany']);
+                Route::post('finance/receivables/{receivable}/receive', [ReceivableController::class, 'receive'])->whereUuid('receivable');
+                Route::post('finance/receivables/{receivable}/unreceive', [ReceivableController::class, 'unreceive'])->whereUuid('receivable');
+                Route::post('finance/receivables/{receivable}/cancel', [ReceivableController::class, 'cancel'])->whereUuid('receivable');
+                Route::post('finance/receivables/{receivable}/receive-at-cash', [ReceivableController::class, 'receiveAtCash'])->whereUuid('receivable');
                 // Registro financeiro (1.24b, ADR-0010)
                 Route::get('finance/ledger', [LedgerController::class, 'index']);
                 Route::post('finance/ledger', [LedgerController::class, 'store']);

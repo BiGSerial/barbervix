@@ -27,6 +27,9 @@ final class CashLedger
 
         $out = [];
         foreach ($methods as $method) {
+            if ($method->kind === 'account') {
+                continue; // F25: fiado é venda, não dinheiro no caixa
+            }
             $paid = (int) ($byMethod[$method->id] ?? 0);
             // Formas inativas só aparecem se foram usadas neste caixa (F13).
             if (! $method->active && ! $byMethod->has($method->id)) {

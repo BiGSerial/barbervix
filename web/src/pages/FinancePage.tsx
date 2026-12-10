@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '../api/client'
 import { useCurrentOrg } from '../auth/session'
 import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
+import { ReceivablesTab } from '../components/erp/ReceivablesTab'
 import { MoneyField, Tabs } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
@@ -43,7 +44,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'bills' | 'recurring' | 'ledger' | 'setup'>('bills')
+  const [tab, setTab] = useState<'bills' | 'receivables' | 'recurring' | 'ledger' | 'setup'>('bills')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -60,14 +61,14 @@ export function FinancePage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="shrink-0 whitespace-nowrap">
           <Tabs value={tab} onChange={setTab} tabs={[
-            { value: 'bills', label: 'Contas a pagar' }, { value: 'recurring', label: 'Gastos fixos' },
+            { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
             { value: 'ledger', label: 'Lançamentos' }, { value: 'setup', label: 'Contas e plano' },
           ]} />
         </div>
         {units.length > 1 && (
           <div className="ml-auto w-56">
             <SelectField label="Unidade" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-              {(tab === 'bills' || tab === 'ledger') && <option value="">Todas as unidades</option>}
+              {(tab === 'bills' || tab === 'ledger' || tab === 'receivables') && <option value="">Todas as unidades</option>}
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </SelectField>
           </div>
@@ -75,6 +76,7 @@ export function FinancePage() {
       </div>
       {bills.error && <ErrorAlert error={bills.error} />}
       {tab === 'bills' && <BillsTab orgId={org.id} data={bills.data} loading={bills.isPending} view={view} onView={setView} manageable={manageable} />}
+      {tab === 'receivables' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
       {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}
@@ -325,17 +327,19 @@ function BillForm({ orgId, meta, units, bill, onClose }: { orgId: string; meta: 
 }
 
 function RecurringTab({ orgId, unitId }: { orgId: string; unitId?: string }) {
+  const [direction, setDirection] = useState<'out' | 'in'>('out') // 1.24: receita recorrente (ex.: aluguel de cadeira)
   const q = useQuery({
-    queryKey: ['finance-recurring', orgId, unitId], enabled: !!unitId,
-    queryFn: () => api.get<RecurringResponse>(`/organizations/${orgId}/finance/recurring?unit_id=${unitId}`),
+    queryKey: ['finance-recurring', orgId, unitId, direction], enabled: !!unitId,
+    queryFn: () => api.get<RecurringResponse>(`/organizations/${orgId}/finance/recurring?unit_id=${unitId}&direction=${direction}`),
   })
   const [editing, setEditing] = useState<Recurring | 'new' | null>(null)
   const data = q.data
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-muted">Cada gasto fixo gera a conta do mês sozinho. {data && <>Total mensal ativo: <strong className="text-ink">{data.meta.monthly_total_label}</strong></>}</p>
-        {data?.meta.can_manage && <Button className="ml-auto" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Novo gasto fixo</Button>}
+        <Segmented label="Tipo" value={direction} onChange={setDirection} options={[{ value: 'out', label: 'Despesas' }, { value: 'in', label: 'Receitas' }]} />
+        <p className="text-sm text-muted">{direction === 'in' ? 'Cada receita fixa gera o a receber do mês sozinha.' : 'Cada gasto fixo gera a conta do mês sozinho.'} {data && <>Total mensal ativo: <strong className="text-ink">{data.meta.monthly_total_label}</strong></>}</p>
+        {data?.meta.can_manage && <Button className="ml-auto" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>{direction === 'in' ? 'Nova receita fixa' : 'Novo gasto fixo'}</Button>}
       </div>
       {q.error && <ErrorAlert error={q.error} />}
       <Card>

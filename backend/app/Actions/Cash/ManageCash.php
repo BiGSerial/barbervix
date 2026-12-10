@@ -9,6 +9,7 @@ use App\Domain\Cash\CashLedger;
 use App\Domain\Cash\PaymentPlan;
 use App\Domain\Commission\CommissionLedger;
 use App\Domain\Ledger\LedgerPostings;
+use App\Domain\Receivables\ReceivableBook;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CashMovement;
 use App\Models\CashSession;
@@ -112,8 +113,9 @@ final class ManageCash
                     'payment_method_id' => $part['method']->id, 'method_name' => $part['method']->name, 'method_kind' => $part['method']->kind,
                     'kind' => 'payment', 'amount_cents' => $part['amount_cents'], 'received_cents' => $part['received_cents'],
                     'change_cents' => $part['change_cents'], 'reference' => $part['reference'], 'request_id' => $requestId,
-                    'created_by' => auth()->id(), 'created_at' => now(),
+                    'due_on' => $part['due_on'], 'created_by' => auth()->id(), 'created_at' => now(),
                 ]);
+                app(ReceivableBook::class)->fromPayment(end($created), $locked, $locked->unit, $part['method']); // 1.24: cartão a cair e fiado
             }
             // Total zero (F7) não gera linha de pagamento; o pedido fica na comanda para a repetição ser reconhecida.
             $locked->forceFill(['status' => Tab::PAID, 'paid_at' => now(), 'paid_by' => auth()->id(), 'paid_total_cents' => $plan->total,
@@ -229,7 +231,7 @@ final class ManageCash
         });
     }
 
-    private function currentSession(Unit $unit): CashSession
+    public function currentSession(Unit $unit): CashSession
     {
         $session = CashSession::query()->where('unit_id', $unit->id)->where('status', CashSession::OPEN)->lockForUpdate()->first();
         if ($session === null) {

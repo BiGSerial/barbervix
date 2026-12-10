@@ -121,8 +121,23 @@ export function StationsSheet({ orgId, unit, onClose }: { orgId: string; unit: U
   )
 }
 
-type MethodRow = { id: string; name: string; kind: string; kind_label: string; active: boolean; allowed_actions: string[] }
+type MethodRow = { id: string; name: string; kind: string; kind_label: string; active: boolean; settle_days: number; fee_bp: number; fee_label: string; defers_cash: boolean; allowed_actions: string[] }
 type MethodsResponse = { data: MethodRow[]; meta: { kinds: { value: string; label: string }[]; allowed_actions: string[]; notice: string } }
+
+/** Prazo e taxa do cartão (1.24, F20): valem para as vendas daqui em diante. */
+function CardFees({ method, saving, onSave }: { method: MethodRow; saving: boolean; onSave: (body: { settle_days: number; fee_bp: number }) => void }) {
+  const [days, setDays] = useState(String(method.settle_days))
+  const [fee, setFee] = useState((method.fee_bp / 100).toFixed(2).replace('.', ','))
+  const feeBp = Math.round(Number(fee.replace(',', '.')) * 100)
+  const changed = Number(days) !== method.settle_days || feeBp !== method.fee_bp
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="w-32"><TextField label="Cai em (dias)" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 2))} /></div>
+      <div className="w-32"><TextField label="Taxa (%)" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d,]/g, '').slice(0, 5))} /></div>
+      <Button size="sm" variant="secondary" disabled={!changed || Number.isNaN(feeBp)} loading={saving} onClick={() => onSave({ settle_days: Number(days || 0), fee_bp: feeBp })}>Salvar prazo e taxa</Button>
+    </div>
+  )
+}
 
 /** Formas de pagamento da unidade (1.7): só registro, sem integração. */
 export function PaymentMethodsSheet({ orgId, unit, onClose }: { orgId: string; unit: Unit; onClose: () => void }) {
@@ -147,11 +162,21 @@ export function PaymentMethodsSheet({ orgId, unit, onClose }: { orgId: string; u
         <div className="flex flex-col gap-5">
           <ul className="flex flex-col gap-2">
             {list.data.data.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 rounded-2xl border border-line p-3">
-                <div className="min-w-0 flex-1"><p className="font-medium text-ink">{m.name}</p><p className="text-sm text-muted">{m.kind_label}</p></div>
-                {m.allowed_actions.includes('toggle')
-                  ? <Switch label={m.active ? 'Ativa' : 'Inativa'} checked={m.active} onChange={(v) => update.mutate({ id: m.id, body: { active: v } })} />
-                  : <Badge>{m.active ? 'Sempre ativa' : 'Inativa'}</Badge>}
+              <li key={m.id} className="flex flex-col gap-3 rounded-2xl border border-line p-3">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-ink">{m.name}</p>
+                    <p className="text-sm text-muted">
+                      {m.kind_label}
+                      {m.kind === 'account' && ' · vira conta a receber do cliente; não entra no caixa'}
+                      {m.defers_cash && m.kind !== 'account' && ` · cai em ${m.settle_days} dia(s), taxa ${m.fee_label}`}
+                    </p>
+                  </div>
+                  {m.allowed_actions.includes('toggle')
+                    ? <Switch label={m.active ? 'Ativa' : 'Inativa'} checked={m.active} onChange={(v) => update.mutate({ id: m.id, body: { active: v } })} />
+                    : <Badge>{m.active ? 'Sempre ativa' : 'Inativa'}</Badge>}
+                </div>
+                {m.allowed_actions.includes('fees') && <CardFees method={m} saving={update.isPending} onSave={(body) => update.mutate({ id: m.id, body })} />}
               </li>
             ))}
           </ul>

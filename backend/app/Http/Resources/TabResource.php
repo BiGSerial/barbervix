@@ -116,7 +116,9 @@ final class TabResource extends JsonResource
                 app(CashAccess::class)->tabActions($this->resource, ManageCash::openSession($this->unit))),
             'paid_label' => $this->paid_at ? CarbonImmutable::instance($this->paid_at)->setTimezone($tz)->format('d/m H:i') : null,
             'payments' => $this->relationLoaded('payments') ? $this->payments->map(fn (Payment $p) => [
-                'id' => $p->id, 'kind' => $p->kind, 'kind_label' => $p->kind === 'payment' ? 'Pagamento' : 'Estorno',
+                'id' => $p->id, 'kind' => $p->kind, 'kind_label' => match ($p->kind) {
+                    'payment' => 'Pagamento', 'receipt' => 'Recebimento de fiado', default => 'Estorno'
+                },
                 'method' => $p->method_name, 'amount_label' => Money::format($p->amount_cents),
                 'change_label' => $p->change_cents > 0 ? Money::format($p->change_cents) : null, 'reference' => $p->reference,
                 'reason' => $p->reason, 'by' => $p->author?->name, 'time' => $local($p->created_at)?->format('d/m H:i'),

@@ -52,8 +52,9 @@ final class PaymentMethodController extends Controller
         $this->authorizePermission(Permission::UnitsManage);
         $model = $this->unit($unit);
         $target = PaymentMethod::query()->where('unit_id', $model->id)->find($method) ?? throw new NotFoundHttpException;
-        /** @var array{name?: string, active?: bool} $data */
-        $data = $request->validate(['name' => ['sometimes', 'string', 'min:2', 'max:30'], 'active' => ['sometimes', 'boolean']]);
+        /** @var array{name?: string, active?: bool, settle_days?: int, fee_bp?: int} $data */
+        $data = $request->validate(['name' => ['sometimes', 'string', 'min:2', 'max:30'], 'active' => ['sometimes', 'boolean'],
+            'settle_days' => ['sometimes', 'integer'], 'fee_bp' => ['sometimes', 'integer']]);
 
         return response()->json(['data' => $this->present($save($model, $target, $data), true)]);
     }
@@ -63,8 +64,9 @@ final class PaymentMethodController extends Controller
     {
         return [
             'id' => $m->id, 'name' => $m->name, 'kind' => $m->kind, 'kind_label' => PaymentMethodDefaults::KINDS[$m->kind] ?? $m->kind,
-            'active' => $m->active,
-            'allowed_actions' => $manage ? ($m->kind === 'cash' ? ['rename'] : ['rename', 'toggle']) : [],
+            'active' => $m->active, 'settle_days' => $m->settle_days, 'fee_bp' => $m->fee_bp,
+            'fee_label' => number_format($m->fee_bp / 100, 2, ',', '.').'%', 'defers_cash' => $m->defersCash(),
+            'allowed_actions' => $manage ? ($m->kind === 'cash' ? ['rename'] : (in_array($m->kind, ['debit', 'credit'], true) ? ['rename', 'toggle', 'fees'] : ['rename', 'toggle'])) : [],
         ];
     }
 

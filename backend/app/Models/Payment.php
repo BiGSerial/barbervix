@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reversal_of
  * @property string $request_id
  * @property string|null $reason
+ * @property Carbon|null $due_on vencimento do fiado (1.24)
  * @property string|null $created_by
  * @property Carbon $created_at
  * @property-read User|null $author
@@ -42,7 +43,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount_cents' => 'integer', 'received_cents' => 'integer', 'change_cents' => 'integer', 'created_at' => 'datetime'];
+        return ['amount_cents' => 'integer', 'received_cents' => 'integer', 'change_cents' => 'integer', 'created_at' => 'datetime', 'due_on' => 'date'];
     }
 
     /** @return BelongsTo<User, $this> */

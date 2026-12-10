@@ -113,7 +113,8 @@ enum LedgerNature: string
             self::SaleService, self::SaleProduct, self::OtherRevenue, self::StaffConsumption, self::FinancialIncome => ['result' => '+', 'cash' => '0'],
             self::PartnerShare, self::Commission, self::Bonus, self::CogsProduct, self::CogsSupply, self::CardFee, self::Expense, self::FinancialExpense => ['result' => '-', 'cash' => '0'],
             self::ProLabore => ['result' => '-', 'cash' => '-'],
-            self::SalesReceipt, self::ReceivableReceipt, self::CapitalContribution, self::LoanIn, self::TransferIn => ['result' => '0', 'cash' => '+'],
+            self::SalesReceipt, self::CapitalContribution, self::LoanIn, self::TransferIn => ['result' => '0', 'cash' => '+'],
+            self::ReceivableReceipt => ['result' => '0', 'cash' => '±'], // estorno a descontar sai
             self::BillPayment, self::Payout, self::Advance, self::LoanRepayment, self::ProfitDistribution, self::TransferOut, self::Chargeback => ['result' => '0', 'cash' => '-'],
             self::CashDrawer => ['result' => '0', 'cash' => '±'],
             self::Adjustment => ['result' => '±', 'cash' => '±'],

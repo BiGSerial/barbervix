@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\ProfessionalAdjustment;
 use App\Models\ProfessionalConsumption;
+use App\Models\Receivable;
 use App\Models\StockMovement;
 use App\Models\Tab;
 use App\Models\TabItem;
@@ -104,7 +105,7 @@ final class LedgerPostings
             if ($original !== null) {
                 $this->recorder->reverse($original, "payment:{$reversal->id}", "Estorno · {$original->description}", $today);
             }
-            app(CashDeferral::class)->reversed($reversal);
+            app(CashDeferral::class)->reversed($reversal, $reason);
         }
     }
 
@@ -272,6 +273,82 @@ final class LedgerPostings
         }
         foreach (LedgerEntry::query()->where('origin_type', 'consumption')->where('event_key', 'like', "consumption:%:payout:{$p->id}")->whereNull('reversal_of')->get() as $entry) {
             $this->recorder->reverse($entry, $entry->event_key.':reversal', "Acerto cancelado · {$entry->description}");
+        }
+    }
+
+    // ───────────── Contas a receber (1.24) ─────────────
+
+    /** Taxa do cartão: custo na data da venda (competência da venda), gravada no recebível. */
+    public function receivableFee(Receivable $r, string $saleDate): void
+    {
+        $this->recorder->post($r->unit()->firstOrFail(), "receivable:{$r->id}:fee", LedgerNature::CardFee, [
+            'result_cents' => -$r->fee_cents, 'occurred_on' => $saleDate, 'origin_type' => 'receivable', 'origin_id' => $r->id,
+            'description' => 'Taxa · '.$r->description,
+        ]);
+    }
+
+    /** Entrada avulsa: receita na competência ao lançar. */
+    public function receivableRevenue(Receivable $r): void
+    {
+        $key = match ($r->category) {
+            'chair_rental' => 'revenue.chair_rental', 'equipment_sale' => 'revenue.equipment_sale', default => 'revenue.other',
+        };
+        $this->recorder->post($r->unit()->firstOrFail(), "receivable:{$r->id}:revenue", LedgerNature::OtherRevenue, [
+            'result_cents' => $r->gross_cents, 'occurred_on' => $r->competence->toDateString(), 'competence' => $r->competence->toDateString(),
+            'due_on' => $r->expected_on->toDateString(), 'origin_type' => 'receivable', 'origin_id' => $r->id, 'counterparty_id' => $r->counterparty_id,
+            'chart_account_id' => ChartOfAccounts::id($key, $r->organization_id), 'description' => $r->description,
+        ]);
+    }
+
+    /**
+     * Recebimento confirmado: entra (ou sai, no estorno a descontar) o valor recebido; diferença
+     * contra o líquido vira juros recebidos ou desconto concedido, salvo recebimento parcial.
+     */
+    public function receivableReceived(Receivable $r, int $n, bool $partial, ?string $financialAccountId = null): void
+    {
+        $unit = $r->unit()->firstOrFail();
+        $on = (string) $r->received_on?->toDateString();
+        $this->recorder->post($unit, "receivable:{$r->id}:receipt:{$n}", LedgerNature::ReceivableReceipt, [
+            'cash_cents' => (int) $r->received_cents, 'occurred_on' => $on, 'settled_on' => $on, 'due_on' => $r->expected_on->toDateString(),
+            'origin_type' => 'receivable', 'origin_id' => $r->id, 'counterparty_id' => $r->counterparty_id,
+            'financial_account_id' => $financialAccountId ?? $r->financial_account_id, 'description' => 'Recebido · '.$r->description,
+        ]);
+        $difference = (int) $r->received_cents - $r->net_cents;
+        if (! $partial && $difference !== 0 && $r->net_cents > 0) {
+            $this->recorder->post($unit, "receivable:{$r->id}:difference:{$n}", $difference > 0 ? LedgerNature::FinancialIncome : LedgerNature::FinancialExpense, [
+                'result_cents' => $difference, 'occurred_on' => $on, 'origin_type' => 'receivable', 'origin_id' => $r->id, 'counterparty_id' => $r->counterparty_id,
+                'description' => ($difference > 0 ? 'Juros/multa recebidos · ' : 'Desconto concedido no recebimento · ').$r->description,
+            ]);
+        }
+    }
+
+    public function receivableUnreceived(Receivable $r, string $reason): void
+    {
+        foreach (FinancialRecorder::active('receivable', $r->id) as $entry) {
+            if (str_contains($entry->event_key, ':receipt:') || str_contains($entry->event_key, ':difference:')) {
+                $this->recorder->reverse($entry, $entry->event_key.':reversal', "Recebimento desfeito · {$reason}");
+            }
+        }
+    }
+
+    /**
+     * Cancelamento: avulsa estorna a receita; cartão estorna a taxa; fiado cancelado sem estorno da
+     * comanda é perda (a venda aconteceu e não será recebida).
+     */
+    public function receivableCancelled(Receivable $r, bool $writeOff): void
+    {
+        foreach (FinancialRecorder::active('receivable', $r->id) as $entry) {
+            if (str_ends_with($entry->event_key, ':revenue') || str_ends_with($entry->event_key, ':fee')) {
+                $this->recorder->reverse($entry, $entry->event_key.':reversal', 'Cancelado · '.$entry->description);
+            }
+        }
+        if ($writeOff && $r->source === 'account' && $r->net_cents > 0) {
+            $today = CarbonImmutable::now()->setTimezone($r->unit()->firstOrFail()->timezone)->toDateString();
+            $this->recorder->post($r->unit()->firstOrFail(), "receivable:{$r->id}:writeoff", LedgerNature::Expense, [
+                'result_cents' => -$r->net_cents, 'occurred_on' => $today, 'origin_type' => 'receivable', 'origin_id' => $r->id,
+                'counterparty_id' => $r->counterparty_id, 'chart_account_id' => ChartOfAccounts::id('expense.bad_debt', $r->organization_id),
+                'description' => 'Fiado não recebido · '.$r->description,
+            ]);
         }
     }
 

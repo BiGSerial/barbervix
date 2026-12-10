@@ -44,6 +44,7 @@ final class ChartOfAccounts
         'expense.taxes' => ['4.9', 'Impostos e taxas', 'expense', 'taxes'],
         'expense.other' => ['4.10', 'Outras despesas', 'expense', 'operating'],
         'expense.financial' => ['4.11', 'Juros, multas e tarifas', 'expense', 'financial'],
+        'expense.bad_debt' => ['4.12', 'Perdas com fiado e recebíveis', 'expense', 'financial'],
         'nonresult.stock_purchase' => ['5.1', 'Compra de estoque', 'non_result', null],
         'nonresult.advance' => ['5.2', 'Adiantamentos e vales', 'non_result', null],
         'nonresult.capital' => ['5.3', 'Aportes dos sócios', 'non_result', null],

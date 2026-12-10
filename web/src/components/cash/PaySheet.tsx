@@ -10,7 +10,7 @@ import { MoneyField } from '../forms'
 import { Sheet } from '../overlay'
 import { Button, ErrorAlert, TextField } from '../ui'
 
-type Part = { key: string; method_id: string; amount: number | null; received: number | null; reference: string }
+type Part = { key: string; method_id: string; amount: number | null; received: number | null; reference: string; due_on: string }
 
 /**
  * Recebimento: a pessoa escolhe as formas e os valores; falta pagar, troco e erros vêm da prévia do
@@ -19,13 +19,14 @@ type Part = { key: string; method_id: string; amount: number | null; received: n
 export function PaySheet({ orgId, tab, methods, onClose, onPaid }: {
   orgId: string; tab: TabDetail; methods: PaymentMethodOption[]; onClose: () => void; onPaid: (tab: TabDetail) => void
 }) {
-  const [parts, setParts] = useState<Part[]>([{ key: crypto.randomUUID(), method_id: methods[0]?.id ?? '', amount: tab.totals.total_cents || null, received: null, reference: '' }])
+  const [parts, setParts] = useState<Part[]>([{ key: crypto.randomUUID(), method_id: methods[0]?.id ?? '', amount: tab.totals.total_cents || null, received: null, reference: '', due_on: '' }])
   const [requestId] = useState(() => crypto.randomUUID()) // mesmo pedido em repetições (F9)
   const body = useMemo(() => ({
     parts: tab.totals.total_cents === 0 ? [] : parts.map((p) => ({
       method_id: p.method_id, amount_cents: p.amount ?? 0,
       received_cents: kindOf(methods, p.method_id) === 'cash' ? p.received : null,
       reference: p.reference.trim() || null,
+      due_on: kindOf(methods, p.method_id) === 'account' ? p.due_on || null : null,
     })),
   }), [parts, methods, tab.totals.total_cents])
 
@@ -75,7 +76,10 @@ export function PaySheet({ orgId, tab, methods, onClose, onPaid }: {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <MoneyField label="Valor" cents={part.amount} onChange={(v) => set(part.key, { amount: v })} error={fieldError(i, 'amount_cents') ?? fieldError(i, 'method_id')} />
-                    {cash
+                    {kindOf(methods, part.method_id) === 'account'
+                      ? <TextField label="Vencimento do fiado" type="date" required value={part.due_on} onChange={(e) => set(part.key, { due_on: e.target.value })}
+                          hint="Até 60 dias. Só para cliente cadastrado." error={fieldError(i, 'due_on')} />
+                      : cash
                       ? <MoneyField label="Recebido em dinheiro" cents={part.received} onChange={(v) => set(part.key, { received: v })} hint="Opcional. O troco é calculado." error={fieldError(i, 'received_cents')} />
                       : <TextField label="Referência (opcional)" maxLength={20} placeholder="NSU ou final do Pix" value={part.reference} onChange={(e) => set(part.key, { reference: e.target.value })}
                           hint="Nunca o número do cartão." error={fieldError(i, 'reference')} />}
@@ -87,7 +91,7 @@ export function PaySheet({ orgId, tab, methods, onClose, onPaid }: {
         )}
         {tab.totals.total_cents > 0 && parts.length < 5 && (
           <Button variant="secondary" icon={<Plus className="size-4" aria-hidden />}
-            onClick={() => setParts((all) => [...all, { key: crypto.randomUUID(), method_id: methods.find((m) => !all.some((x) => x.method_id === m.id))?.id ?? methods[0].id, amount: p && p.remaining_cents > 0 ? p.remaining_cents : null, received: null, reference: '' }])}>
+            onClick={() => setParts((all) => [...all, { key: crypto.randomUUID(), method_id: methods.find((m) => !all.some((x) => x.method_id === m.id))?.id ?? methods[0].id, amount: p && p.remaining_cents > 0 ? p.remaining_cents : null, received: null, reference: '', due_on: '' }])}>
             Dividir em outra forma
           </Button>
         )}

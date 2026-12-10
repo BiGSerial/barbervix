@@ -25,8 +25,10 @@ class FinanceRecurringController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $unit = $this->unit((string) $request->validate(['unit_id' => ['required', 'uuid']])['unit_id']);
-        $rows = RecurringEntry::query()->with(['unit', 'membership.user'])->where('unit_id', $unit->id)->where('direction', 'out')
+        $input = $request->validate(['unit_id' => ['required', 'uuid'], 'direction' => ['sometimes', Rule::in(['in', 'out'])]]);
+        $unit = $this->unit((string) $input['unit_id']);
+        $direction = (string) ($input['direction'] ?? 'out');
+        $rows = RecurringEntry::query()->with(['unit', 'membership.user'])->where('unit_id', $unit->id)->where('direction', $direction)
             ->orderByDesc('active')->orderBy('category')->orderBy('description')->get();
         $members = Membership::query()->with(['user', 'units'])->where('status', 'active')->get()
             ->filter(fn (Membership $m) => $m->canAccessUnit($unit))
@@ -36,7 +38,8 @@ class FinanceRecurringController extends Controller
             'data' => $rows->map(fn (RecurringEntry $r) => $this->row($r))->values(),
             'meta' => [
                 'can_manage' => $this->access->canManage($unit),
-                'categories' => FinanceCategory::options('out'),
+                'categories' => FinanceCategory::options($direction),
+                'direction' => $direction,
                 'members' => $this->access->canManage($unit) ? $members : [],
                 'monthly_total_label' => Money::format((int) $rows->where('active', true)->sum('amount_cents')),
                 'max_months_back' => ManageRecurring::MAX_MONTHS_BACK,
@@ -49,7 +52,7 @@ class FinanceRecurringController extends Controller
     {
         $data = $request->validate([
             'unit_id' => ['required', 'uuid'],
-            'category' => ['required', Rule::in(array_map(fn (FinanceCategory $c) => $c->value, FinanceCategory::of('out')))],
+            'category' => ['required', Rule::in(array_map(fn (FinanceCategory $c) => $c->value, FinanceCategory::cases()))], // direção vem da categoria (1.24: receita recorrente)
             'description' => ['required', 'string', 'min:2', 'max:80'],
             'amount_cents' => ['required', 'integer', 'between:1,100000000'],
             'due_day' => ['required', 'integer', 'between:1,28'],
@@ -65,7 +68,7 @@ class FinanceRecurringController extends Controller
 
     public function update(Request $request, string $recurring, ManageRecurring $manage): JsonResponse
     {
-        $model = RecurringEntry::query()->with('unit')->whereKey($recurring)->where('direction', 'out')->first();
+        $model = RecurringEntry::query()->with('unit')->whereKey($recurring)->first();
         if ($model === null || ! $this->access->canView($model->unit)) {
             throw new NotFoundHttpException;
         }

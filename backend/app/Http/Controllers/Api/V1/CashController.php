@@ -198,7 +198,7 @@ final class CashController extends Controller
         ]]);
     }
 
-    /** @return list<array{method_id: string, amount_cents: int, received_cents?: int|null, reference?: string|null}> */
+    /** @return list<array{method_id: string, amount_cents: int, received_cents?: int|null, reference?: string|null, due_on?: string|null}> */
     private function parts(Request $request): array
     {
         $data = $request->validate([
@@ -207,11 +207,13 @@ final class CashController extends Controller
             'parts.*.amount_cents' => ['required', 'integer', 'between:0,'.ManageCash::MAX_AMOUNT_CENTS],
             'parts.*.received_cents' => ['nullable', 'integer', 'between:0,'.(ManageCash::MAX_AMOUNT_CENTS + PaymentPlan::MAX_CHANGE_CENTS)],
             'parts.*.reference' => ['nullable', 'string', 'max:40'],
-        ], [], ['parts.*.amount_cents' => 'valor', 'parts.*.received_cents' => 'valor recebido', 'parts.*.reference' => 'referência']);
+            'parts.*.due_on' => ['nullable', 'date_format:Y-m-d'], // fiado (F24)
+        ], [], ['parts.*.amount_cents' => 'valor', 'parts.*.received_cents' => 'valor recebido', 'parts.*.reference' => 'referência', 'parts.*.due_on' => 'vencimento']);
 
         return array_values(array_map(fn ($p) => [
             'method_id' => (string) $p['method_id'], 'amount_cents' => (int) $p['amount_cents'],
             'received_cents' => isset($p['received_cents']) ? (int) $p['received_cents'] : null, 'reference' => isset($p['reference']) ? (string) $p['reference'] : null,
+            'due_on' => isset($p['due_on']) ? (string) $p['due_on'] : null,
         ], $data['parts']));
     }
 
