@@ -284,3 +284,7 @@ data passada aparecem como **Atrasada**.
 - **Conciliação com o extrato:** não existe. A conferência é manual.
 - **Impostos sobre o faturamento:** não são calculados. Simples Nacional e MEI, por exemplo, entram
   como conta a pagar na categoria Impostos.
+
+## Revisão contábil planejada (2026-12-09)
+
+A [fundação contábil](contabil.md) e o [handoff](handoff-contabil-fiscal.md) complementam esta especificação. Antes de concluir 1.24/1.25, resolver em ADR as diferenças de cadastro fiscal, regime de competência, eventos financeiros, cotas-partes versus comissões, recebíveis e exportação. Preservar entregas concluídas; não reinterpretar históricos automaticamente. A conciliação futura será por importação e conferência, sem iniciação ou intermediação de pagamentos. A identificação fiscal não será coletada indiscriminadamente. O DRE deverá separar receita própria do movimento bruto e não deduzir a mesma cota-parte duas vezes.
