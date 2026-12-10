@@ -14,7 +14,7 @@ Quando a especificação financeira antiga conflitar com a nova fundação cont�
 ## Decisões de produto
 
 - BarberVix é ERP vertical de barbearias, com módulos Gestão, Financeiro, Fiscal e Contábil; não é fintech.
-- Nunca recebe, custodia, intermedeia, processa ou movimenta dinheiro dos clientes, profissionais ou estabelecimentos. Sem carteira, split financeiro, maquininha própria, cobrança ou iniciação de Pix, repasse automático ou antecipação. Recebimentos/baixas são registros de fatos externos. A assinatura do próprio software é uma relação comercial distinta.
+- Nunca recebe, custodia, intermedeia, processa ou movimenta dinheiro dos clientes, profissionais ou estabelecimentos. Sem carteira, split financeiro, fee por venda, repasse automático ou antecipação. A comunicação de ordens de cobrança comercial externas foi autorizada no [Self-Checkout](self-checkout.md); o provedor processa e liquida diretamente ao estabelecimento. Recebimentos/baixas são registros de fatos externos. A assinatura do próprio software é uma relação comercial distinta.
 - CPF/CNPJ disponíveis para contrapartes e documentos fiscais, protegidos por criptografia e índices cegos segregados. Distinguir cliente, pagador, tomador, fornecedor e beneficiário. Não exigir CPF de todo consumidor indistintamente; exigir conforme obrigação ou finalidade justificada. Documento não prova origem bancária.
 - Todo movimento precisa de natureza, origem operacional e rastreabilidade; entradas não são necessariamente receita, saídas não são necessariamente despesa. Distinguir competência, vencimento e liquidação.
 - Diferenciar salário/comissão de empregado, cotas-partes de parceria, aluguel de cadeira, aporte, empréstimo e outros vínculos; validar tratamento fiscal com contador. Preservar snapshots e estornos.
@@ -63,7 +63,7 @@ Referências: [documentação nacional vigente](https://www.gov.br/nfse/pt-br/bi
 - Testar CPF/CNPJ inválidos, duplicados, CNPJ alfanumérico conforme norma vigente, consumidor sem identificação admissível, pagador distinto, aporte e transferência sem receita, pagamento dividido, fiado liquidado sem duplicação, cota-parte sem dupla dedução, permissão cruzada, reabertura concorrente, exportação e revogação.
 - Fiscal: obter artefatos oficiais e hashes; validar contrato HTTP real da versão antes do adapter; assinatura XML conforme norma, validação XSD, TLS com verificação, sem XXE, limites gzip, série/número concorrentes, timeout com consulta antes de retransmitir, nenhuma troca de provedor em estado indeterminado, XML autorizado íntegro, PDF auxiliar conforme NT vigente e NSU deduplicado. Nunca usar produção em testes.
 - Pest, Larastan/Pint, typecheck/lint/build React, revisão LGPD e segurança, manual com capturas de dados fictícios e atualização de API/ADRs/roadmap, conforme AGENTS.md.
-- Nenhum código que efetue pagamento. Interface usa 'registrar recebimento externo', 'registrar baixa', 'registrar acerto'; não sugerir liquidação bancária automática.
+- Nenhum código que transfira fundos pela Vixforge. Interface manual usa 'registrar recebimento externo', 'registrar baixa', 'registrar acerto'; canal integrado diferencia ordem pendente, aprovação e liquidação confirmada. Não sugerir liquidação bancária automática.
 
 ## Instrução de início
 
@@ -75,3 +75,7 @@ Usar o PR de documentação como referência. Conferir o estado atual de develop
 - Não há comprovação de certificado, CNPJ da Vixforge, contribuinte habilitado, procuração ou credencial de homologação. Sem esses itens, usar testes locais e mocks claramente identificados; não alegar homologação.
 - Confirmar classificação, retenções, Simples/MEI, Salão-Parceiro, documentos obrigatórios, critérios de fechamento e layouts contábeis com contador antes de produção.
 - Decidir política de cofre/assinatura, custos, preço do módulo, provedor comercial alternativo e requisitos de mercadorias. Nenhum fornecedor contratado, nenhum documento fiscal real emitido.
+
+## Ampliação de escopo: Self-Checkout
+
+Ler [Self-Checkout](self-checkout.md) e ADR-0006 revisada. Entregas 1.33a–f adicionadas ao roadmap: Point, QR presencial, Pix online e reconciliação; PoC isolada com mocks/sandbox, sem substituir o cadastro fiscal ou ledger. Nenhuma contratação nem integração real autorizada antes dos gates; caixa manual preservado.
