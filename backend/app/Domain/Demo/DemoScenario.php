@@ -49,6 +49,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Cenário da barbearia de demonstração (S4, D5), relativo a "agora", gerado pelas mesmas regras do
@@ -88,6 +90,8 @@ final class DemoScenario
     /** @var list<string> */
     private array $clients = [];
 
+    private Randomizer $rng;
+
     /** @var array<string, PaymentMethod> tipo => forma */
     private array $methods = [];
 
@@ -120,7 +124,8 @@ final class DemoScenario
         $membership = Membership::query()->withoutGlobalScope('organization')->where('organization_id', $organization->id)
             ->where('user_id', $owner->id)->with(['role', 'units'])->firstOrFail();
         $this->context->set($organization, $membership);
-        mt_srand(20261208);
+        // gerador próprio: nada mais no processo (bibliotecas, outros testes) mexe na sequência do cenário
+        $this->rng = new Randomizer(new Mt19937(20261208));
 
         try {
             $first = $this->now->subDays(self::HISTORY_DAYS)->setTime(7, 30);
@@ -305,13 +310,13 @@ final class DemoScenario
 
         // Agenda do dia marcada no começo da manhã.
         $events = [];
-        foreach ($this->pick(['09:00', '10:00', '11:00', '14:00', '15:00', '16:30', '17:30', '19:00'], mt_rand(3, 5)) as $time) {
+        foreach ($this->pick(['09:00', '10:00', '11:00', '14:00', '15:00', '16:30', '17:30', '19:00'], $this->rng->getInt(3, 5)) as $time) {
             $appointment = $this->bookAt($date, $time);
             if ($appointment !== null) {
                 $events[] = ['at' => CarbonImmutable::instance($appointment->starts_at)->setTimezone(self::TZ), 'appointment' => $appointment];
             }
         }
-        foreach ($this->pick(['09:30', '12:30', '13:30', '18:00', '20:00'], mt_rand(2, 3)) as $time) {
+        foreach ($this->pick(['09:30', '12:30', '13:30', '18:00', '20:00'], $this->rng->getInt(2, 3)) as $time) {
             $events[] = ['at' => $date->setTimeFromTimeString($time), 'appointment' => null];
         }
         usort($events, fn ($a, $b) => $a['at'] <=> $b['at']);
@@ -342,21 +347,21 @@ final class DemoScenario
     {
         try {
             if ($appointment !== null) {
-                $this->travel($at->subMinutes(mt_rand(3, 12)));
+                $this->travel($at->subMinutes($this->rng->getInt(3, 12)));
                 $visit = $this->queue->checkIn($appointment, 'reception', (string) Auth::id());
                 $professionalId = $appointment->professional_id;
             } else {
-                $this->travel($at->subMinutes(mt_rand(5, 15)));
+                $this->travel($at->subMinutes($this->rng->getInt(5, 15)));
                 $visit = $this->walkIn();
-                $professionalId = $this->professionals[array_rand($this->professionals)];
+                $professionalId = $this->one($this->professionals);
             }
             $this->travel($at);
             $visit = $this->queue->callVisit($visit, $professionalId, (string) Str::uuid7());
             $this->travel($at->addMinutes(2));
             $visit = $this->queue->transition($visit, 'start');
             $tab = Tab::query()->where('visit_id', $visit->id)->firstOrFail();
-            if (mt_rand(1, 100) <= 35 && $this->retail !== []) {
-                $product = $this->retail[array_rand($this->retail)];
+            if ($this->rng->getInt(1, 100) <= 35 && $this->retail !== []) {
+                $product = $this->one($this->retail);
                 try {
                     $this->tabs->addItem($tab, $tab->version, ['product_id' => $product->id, 'quantity' => 1]);
                 } catch (BusinessRuleException) {
@@ -381,7 +386,7 @@ final class DemoScenario
             return;
         }
         $total = TabTotals::of($tab->load('items'))->total;
-        $roll = mt_rand(1, 100);
+        $roll = $this->rng->getInt(1, 100);
         $kind = $roll <= 25 ? 'cash' : ($roll <= 65 ? 'pix' : ($roll <= 85 ? 'debit' : 'credit'));
         $method = $this->methods[$kind] ?? $this->methods['pix'];
         $part = ['method_id' => $method->id, 'amount_cents' => $total];
@@ -437,7 +442,7 @@ final class DemoScenario
     {
         $names = array_keys($this->services);
         $weights = ['Corte masculino' => 40, 'Barba' => 20, 'Corte + Barba' => 30, 'Sobrancelha' => 5, 'Pigmentação' => 5];
-        $roll = mt_rand(1, 100);
+        $roll = $this->rng->getInt(1, 100);
         $service = $names[0];
         foreach ($weights as $name => $weight) {
             $roll -= $weight;
@@ -448,9 +453,9 @@ final class DemoScenario
         }
         try {
             return $this->book->create([
-                'unit_id' => $this->unit->id, 'client_id' => $this->clients[array_rand($this->clients)],
+                'unit_id' => $this->unit->id, 'client_id' => $this->one($this->clients),
                 'service_ids' => [$this->services[$service]], 'date' => $date->toDateString(), 'time' => $time,
-                'professional_id' => $this->professionals[array_rand($this->professionals)],
+                'professional_id' => $this->one($this->professionals),
             ], (string) Auth::id());
         } catch (BusinessRuleException) {
             return null; // horário ocupado: fica sem esse agendamento
@@ -459,12 +464,12 @@ final class DemoScenario
 
     private function walkIn(?string $professionalId = null): Visit
     {
-        $known = mt_rand(1, 100) <= 40;
-        $services = [array_rand(array_flip(['Corte masculino', 'Corte masculino', 'Barba', 'Corte + Barba']))];
+        $known = $this->rng->getInt(1, 100) <= 40;
+        $services = [$this->one(['Corte masculino', 'Barba', 'Corte + Barba'])];
 
         return $this->queue->walkIn($this->unit, array_filter([
-            'client_id' => $known ? $this->clients[array_rand($this->clients)] : null,
-            'name' => $known ? null : self::WALK_INS[array_rand(self::WALK_INS)],
+            'client_id' => $known ? $this->one($this->clients) : null,
+            'name' => $known ? null : $this->one(self::WALK_INS),
             'service_ids' => array_map(fn (string $s) => $this->services[$s], $services),
             'professional_id' => $professionalId,
         ]), (string) Auth::id());
@@ -476,9 +481,27 @@ final class DemoScenario
      */
     private function pick(array $options, int $count): array
     {
-        $keys = (array) array_rand($options, min($count, count($options)));
+        if ($options === []) {
+            return [];
+        }
+        $keys = $this->rng->pickArrayKeys($options, max(1, min($count, count($options))));
 
         return array_map(fn ($k) => $options[$k], $keys);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  array<array-key, T>  $options
+     * @return T
+     */
+    private function one(array $options): mixed
+    {
+        if ($options === []) {
+            throw new \LogicException('Lista vazia no cenário de demonstração.');
+        }
+
+        return $options[$this->rng->pickArrayKeys($options, 1)[0]];
     }
 
     private function travel(CarbonImmutable $at): void

@@ -63,7 +63,9 @@ Classificação:
 | Testes e gates (Pest 350/350, Larastan, Pint, typecheck, lint, build, `composer audit`, `npm audit`) | IT | |
 | PR para revisão com CI aprovado | IT | PR #3; sem merge e sem deploy |
 
-## Observação de teste
-`RestoreDemoTest` falhou uma vez na suíte completa local (85 × 86 comandas pagas ao restaurar duas
-vezes) e passou em 4 execuções isoladas e na suíte seguinte. Parece intermitente e dependente de ordem.
-Não está ligado a esta entrega; fica registrado para investigar.
+## Correção de teste intermitente
+`RestoreDemoTest` falhava às vezes na suíte completa e no CI: restaurar duas vezes dava contagens
+diferentes de comandas pagas. A causa é que o cenário usava o gerador aleatório global do PHP
+(`mt_srand`/`mt_rand`), e algo no caminho do pagamento também consome esse gerador em alguns
+processos, o que desalinhava a sequência. Corrigido dando ao cenário um gerador próprio com semente
+fixa (`Random\Randomizer` + `Mt19937`). Três execuções seguidas da suíte completa passaram.
