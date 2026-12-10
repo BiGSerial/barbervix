@@ -29,7 +29,8 @@ enum SystemRole: string
     public function permissions(): array
     {
         return match ($this) {
-            self::Owner => Permission::cases(),
+            // validar/devolver o mês é do contador (1.30): o proprietário não valida o próprio fechamento
+            self::Owner => self::allBut(Permission::AccountingReview),
             self::Manager => [
                 Permission::UnitsView, Permission::UnitsManage,
                 Permission::MembersView, Permission::MembersManage,
@@ -46,6 +47,7 @@ enum SystemRole: string
                 Permission::FinanceView, Permission::FinanceManage,
                 Permission::CounterpartiesView, Permission::CounterpartiesManage, Permission::FiscalDocumentViewFull, Permission::LedgerManage, Permission::ContractsManage,
                 Permission::DocumentsView, Permission::DocumentsManage, Permission::ReconciliationManage,
+                Permission::AccountingView, Permission::AccountingExport, Permission::AccountingClose,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
@@ -58,5 +60,18 @@ enum SystemRole: string
             self::Professional => [Permission::UnitsView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::QueueView, Permission::QueueCall, Permission::TabsOwn, Permission::CommissionsOwn],
             self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView, Permission::TabsView, Permission::ProductsView],
         };
+    }
+
+    /** @return list<Permission> */
+    private static function allBut(Permission $excluded): array
+    {
+        $out = [];
+        foreach (Permission::cases() as $p) {
+            if ($p !== $excluded) {
+                $out[] = $p;
+            }
+        }
+
+        return $out;
     }
 }

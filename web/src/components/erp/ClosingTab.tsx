@@ -1,0 +1,136 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, Lock } from 'lucide-react'
+import { useState } from 'react'
+import { ApiError, api } from '../../api/client'
+import { Badge, Button, Card, ErrorAlert, ListSkeleton, TextField } from '../ui'
+import { cx } from '../../lib/cx'
+import { Notice, ReasonModal } from './common'
+
+type Item = { code: string; level: 'block' | 'warn' | 'info'; message: string; count: number }
+type Scope = { fiscal_entity_id: string; label: string; cnpj: string | null; units: string[]; status: string; status_label: string; version: number }
+type Detail = {
+  label: string; cnpj: string | null; month_label: string; units: string[]; status: string; status_label: string; version: number
+  checklist: Item[]; checklist_source: 'live' | 'snapshot'
+  snapshot: { dre: { key: string; label: string; cents: number }[]; counts: Record<string, number>; cash_flow: Record<string, string> } | null
+  versions: { id: string; version: number; sha256: string; note: string | null; author: string | null; created_label: string; download_url: string }[]
+  events: { action: string; to_label: string; version: number; note: string | null; author: string | null; created_label: string }[]
+  allowed_actions: Action[]
+}
+type Action = 'review' | 'back_to_open' | 'close' | 'deliver' | 'validate' | 'return' | 'reopen'
+
+const LABELS: Record<Action, string> = {
+  review: 'Iniciar conferência', back_to_open: 'Voltar para aberto', close: 'Encerrar o mês', deliver: 'Disponibilizar ao contador',
+  validate: 'Validar', return: 'Devolver com observação', reopen: 'Reabrir (com motivo)',
+}
+const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** Encerramento mensal (1.29): o servidor calcula o checklist, decide as ações possíveis e grava a versão. */
+export function ClosingTab({ orgId }: { orgId: string }) {
+  const qc = useQueryClient()
+  const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(0); return d.toLocaleDateString('sv-SE').slice(0, 7) })
+  const list = useQuery({ queryKey: ['closings', orgId, month], queryFn: () => api.get<{ data: Scope[] }>(`/organizations/${orgId}/finance/closings?month=${month}`) })
+  const [picked, setPicked] = useState('')
+  const entity = picked || list.data?.data[0]?.fiscal_entity_id || ''
+  const qs = `fiscal_entity_id=${entity}&month=${month}`
+  const detail = useQuery({ queryKey: ['closing', orgId, qs], enabled: entity !== '', queryFn: () => api.get<{ data: Detail }>(`/organizations/${orgId}/finance/closings/show?${qs}`) })
+  const [asking, setAsking] = useState<Action | null>(null)
+  const refresh = () => qc.invalidateQueries({ queryKey: ['closing'] }).then(() => qc.invalidateQueries({ queryKey: ['closings'] }))
+  const act = useMutation({
+    mutationFn: ({ action, note }: { action: Action; note?: string }) => api.post(`/organizations/${orgId}/finance/closings/${action}`, { fiscal_entity_id: entity, month, note }),
+    onSuccess: () => void refresh(),
+  })
+  const d = detail.data?.data
+  const blockedItems = act.error instanceof ApiError && act.error.code === 'closing_blocked' ? (act.error.details.checklist as Item[]) : null
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-44"><TextField label="Competência" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></div>
+        <div className="flex flex-wrap gap-2">
+          {(list.data?.data ?? []).map((s) => (
+            <button key={s.fiscal_entity_id} type="button" onClick={() => setPicked(s.fiscal_entity_id)}
+              className={cx('rounded-xl border px-3 py-2 text-left text-sm', s.fiscal_entity_id === entity ? 'border-accent bg-surface-2' : 'border-line')}>
+              <span className="block font-medium text-ink">{s.label}</span>
+              <span className="text-xs text-muted">{s.cnpj ?? s.units.join(', ')} · {s.status_label}{s.version ? ` · v${s.version}` : ''}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {list.error && <ErrorAlert error={list.error} />}
+      {list.data?.data.length === 0 && <p className="text-sm text-muted">Nenhuma empresa com todas as unidades acessíveis para você.</p>}
+      {detail.isPending && entity ? <ListSkeleton /> : d && (
+        <>
+          <Card className="flex flex-wrap items-center gap-3">
+            <Lock className="size-5 text-muted" aria-hidden />
+            <div className="flex-1">
+              <p className="font-semibold text-ink">{d.label} · {d.month_label}</p>
+              <p className="text-sm text-muted">{d.units.join(', ')}{d.cnpj ? ` · CNPJ ${d.cnpj}` : ''}</p>
+            </div>
+            <Badge tone={d.status === 'open' ? 'neutral' : d.status === 'review' ? 'warn' : 'success'}>{d.status_label}{d.version ? ` · versão ${d.version}` : ''}</Badge>
+            <div className="flex flex-wrap gap-2">
+              {d.allowed_actions.map((a) => (
+                <Button key={a} variant={a === 'close' || a === 'validate' ? 'primary' : 'secondary'} loading={act.isPending && act.variables?.action === a}
+                  onClick={() => (a === 'reopen' || a === 'return' ? setAsking(a) : act.mutate({ action: a }))}>{LABELS[a]}</Button>
+              ))}
+            </div>
+          </Card>
+          {act.error && !blockedItems && <ErrorAlert error={act.error} />}
+          {blockedItems && <Notice tone="danger">Há pendências que impedem o encerramento. Resolva os itens marcados como bloqueio.</Notice>}
+          <Card className="p-0">
+            <h3 className="px-4 pt-3 font-semibold text-ink">Checklist {d.checklist_source === 'snapshot' ? '(como estava ao encerrar)' : '(agora)'}</h3>
+            {(blockedItems ?? d.checklist).length === 0 ? <p className="p-4 text-sm text-muted">Nenhuma pendência.</p> : (
+              <ul className="divide-y divide-line text-sm">
+                {(blockedItems ?? d.checklist).map((i) => (
+                  <li key={i.code} className="flex items-start gap-3 px-4 py-2">
+                    <Badge tone={i.level === 'block' ? 'danger' : i.level === 'warn' ? 'warn' : 'neutral'}>{i.level === 'block' ? 'Bloqueio' : i.level === 'warn' ? 'Aviso' : 'Informação'}</Badge>
+                    <span className="flex-1 text-ink">{i.message}{i.count > 1 ? ` (${i.count})` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          {d.snapshot && (
+            <Card className="p-0">
+              <h3 className="px-4 pt-3 font-semibold text-ink">Fotografia da versão {d.version}</h3>
+              <table className="w-full text-sm"><tbody>
+                {d.snapshot.dre.filter((l) => ['gross', 'own_revenue', 'contribution', 'result'].includes(l.key)).map((l) => (
+                  <tr key={l.key} className="border-b border-line"><td className="px-4 py-2 text-ink">{l.label}</td><td className="px-4 py-2 text-right tabular-nums text-ink">{brl(l.cents)}</td></tr>
+                ))}
+                <tr className="border-b border-line"><td className="px-4 py-2 text-ink">Saldo final de caixa</td><td className="px-4 py-2 text-right tabular-nums text-ink">{d.snapshot.cash_flow.closing}</td></tr>
+                <tr><td className="px-4 py-2 text-ink">Lançamentos / comandas pagas</td><td className="px-4 py-2 text-right tabular-nums text-ink">{d.snapshot.counts.ledger_entries} / {d.snapshot.counts.paid_tabs}</td></tr>
+              </tbody></table>
+            </Card>
+          )}
+          {d.versions.length > 0 && (
+            <Card className="p-0">
+              <h3 className="px-4 pt-3 font-semibold text-ink">Versões (todas preservadas)</h3>
+              <ul className="divide-y divide-line text-sm">
+                {d.versions.map((v) => (
+                  <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                    <span className="font-medium text-ink">v{v.version}</span>
+                    <span className="text-muted">{v.created_label}{v.author ? ` · ${v.author}` : ''}{v.note ? ` · ${v.note}` : ''}</span>
+                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted" title="SHA-256 da fotografia">{v.sha256}</span>
+                    <a href={v.download_url} download className="inline-flex items-center gap-1 text-sm font-medium text-ink underline"><Download className="size-4" aria-hidden />JSON</a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {d.events.length > 0 && (
+            <Card className="p-0">
+              <h3 className="px-4 pt-3 font-semibold text-ink">Histórico</h3>
+              <ul className="divide-y divide-line text-sm">
+                {d.events.map((e, i) => <li key={i} className="px-4 py-2 text-ink">{e.created_label} · {e.to_label}{e.author ? ` · ${e.author}` : ''}{e.note ? ` — ${e.note}` : ''}</li>)}
+              </ul>
+            </Card>
+          )}
+        </>
+      )}
+      {asking && (
+        <ReasonModal title={LABELS[asking]} confirmLabel={asking === 'reopen' ? 'Reabrir' : 'Devolver'} tone={asking === 'reopen' ? 'danger' : 'primary'}
+          description={asking === 'reopen' ? 'O mês volta para conferência; a versão atual fica guardada e o próximo encerramento gera uma nova.' : 'O mês volta para "encerrado" com a sua observação.'}
+          onConfirm={(note) => act.mutateAsync({ action: asking, note })} onClose={() => setAsking(null)} />
+      )}
+    </div>
+  )
+}

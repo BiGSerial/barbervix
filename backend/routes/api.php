@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\ClosingController;
 use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
 use App\Http\Controllers\Api\V1\ContractController;
@@ -270,6 +271,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Encerramento mensal (1.29)
+                Route::get('finance/closings', [ClosingController::class, 'index']);
+                Route::get('finance/closings/show', [ClosingController::class, 'show']);
+                Route::get('finance/closings/versions/{version}', [ClosingController::class, 'version'])->whereUuid('version')->middleware('throttle:documents');
+                Route::post('finance/closings/{action}', [ClosingController::class, 'transition'])->where('action', '[a-z_]+');
                 // Conciliação (1.28)
                 Route::get('finance/reconciliation', [ReconciliationController::class, 'index']);
                 Route::post('finance/reconciliation/imports', [ReconciliationController::class, 'import'])->middleware('throttle:documents');

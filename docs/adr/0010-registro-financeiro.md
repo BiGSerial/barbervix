@@ -52,7 +52,7 @@ cancelado); manuais e transferências, pela tela, com motivo.
 na mesma transação. `LedgerPostings` traduz cada operação em lançamentos. Dois pontos de extensão
 ficam explícitos para as próximas entregas:
 
-- `PeriodGuard` (1.29): recusa lançamento em competência/liquidação de mês encerrado;
+- `PeriodGuard` (1.29, implementado — ver ADR-0011): recusa lançamento em competência/liquidação de mês encerrado;
 - `CommissionClassifier` (1.24c): comissão de empregado é custo; cota-parte de profissional-parceiro
   (Lei 13.352/2016) é dedução da receita bruta, conforme o contrato vigente no dia;
 - `CashDeferral` (1.24): cartão com prazo/taxa e fiado viram recebível e só entram no caixa quando a

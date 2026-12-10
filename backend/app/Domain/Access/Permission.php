@@ -58,6 +58,11 @@ enum Permission: string
     case DocumentsView = 'documents.view';
     case DocumentsManage = 'documents.manage';
     case ReconciliationManage = 'reconciliation.manage';
+    case AccountingView = 'accounting.view';
+    case AccountingExport = 'accounting.export';
+    case AccountingClose = 'accounting.close';
+    case AccountingReopen = 'accounting.reopen';
+    case AccountingReview = 'accounting.review';
 
     public function label(): string
     {
@@ -109,6 +114,11 @@ enum Permission: string
             self::DocumentsView => 'Ver e baixar comprovantes e documentos',
             self::DocumentsManage => 'Anexar e descartar comprovantes e documentos',
             self::ReconciliationManage => 'Importar extratos e conferir com os lançamentos',
+            self::AccountingView => 'Ver encerramentos mensais e o pacote do contador',
+            self::AccountingExport => 'Gerar e baixar o pacote do contador',
+            self::AccountingClose => 'Conferir, encerrar e disponibilizar o mês ao contador',
+            self::AccountingReopen => 'Reabrir um mês encerrado (com motivo)',
+            self::AccountingReview => 'Validar ou devolver o mês (contador)',
         };
     }
 

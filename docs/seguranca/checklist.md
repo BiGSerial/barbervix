@@ -119,6 +119,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.29 — revisão (encerramento mensal)
+- Permissões separadas: `accounting.close` (proprietário e gerente), `accounting.reopen` (só
+  proprietário), `accounting.review` (contador; o proprietário **não** recebe). Encerrar exige acesso
+  a todas as unidades da empresa; senão 404.
+- Trava no `FinancialRecorder` (ponto único) com advisory lock compartilhado × exclusivo: sem
+  lançamento retroativo por API, rotina ou sincronização offline; evento offline atrasado é
+  rejeitado para revisão. Testado lançamento bloqueado, estorno indo para o mês atual e reabertura.
+- Versões somente inclusão (gatilho no banco), SHA-256 de JSON canônico reproduzível (testado).
+- Download da versão auditado, `no-store`, `nosniff`; sem dado pessoal na fotografia (só nomes de
+  unidades, empresa e CNPJ formatado da própria barbearia).
+
 ## Entrega 1.28 — revisão (conciliação)
 - Sem acesso a banco, sem credencial, sem movimentação: só evidência importada pela barbearia.
 - Arquivo passa pela quarentena da 1.27 antes de ser lido; OFX por expressões sobre texto (sem
