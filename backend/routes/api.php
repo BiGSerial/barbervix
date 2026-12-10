@@ -287,6 +287,16 @@ Route::prefix('v1')->group(function () {
                 Route::post('fiscal/nfse/documents', [NfseController::class, 'prepare'])->middleware('throttle:documents');
                 Route::get('fiscal/nfse/documents/{document}/xml', [NfseController::class, 'xml'])->whereUuid('document');
                 Route::post('fiscal/nfse/documents/{document}/discard', [NfseController::class, 'discard'])->whereUuid('document');
+                Route::post('fiscal/nfse/documents/{document}/transmit', [NfseController::class, 'transmit'])->whereUuid('document')->middleware('throttle:documents');
+                Route::post('fiscal/nfse/documents/{document}/refresh', [NfseController::class, 'refresh'])->whereUuid('document')->middleware('throttle:documents');
+                Route::post('fiscal/nfse/documents/{document}/cancel', [NfseController::class, 'cancel'])->whereUuid('document')->middleware('throttle:documents');
+                Route::post('fiscal/nfse/documents/{document}/replace', [NfseController::class, 'replace'])->whereUuid('document')->middleware('throttle:documents');
+                Route::get('fiscal/nfse/documents/{document}/authorized-xml', [NfseController::class, 'authorizedXml'])->whereUuid('document');
+                Route::get('fiscal/nfse/documents/{document}/danfse', [NfseController::class, 'danfse'])->whereUuid('document')->middleware('throttle:documents');
+                Route::post('fiscal/nfse/certificate', [NfseController::class, 'uploadCertificate'])->middleware('throttle:documents');
+                Route::post('fiscal/nfse/certificate/{certificate}/revoke', [NfseController::class, 'revokeCertificate'])->whereUuid('certificate');
+                Route::post('fiscal/nfse/distribution/sync', [NfseController::class, 'syncDistribution'])->middleware('throttle:documents');
+                Route::get('fiscal/nfse/agreement', [NfseController::class, 'agreement'])->middleware('throttle:documents');
                 Route::post('checkout-attempts/{attempt}/refresh', [CheckoutController::class, 'refresh'])->whereUuid('attempt');
                 Route::post('checkout-attempts/{attempt}/cancel', [CheckoutController::class, 'cancel'])->whereUuid('attempt');
                 Route::post('checkout-attempts/{attempt}/simulate', [CheckoutController::class, 'simulate'])->whereUuid('attempt');

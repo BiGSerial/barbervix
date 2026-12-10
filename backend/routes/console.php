@@ -10,3 +10,5 @@ Schedule::command('barbervix:prune-time-off')->dailyAt('03:40');
 Schedule::command('barbervix:finance-recurring')->dailyAt('03:50');
 Schedule::command('barbervix:documents-purge')->dailyAt('04:10');
 Schedule::command('barbervix:exports-purge')->dailyAt('04:20');
+Schedule::command('barbervix:nfse-recover')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('barbervix:nfse-distribution')->hourly()->withoutOverlapping();

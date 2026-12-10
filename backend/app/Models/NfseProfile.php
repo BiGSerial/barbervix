@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $trib_issqn
  * @property string $ret_issqn
  * @property int|null $iss_rate_bp
+ * @property string|null $ibscbs_cst
+ * @property string|null $ibscbs_class_trib
+ * @property string|null $ibscbs_ind_final
+ * @property string|null $ibscbs_ind_op
  * @property string|null $updated_by
  */
 class NfseProfile extends Model

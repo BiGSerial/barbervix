@@ -10,6 +10,7 @@ use App\Domain\Tabs\TabAccess;
 use App\Domain\Tabs\TabTotals;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CheckoutAttempt;
+use App\Models\NfseDocument;
 use App\Models\Product;
 use App\Models\Professional;
 use App\Models\StockMovement;
@@ -294,6 +295,14 @@ final class ManageTab
         }
     }
 
+    /** DPS/NFS-e viva congela os serviços da comanda: descartar o rascunho ou cancelar a nota antes. */
+    private static function assertNoNfse(Tab $tab): void
+    {
+        if (NfseDocument::liveForTab($tab->id) !== null) {
+            throw new BusinessRuleException('tab_has_nfse', 'Esta comanda tem DPS/NFS-e em andamento ou autorizada. Descarte o rascunho ou cancele a nota antes.', 409);
+        }
+    }
+
     /** Cobrança externa pendente congela a comanda (1.33a). */
     private static function assertNoCheckout(Tab $tab): void
     {
@@ -309,6 +318,7 @@ final class ManageTab
                 throw new BusinessRuleException('invalid_transition', 'Só uma comanda aguardando pagamento pode ser reaberta.', 409);
             }
             self::assertNoCheckout($tab);
+            self::assertNoNfse($tab);
             $tab->forceFill(['status' => Tab::OPEN, 'closed_at' => null, 'closed_by' => null]);
             $this->audit->record('tab.reopened', $tab, ['status' => Tab::statusLabel(Tab::CLOSED)], ['status' => Tab::statusLabel(Tab::OPEN)], $tab->unit_id);
 
@@ -323,6 +333,7 @@ final class ManageTab
                 throw new BusinessRuleException('invalid_transition', 'Esta comanda não pode ser cancelada.', 409);
             }
             self::assertNoCheckout($tab);
+            self::assertNoNfse($tab);
             $before = Tab::statusLabel($tab->status);
             $this->returnProducts($tab, $tab->items);
             $tab->forceFill(['status' => Tab::CANCELLED, 'cancelled_at' => now(), 'cancelled_by' => auth()->id(), 'cancel_reason' => $reason]);

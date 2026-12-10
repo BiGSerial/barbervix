@@ -16,6 +16,8 @@ final class NfseSchema
     public const FILES = ['DPS_v1.02.xsd', 'tiposComplexos_v1.02.xsd', 'tiposSimples_v1.02.xsd', 'xmldsig-core-schema.xsd',
         'NFSe_v1.02.xsd', 'evento_v1.02.xsd', 'pedRegEvento_v1.02.xsd', 'tiposEventos_v1.02.xsd', 'tiposCnc_v1.02.xsd', 'CNC_v1.00.xsd'];
 
+    public const EVENT_ROOT = 'pedRegEvento_v1.02.xsd';
+
     public static function path(): string
     {
         return rtrim((string) config('fiscal.nfse.schema_path'), '/');
@@ -24,11 +26,11 @@ final class NfseSchema
     public static function installed(): bool
     {
         return is_file(self::path().'/'.self::ROOT) && is_file(self::path().'/tiposComplexos_v1.02.xsd') && is_file(self::path().'/tiposSimples_v1.02.xsd')
-            && is_file(self::path().'/xmldsig-core-schema.xsd');
+            && is_file(self::path().'/xmldsig-core-schema.xsd') && is_file(self::path().'/'.self::EVENT_ROOT);
     }
 
     /** @return list<string> mensagens do libxml (vazia = válido) */
-    public static function validate(string $xml): array
+    public static function validate(string $xml, ?string $root = null): array
     {
         if (preg_match('/<!DOCTYPE|<!ENTITY/i', $xml)) {
             return ['DTD não é permitido.'];
@@ -47,7 +49,7 @@ final class NfseSchema
                 return self::errors();
             }
 
-            return $doc->schemaValidate($dir.'/'.self::ROOT) ? [] : self::errors();
+            return $doc->schemaValidate($dir.'/'.($root ?? self::ROOT)) ? [] : self::errors();
         } finally {
             libxml_set_external_entity_loader(null);
             libxml_clear_errors();

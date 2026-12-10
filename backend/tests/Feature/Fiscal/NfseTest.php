@@ -26,6 +26,8 @@ function nfseProfile(array $s, string $entityId, array $over = []): void
     test()->putJson(api($s['org'], '/fiscal/nfse/profile'), $over + [
         'fiscal_entity_id' => $entityId, 'series' => '900', 'op_simp_nac' => '3', 'reg_ap_trib_sn' => '1', 'reg_esp_trib' => '0',
         'national_service_code' => '060101', 'service_description' => 'Serviços de barbearia', 'trib_issqn' => '1', 'ret_issqn' => '1',
+        // valores de teste só no formato do XSD (competência 2027 exige o grupo); não são classificação recomendada
+        'ibscbs_cst' => '000', 'ibscbs_class_trib' => '000001',
     ])->assertOk();
 }
 
@@ -90,7 +92,7 @@ it('identifica o tomador quando a comanda tem um, e o XML continua válido', fun
         ->and(inOrg($s['org'], fn () => AuditLog::query()->where('action', 'nfse.dps_prepared')->first()->new_values))->not->toHaveKey('tax_id');
 });
 
-it('rejeita XML adulterado, DTD e comandas não pagas; respeita permissões', function () {
+it('rejeita XML adulterado, DTD e comandas não concluídas; respeita permissões', function () {
     requireNfseSchemas($this);
     expect(NfseSchema::validate('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><DPS>&e;</DPS>'))->toBe(['DTD não é permitido.'])
         ->and(NfseSchema::validate('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02"><infDPS/></DPS>'))->not->toBe([]);
@@ -100,8 +102,9 @@ it('rejeita XML adulterado, DTD e comandas não pagas; respeita permissões', fu
         'legal_name' => 'Barbearia Teste Ltda', 'cnpj' => '11222333000181', 'tax_regime' => 'simples_nacional', 'city_ibge' => '3205309', 'unit_ids' => [$s['unit']->id],
     ])->assertCreated()->json('data');
     nfseProfile($s, $entity['id']);
-    $tab = payableTab($s); // fechada, não paga
-    $this->postJson(api($s['org'], '/fiscal/nfse/documents'), ['tab_id' => $tab['id']])->assertStatus(409)->assertJsonPath('error.code', 'nfse_tab_not_paid');
+    $tab = payableTab($s); // fechada (serviço concluído): o fato gerador é a prestação, não o pagamento
+    $this->postJson(api($s['org'], "/tabs/{$tab['id']}/reopen"), ['version' => $tab['version']])->assertOk();
+    $this->postJson(api($s['org'], '/fiscal/nfse/documents'), ['tab_id' => $tab['id']])->assertStatus(409)->assertJsonPath('error.code', 'nfse_tab_not_finished');
     $this->putJson(api($s['org'], '/fiscal/nfse/profile'), ['fiscal_entity_id' => $entity['id'], 'series' => '99999', 'op_simp_nac' => '3', 'reg_esp_trib' => '0',
         'national_service_code' => '060101', 'trib_issqn' => '1', 'ret_issqn' => '1'])->assertStatus(422);
 

@@ -29,6 +29,26 @@ final class TenantContext
         $this->membership = $membership;
     }
 
+    /**
+     * Executa como sistema dentro de uma barbearia (comandos agendados): escopo e gravações
+     * presos a ela; o contexto anterior volta no fim.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function asOrganization(Organization $organization, callable $callback): mixed
+    {
+        $previous = [$this->organization, $this->membership];
+        $this->set($organization, null);
+        try {
+            return $callback();
+        } finally {
+            $previous[0] !== null ? $this->set($previous[0], $previous[1]) : $this->clear();
+        }
+    }
+
     public function clear(): void
     {
         $this->organization = null;

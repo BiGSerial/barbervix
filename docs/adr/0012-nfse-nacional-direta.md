@@ -1,6 +1,6 @@
 # ADR-0012 — NFS-e Nacional: integração direta, em fases, a partir do XSD oficial
 
-Status: aceito (1.32a). Data: 10/12/2026.
+Status: aceito (1.32a); revisado em 11/12/2026 (1.32b–d). Data: 10/12/2026.
 
 ## Contexto
 ME/EPP do Simples devem emitir pelo padrão nacional desde 01/11/2026. A integração direta (SEFIN/ADN)
@@ -25,3 +25,13 @@ não foi conferido no Swagger oficial. Ver [nfse-nacional.md](../etapa-1/nfse-na
   fica isolada e explícita. Nenhuma nota é emitida; nenhum pagamento envolvido.
 - Valores fixos usados (a confirmar na homologação): `tpEmit=1`, `finNFSe=0`, `indDest=0`,
   `indTotTrib=0`, local da prestação = município da empresa, tomador só quando identificado.
+
+## Revisão de 11/12/2026 (1.32b–d)
+- Construída a integração completa **atrás de chave desligada** (`NFSE_TRANSMISSION_ENABLED=false`;
+  produção exige `NFSE_PRODUCTION_ENABLED`): certificado A1 cifrado com chave própria, XMLDSig no perfil
+  do Manual Integrado (configurável), mTLS, transmissão em fila sem retry de POST, recuperação por
+  consulta, cancelamento por evento, substituição por `subst`, distribuição por NSU e DANFSe local (NT 008).
+- Testada só com certificados locais e `Http::fake` no formato dos contratos; **não homologada**.
+- A regra "só comanda paga" virou "comanda concluída" (fato gerador do ISS é a prestação), com a
+  comanda presa enquanto houver nota viva. IBS/CBS configurável pelo contador e exigido a partir de 01/2027.
+- Detalhes, estados e pendências: [1.32b-nfse-transmissao.md](../etapa-1/1.32b-nfse-transmissao.md).

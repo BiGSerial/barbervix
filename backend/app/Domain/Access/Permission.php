@@ -67,6 +67,7 @@ enum Permission: string
 
     case NfseView = 'nfse.view';
     case NfseManage = 'nfse.manage';
+    case NfseTransmit = 'nfse.transmit';
 
     public function label(): string
     {
@@ -126,6 +127,7 @@ enum Permission: string
             self::AccountingExportDocuments => 'Incluir CPF/CNPJ das contrapartes no pacote do contador',
             self::NfseView => 'Ver rascunhos e notas de serviço (NFS-e)',
             self::NfseManage => 'Preparar e descartar rascunhos de NFS-e',
+            self::NfseTransmit => 'Transmitir, cancelar e substituir NFS-e; gerenciar o certificado digital',
         };
     }
 

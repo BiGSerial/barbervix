@@ -11,14 +11,16 @@ use DOMElement;
 /**
  * Monta a DPS (XML) na ordem do XSD 1.02 (TCDPS/TCInfDPS). Só campos que o esquema define; a
  * escolha dos códigos vem do perfil configurado pelo contador. Tomador só quando identificado na
- * comanda (CPF/CNPJ e nome; opcional no esquema), sem IBS/CBS (grupo opcional; regras de vigência a confirmar), sem assinatura.
+ * comanda (CPF/CNPJ e nome; opcional no esquema). Substituição (grupo subst) quando a DPS substitui
+ * uma NFS-e. IBS/CBS (grupo IBSCBS) só com CST e cClassTrib definidos pelo contador no perfil: nenhum
+ * código é presumido. A assinatura é feita depois (XmlSigner), sobre o XML validado.
  */
 final class DpsBuilder
 {
     public const NS = 'http://www.sped.fazenda.gov.br/nfse';
 
     /**
-     * @param  array{service_cents: int, discount_cents: int, description: string, competence: string, issued_at: CarbonImmutable, taker?: array{type: string, tax_id: string, name: string}|null}  $data
+     * @param  array{service_cents: int, discount_cents: int, description: string, competence: string, issued_at: CarbonImmutable, taker?: array{type: string, tax_id: string, name: string}|null, replaces?: array{access_key: string, reason_code: string, reason: string|null}|null}  $data
      * @return array{xml: string, dps_id: string}
      */
     public static function build(FiscalEntity $entity, NfseProfile $profile, string $series, int $number, array $data): array
@@ -42,6 +44,15 @@ final class DpsBuilder
         self::el($doc, $inf, 'tpEmit', '1'); // prestador
         self::el($doc, $inf, 'finNFSe', '0'); // NFS-e regular (único valor do esquema 1.02)
         self::el($doc, $inf, 'cLocEmi', $cMun);
+        $replaces = $data['replaces'] ?? null;
+        if ($replaces !== null) {
+            $sub = self::el($doc, $inf, 'subst');
+            self::el($doc, $sub, 'chSubstda', $replaces['access_key']);
+            self::el($doc, $sub, 'cMotivo', $replaces['reason_code']);
+            if ($replaces['reason'] !== null && $replaces['reason'] !== '') {
+                self::el($doc, $sub, 'xMotivo', mb_substr($replaces['reason'], 0, 255));
+            }
+        }
         $prest = self::el($doc, $inf, 'prest');
         self::el($doc, $prest, 'CNPJ', $cnpj);
         if ($entity->municipal_registration !== null && $entity->municipal_registration !== '') {
@@ -85,6 +96,18 @@ final class DpsBuilder
         }
         $tot = self::el($doc, $trib, 'totTrib');
         self::el($doc, $tot, 'indTotTrib', '0'); // não informar estimativa (Decreto 8.264/2014, conforme o XSD)
+        if ($profile->ibscbs_cst !== null && $profile->ibscbs_class_trib !== null) {
+            $ibs = self::el($doc, $inf, 'IBSCBS');
+            if ($profile->ibscbs_ind_final !== null) {
+                self::el($doc, $ibs, 'indFinal', $profile->ibscbs_ind_final);
+            }
+            if ($profile->ibscbs_ind_op !== null) {
+                self::el($doc, $ibs, 'cIndOp', $profile->ibscbs_ind_op);
+            }
+            $ibsTrib = self::el($doc, self::el($doc, $ibs, 'valores'), 'trib');
+            self::el($doc, $ibsTrib, 'CST', $profile->ibscbs_cst);
+            self::el($doc, $ibsTrib, 'cClassTrib', $profile->ibscbs_class_trib);
+        }
 
         return ['xml' => (string) $doc->saveXML(), 'dps_id' => $dpsId];
     }

@@ -126,6 +126,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Pagamento manual, reabrir e cancelar bloqueados durante cobrança pendente (testado).
 - Sem dado de cartão, token ou credencial; sem split/taxa/repasse. Auditoria de pedido, aprovação e encerramento.
 
+## Entrega 1.32b–d — revisão (NFS-e: certificado, transmissão, eventos, distribuição, DANFSe)
+- Transmissão desligada por padrão; produção exige segunda chave; hosts oficiais em lista fechada, HTTPS, TLS verificado, sem redirecionamento, tempo-limite e tamanho de resposta limitados (testado: host fora da lista não sai).
+- Certificado A1 cifrado com chave própria (AES-256-GCM, `FISCAL_CERT_KEY` ≠ APP_KEY; testado que a APP_KEY não abre); senha nunca em log/auditoria (testado); PEM do mTLS em arquivo 0600, sobrescrito e apagado no `finally`; desativar apaga o conteúdo.
+- Regras do Anexo I conferidas no upload (AC, KeyUsage, OID ICP-Brasil, validade, raiz do CNPJ) — testado.
+- XMLDSig por canonicalização da libxml; assinatura conferida por verificador próprio e, à parte, pelo JDK (adulteração detectada).
+- XML de resposta: base64 estrito, gzip com limite de descompressão (bomba testada), DTD/ENTITY recusados, sem rede.
+- POST sem resposta nunca é repetido às cegas: consulta `GET /dps/{id}` antes (testado); fila `tries=1`, despacho depois do commit; transições com `lockForUpdate` e estado esperado.
+- XML assinado, autorizado, eventos e distribuídos cifrados em repouso; downloads `no-store`; `nfse_attempts` sem XML nem documento; `complemento` das mensagens descartado (testado).
+- Permissão `nfse.transmit` separada (contador e caixa sem acesso, testado). Comanda com nota viva não reabre nem cancela (testado).
+
 ## Entrega 1.32a — revisão (NFS-e: rascunho da DPS)
 - XSD oficial baixado com SHA-256 fixado; extração só por nome-base de uma lista fechada; tamanho limitado.
 - Validação sem rede (carregador de entidades restrito à pasta), DTD/ENTITY recusados (testado).

@@ -18,9 +18,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * NFS-e Nacional, 1.32a: perfil, prontidão e rascunho da DPS de uma comanda paga. O rascunho é XML
- * validado no XSD oficial, numerado em sequência própria (nunca reutilizada), **sem assinatura e
- * sem transmissão**: não é nota fiscal.
+ * NFS-e Nacional: perfil, prontidão e rascunho da DPS. O rascunho é XML validado no XSD oficial,
+ * numerado em sequência própria (nunca reutilizada), sem assinatura: só vira nota depois de
+ * assinado, transmitido e autorizado pelo Sistema Nacional (TransmitNfse).
+ *
+ * Fato gerador do ISS é a prestação do serviço, não o pagamento: a DPS pode ser preparada com a
+ * comanda fechada (serviço concluído, aguardando pagamento) ou paga. Enquanto houver DPS/NFS-e
+ * viva, a comanda não reabre nem é cancelada (ManageTab).
  */
 final class ManageNfse
 {
@@ -104,10 +108,13 @@ final class ManageNfse
         return ['service_cents' => $gross, 'discount_cents' => $discount, 'names' => $names];
     }
 
-    public function prepare(Tab $tab): NfseDocument
+    /** Competência a partir da qual o grupo IBSCBS é exigido (anotação do XSD 1.02; ver docs). */
+    public const IBSCBS_REQUIRED_FROM = '2027-01-01';
+
+    public function prepare(Tab $tab, ?NfseDocument $replaces = null, ?string $replaceCode = null, ?string $replaceReason = null): NfseDocument
     {
-        if ($tab->status !== Tab::PAID) {
-            throw new BusinessRuleException('nfse_tab_not_paid', 'Só comandas pagas.', 409);
+        if (! in_array($tab->status, [Tab::CLOSED, Tab::PAID], true)) {
+            throw new BusinessRuleException('nfse_tab_not_finished', 'Só comandas fechadas (serviço concluído) ou pagas.', 409);
         }
         $unit = Unit::query()->whereKey($tab->unit_id)->firstOrFail();
         $entityId = $unit->getAttributes()['fiscal_entity_id'] ?? null;
@@ -123,6 +130,9 @@ final class ManageNfse
         if ($profile->environment !== 'homologation') {
             throw new BusinessRuleException('fiscal_environment_mismatch', 'Produção não está habilitada nesta versão.', 409);
         }
+        if ($tab->business_date->format('Y-m-d') >= self::IBSCBS_REQUIRED_FROM && ($profile->ibscbs_cst === null || $profile->ibscbs_class_trib === null)) {
+            throw new BusinessRuleException('nfse_ibscbs_required', 'A partir de 01/2027 a DPS exige o grupo IBS/CBS: informe CST e cClassTrib definidos pelo contador no perfil fiscal.', 422);
+        }
         $amounts = self::amounts($tab->loadMissing('items'));
         $taker = null;
         $tt = $tab->taxTaker;
@@ -131,9 +141,20 @@ final class ManageNfse
         }
         $description = trim(($profile->service_description ? $profile->service_description.': ' : '').$amounts['names']);
 
-        return DB::transaction(function () use ($tab, $unit, $entity, $profile, $amounts, $description, $taker) {
-            if (NfseDocument::query()->where('tab_id', $tab->id)->where('status', NfseDocument::PREPARED)->lockForUpdate()->exists()) {
-                throw new BusinessRuleException('fiscal_document_duplicate', 'Esta comanda já tem rascunho de DPS.', 409);
+        return DB::transaction(function () use ($tab, $unit, $entity, $profile, $amounts, $description, $taker, $replaces, $replaceCode, $replaceReason) {
+            Tab::query()->whereKey($tab->id)->lockForUpdate()->firstOrFail(); // serializa DPS da mesma comanda
+            $live = NfseDocument::query()->where('tab_id', $tab->id)->whereIn('status', NfseDocument::LIVE)->get();
+            $replacing = null;
+            if ($replaces !== null) {
+                $replacing = $live->firstWhere('id', $replaces->id);
+                if ($replacing === null || $replacing->status !== NfseDocument::AUTHORIZED || $replacing->access_key === null) {
+                    throw new BusinessRuleException('invalid_transition', 'Só uma NFS-e autorizada pode ser substituída.', 409);
+                }
+                if ($live->count() > 1) {
+                    throw new BusinessRuleException('fiscal_document_duplicate', 'Já existe uma substituta em andamento para esta nota.', 409);
+                }
+            } elseif ($live->isNotEmpty()) {
+                throw new BusinessRuleException('fiscal_document_duplicate', 'Esta comanda já tem DPS/NFS-e em andamento ou autorizada.', 409);
             }
             $series = (string) $profile->series;
             $number = (int) DB::selectOne(
@@ -146,6 +167,7 @@ final class ManageNfse
             $built = DpsBuilder::build($entity, $profile, $series, $number, [
                 'service_cents' => $amounts['service_cents'], 'discount_cents' => $amounts['discount_cents'], 'description' => $description,
                 'competence' => $tab->business_date->format('Y-m-d'), 'issued_at' => CarbonImmutable::now()->setTimezone($unit->timezone)->startOfSecond(), 'taker' => $taker,
+                'replaces' => $replacing !== null ? ['access_key' => (string) $replacing->access_key, 'reason_code' => (string) $replaceCode, 'reason' => $replaceReason] : null,
             ]);
             $errors = NfseSchema::validate($built['xml']);
             if ($errors !== []) {
@@ -157,10 +179,12 @@ final class ManageNfse
                 'series' => $series, 'number' => $number, 'dps_id' => $built['dps_id'], 'competence' => $tab->business_date->format('Y-m-d'),
                 'status' => NfseDocument::PREPARED, 'service_cents' => $amounts['service_cents'], 'discount_cents' => $amounts['discount_cents'],
                 'schema_version' => (string) config('fiscal.nfse.schema_version'), 'xml' => $built['xml'], 'xml_sha256' => hash('sha256', $built['xml']),
-                'prepared_by' => auth()->id(),
+                'prepared_by' => auth()->id(), 'replaces_document_id' => $replacing?->id,
+                'replace_reason_code' => $replacing !== null ? $replaceCode : null, 'replace_reason' => $replacing !== null ? $replaceReason : null,
             ]);
             $doc->save();
-            $this->audit->record('nfse.dps_prepared', $doc, null, ['dps_id' => $doc->dps_id, 'tab' => $tab->number, 'service_cents' => $doc->service_cents, 'has_taker' => $taker !== null], $unit->id);
+            $this->audit->record('nfse.dps_prepared', $doc, null, ['dps_id' => $doc->dps_id, 'tab' => $tab->number, 'service_cents' => $doc->service_cents, 'has_taker' => $taker !== null,
+                'replaces' => $replacing?->access_key, 'replace_reason_code' => $replacing !== null ? $replaceCode : null], $unit->id);
 
             return $doc;
         });
