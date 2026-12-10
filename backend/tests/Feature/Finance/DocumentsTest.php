@@ -2,6 +2,7 @@
 
 use App\Actions\Documents\ManageDocuments;
 use App\Domain\Access\SystemRole;
+use App\Models\AuditLog;
 use App\Models\Document;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +39,7 @@ it('anexa comprovante privado com hash, retenção e título sem CPF; download a
 
     $dl = $this->get(api($s['org'], "/documents/{$r['id']}/download"))->assertOk();
     expect($dl->headers->get('content-disposition'))->toContain('attachment')->and($dl->headers->get('x-content-type-options'))->toBe('nosniff');
-    expect(inOrg($s['org'], fn () => \App\Models\AuditLog::query()->where('action', 'document.downloaded')->count()))->toBe(1);
+    expect(inOrg($s['org'], fn () => AuditLog::query()->where('action', 'document.downloaded')->count()))->toBe(1);
 
     $this->getJson(api($s['org'], "/documents?attachable_type=bill&attachable_id={$bill}"))->assertOk()->assertJsonCount(1, 'data');
     $this->postJson(api($s['org'], "/documents/{$r['id']}/discard"), ['reason' => 'Arquivo errado'])->assertOk()->assertJsonPath('data.discarded', true);
