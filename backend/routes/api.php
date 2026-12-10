@@ -141,6 +141,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('services/{service}/supplies', [ServiceController::class, 'supplies'])->whereUuid('service');
                 Route::put('services/{service}/supplies', [ServiceController::class, 'saveSupplies'])->whereUuid('service');
                 Route::get('reports/service-margins', [ReportController::class, 'serviceMargins']);
+                Route::get('reports/attendance', [ReportController::class, 'attendance']);
+                Route::put('reports/attendance/target', [ReportController::class, 'waitTarget']);
 
                 Route::get('professionals', [ProfessionalController::class, 'index']);
                 Route::post('professionals', [ProfessionalController::class, 'store']);

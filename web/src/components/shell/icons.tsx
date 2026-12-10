@@ -1,4 +1,4 @@
-import { Building, BookUser, Building2, CalendarCheck, CalendarDays, CalendarClock, CalendarOff, Contact, Palmtree, History, Home, ListOrdered, MonitorPlay, ReceiptText, Wallet, Landmark, HandCoins, PiggyBank, Percent, CloudOff, TrendingUp, Package, Palette, Scissors, Settings2, UserRound, Users } from 'lucide-react'
+import { Building, BookUser, Building2, CalendarCheck, CalendarDays, CalendarClock, CalendarOff, Contact, Palmtree, History, Home, ListOrdered, MonitorPlay, ReceiptText, Wallet, Landmark, HandCoins, PiggyBank, Percent, CloudOff, Timer, TrendingUp, Package, Palette, Scissors, Settings2, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** Ícone de cada tela (a lista de telas vem do servidor). */
@@ -19,6 +19,7 @@ export function screenIcon(key: string, className = 'size-5'): ReactNode {
     case 'my_schedule': return <CalendarClock {...props} />
     case 'time_off_pending': return <Palmtree {...props} />
     case 'margins': return <TrendingUp {...props} />
+    case 'attendance': return <Timer {...props} />
     case 'commission_rules': return <Percent {...props} />
     case 'offline': return <CloudOff {...props} />
     case 'displays': return <MonitorPlay {...props} />

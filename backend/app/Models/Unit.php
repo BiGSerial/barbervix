@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $appointment_priority
  * @property string $status
  * @property string|null $fiscal_entity_id empresa (CNPJ) da unidade (1.24a)
+ * @property int $wait_target_minutes meta de espera do cliente (1.26)
  */
 class Unit extends Model
 {
