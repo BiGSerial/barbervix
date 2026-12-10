@@ -4,7 +4,7 @@ Escopo aprovado pelo dono do produto em 2026-12-09. Especificação para impleme
 
 ## Regra inegociável: somente gestão e registro
 
-O BarberVix NÃO recebe, guarda, movimenta, intermedeia, cobra, liquida, antecipa ou repassa dinheiro de clientes, estabelecimentos ou profissionais. Não oferece carteira, conta de pagamento, adquirência, split financeiro, link de cobrança ou iniciação de Pix. O pagamento acontece diretamente entre as partes, fora do BarberVix. Comandas, recebíveis, comissões, cotas-partes, acertos e baixas são exclusivamente registros gerenciais de fatos externos; nenhum botão executa transferência. A conciliação importa evidências externas e não movimenta dinheiro. Recibos internos não são comprovantes bancários nem documentos fiscais. Preservar ADR-0006. Eventual cobrança da licença do próprio software é relação comercial distinta, fora deste módulo.
+O BarberVix NÃO recebe, guarda, movimenta, intermedeia, cobra, liquida, antecipa ou repassa dinheiro de clientes, estabelecimentos ou profissionais. Não oferece carteira, conta de pagamento, adquirência, split financeiro ou fee por venda. O pagamento é processado pelo provedor externo e liquidado diretamente ao estabelecimento. A comunicação de ordens de cobrança autorizadas é prevista no [Self-Checkout](self-checkout.md), conforme revisão da ADR-0006. Comandas, recebíveis, comissões, cotas-partes, acertos e baixas são exclusivamente registros gerenciais de fatos externos; nenhum botão executa transferência de fundos pela Vixforge. A conciliação importa evidências externas e não movimenta dinheiro. Recibos internos não são comprovantes bancários nem documentos fiscais. Preservar ADR-0006. Eventual cobrança da licença do próprio software é relação comercial distinta, fora deste módulo.
 
 ## 1. Cadastro fiscal e contrapartes (1.24a)
 
@@ -26,7 +26,7 @@ Movimento bruto do cliente, cota-parte dos parceiros, receita própria, venda de
 
 ## 4. Documentos e conciliação (1.27–1.28)
 
-Anexar comprovantes, contratos, notas e extratos; armazenar privadamente, validar tipo/tamanho, hash, quarentena, autorização por tenant e download auditado. Não incluir CPF em nome de arquivo. Importar OFX/CSV com prévia, deduplicação, identificação de conta externa e período; XLSX e layouts de adquirentes após validação. Sugerir correspondências por data, valor e referência; confirmação humana, 1:N e N:1, tarifas, diferenças justificadas, reversão auditada. Sem acesso a credenciais bancárias, sem integração de pagamento e sem iniciação de transações. Revisar parcelamentos, recebimentos parciais e estornos.
+Anexar comprovantes, contratos, notas e extratos; armazenar privadamente, validar tipo/tamanho, hash, quarentena, autorização por tenant e download auditado. Não incluir CPF em nome de arquivo. Importar OFX/CSV com prévia, deduplicação, identificação de conta externa e período; XLSX e layouts de adquirentes após validação. Sugerir correspondências por data, valor e referência; confirmação humana, 1:N e N:1, tarifas, diferenças justificadas, reversão auditada. Sem acesso a credenciais bancárias; conciliação de ordens externas somente conforme Self-Checkout, sem transferências de fundos pela Vixforge. Revisar parcelamentos, recebimentos parciais e estornos.
 
 ## 5. Encerramento mensal (1.29)
 
@@ -50,7 +50,7 @@ Erros de negócio via BusinessRuleException e API padrão:
 - duplicate_statement_import (409), reconciliation_mismatch (422), period_has_blockers (409), period_closed (409), stale_closing_version (409), accounting_export_not_ready (409).
 - Acesso negado entre tenants/unidades ou sem permissão: 403/404 conforme política existente. Não revelar documentos no erro.
 
-Testar consumidor não identificado permitido, pagador distinto, CPF/CNPJ inválido/duplicado e isolamento, máscaras e ausência de PII em logs/cache, pagamento dividido, venda a prazo e liquidação sem receita duplicada, transferência própria/aporte sem DRE, estorno idempotente, parceria sem dupla dedução, fechamento concorrente, reabertura versionada, exportação mínima e revogação do contador. Nenhuma operação dispara pagamento ou repasse real. Regras no backend, centavos/UTC, auditoria transacional, documentação e manual atualizados conforme AGENTS.md.
+Testar consumidor não identificado permitido, pagador distinto, CPF/CNPJ inválido/duplicado e isolamento, máscaras e ausência de PII em logs/cache, pagamento dividido, venda a prazo e liquidação sem receita duplicada, transferência própria/aporte sem DRE, estorno idempotente, parceria sem dupla dedução, fechamento concorrente, reabertura versionada, exportação mínima e revogação do contador. Nenhum teste dispara pagamento real; nenhuma operação do módulo contábil executa repasse ou transferência. Ordens externas seguem Self-Checkout. Regras no backend, centavos/UTC, auditoria transacional, documentação e manual atualizados conforme AGENTS.md.
 
 ## 9. Ordem de implementação
 
