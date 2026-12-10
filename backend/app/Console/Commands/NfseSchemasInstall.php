@@ -24,8 +24,12 @@ final class NfseSchemasInstall extends Command
         if (is_string($from) && $from !== '') {
             $bytes = is_file($from) ? (string) file_get_contents($from) : '';
         } else {
-            $res = Http::timeout(30)->withOptions(['allow_redirects' => false])->get((string) config('fiscal.nfse.schema_url'));
+            // o portal recusa o agente padrão do Guzzle (403); identifica-se sem dados de quem instala
+            $res = Http::timeout(30)->withUserAgent('BarberVix-esquemas-NFSe/1.0')->withOptions(['allow_redirects' => false])->get((string) config('fiscal.nfse.schema_url'));
             $bytes = $res->successful() ? $res->body() : '';
+            if (! $res->successful()) {
+                $this->error('Download recusado: HTTP '.$res->status().'.');
+            }
         }
         if ($bytes === '' || strlen($bytes) > 5 * 1024 * 1024 || ! hash_equals($expected, hash('sha256', $bytes))) {
             $this->error('Pacote ausente ou com SHA-256 diferente do fixado. Nada foi instalado.');

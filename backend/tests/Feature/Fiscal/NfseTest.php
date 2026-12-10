@@ -6,6 +6,7 @@ use App\Domain\Fiscal\Nfse\NfseSchema;
 use App\Models\AuditLog;
 use App\Models\NfseDocument;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\TestCase;
 
 /** NFS-e Nacional 1.32a: rascunho da DPS validado no XSD oficial 1.02, sem assinatura nem transmissão. */
 function nfseSetup(array $s): array
@@ -115,7 +116,7 @@ it('rejeita XML adulterado, DTD e comandas não pagas; respeita permissões', fu
 });
 
 /** No CI (NFSE_SCHEMAS_REQUIRED=1) a falta do XSD reprova; localmente, pula com o aviso. */
-function requireNfseSchemas(PHPUnit\Framework\TestCase $test): void
+function requireNfseSchemas(TestCase $test): void
 {
     if (NfseSchema::installed()) {
         return;
