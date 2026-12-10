@@ -12,7 +12,7 @@ Vale para qualquer pessoa ou ferramenta que contribua com este código.
    Validação no front é só conforto; a que vale é a do servidor.
 3. **Segurança revisada em toda entrega** — ver `docs/seguranca/checklist.md`.
 4. **LGPD desde o desenho** — ver `docs/lgpd/`. Nunca afirmar "100% compatível com a LGPD".
-5. **Sem integração fictícia.** Pix/cartão/débito são apenas *registrados* pelo caixa (ADR-0006).
+5. **Sem intermediação financeira.** O BarberVix não recebe, custodia, processa, intermedeia nem movimenta dinheiro de terceiros. Pix/cartão/débito e acertos são apenas *registros* de fatos externos (ADR-0006). A integração fiscal não autoriza operações financeiras.
 6. **Nada de funcionalidade financeira, de pagamento ou de dados pessoais sem regras e estados de erro definidos** em `docs/`.
 
 ## Estrutura
@@ -51,3 +51,5 @@ Definição de pronto de cada entrega: testes, Larastan, Pint, build do web, che
 LGPD revisados, `docs/` atualizado (incluindo limitações e decisões pendentes) e o **manual de uso**
 (`docs/manual/`) com o capítulo e as fotos da entrega. As fotos saem de
 `cd web && npm run manual:capturas`, **só** com o banco local de demonstração (dados fictícios).
+
+Para entregas contábeis/fiscais, ler primeiro [handoff](docs/etapa-1/handoff-contabil-fiscal.md) e suas referências. Não emitir documentos em produção durante testes; confirmar contratos governamentais vigentes antes da homologação.
