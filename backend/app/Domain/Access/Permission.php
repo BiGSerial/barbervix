@@ -55,6 +55,8 @@ enum Permission: string
     case FiscalManage = 'fiscal.manage';
     case LedgerManage = 'ledger.manage';
     case ContractsManage = 'contracts.manage';
+    case DocumentsView = 'documents.view';
+    case DocumentsManage = 'documents.manage';
 
     public function label(): string
     {
@@ -103,6 +105,8 @@ enum Permission: string
             self::FiscalManage => 'Cadastrar empresas (CNPJ) do estabelecimento e configuração fiscal',
             self::LedgerManage => 'Plano de contas, contas financeiras, aportes, empréstimos e transferências',
             self::ContractsManage => 'Ver e registrar vínculos e contratos dos profissionais',
+            self::DocumentsView => 'Ver e baixar comprovantes e documentos',
+            self::DocumentsManage => 'Anexar e descartar comprovantes e documentos',
         };
     }
 

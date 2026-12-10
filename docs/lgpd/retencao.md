@@ -1,6 +1,6 @@
 # Retenção e descarte
 
-**Situação:** prazos **pendentes de definição** pelo controlador. Nenhum descarte automático está ativo.
+**Situação:** prazos **pendentes de definição** pelo controlador. Descarte automático ativo só onde a tabela indica "Ativo" ou "Já ativo".
 
 | Dado | Proposta técnica para discussão | Observação |
 |---|---|---|
@@ -13,3 +13,4 @@
 | Sessões | Expiram em 8h (`SESSION_LIFETIME=480`) | Já ativo |
 | Tokens de dispositivo | Expiram em 30 dias | Já ativo |
 | Logs de aplicação | Rotação curta; não contêm dados pessoais por desenho | Definir no ambiente de produção |
+| Comprovantes e documentos (`documents`, 1.27) | 5 anos após o fim do ano da competência; descartado: 30 dias de carência e remoção do arquivo | **Ativo** (`barbervix:documents-purge`, diário 04:10); o registro fica com `purged_at` para a trilha de auditoria. Prazo a confirmar com o contador |

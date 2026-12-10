@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
             'sensitive:'.($request->user()?->getAuthIdentifier() ?? $request->ip()),
         ));
 
+        // Comprovantes (1.27): envio e download de arquivos, por pessoa.
+        RateLimiter::for('documents', fn (Request $request) => Limit::perMinute(30)->by('documents:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
         // Link de check-in: 10 tentativas por minuto por link e por IP (P5).
         RateLimiter::for('checkin', fn (Request $request) => [
             Limit::perMinute(10)->by('checkin:'.sha1((string) $request->route('token'))),

@@ -119,6 +119,39 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.27 — revisão (comprovantes e documentos)
+- Tipo decidido pelo **conteúdo** (assinatura), não pela extensão nem pelo `Content-Type` do navegador;
+  extensão divergente recusada (`file_type_mismatch`). Lista fechada: PDF, JPG, PNG, WebP, XML, OFX, CSV, TXT, XLSX.
+- PDF com `/JavaScript`, `/JS`, `/Launch`, `/OpenAction`, `/EmbeddedFile` ou `/RichMedia` recusado; XML/OFX
+  com `DOCTYPE`/`ENTITY` recusado (XXE); XLSX com macro (`vbaProject`) recusado, até 2000 entradas e 100 MB
+  descompactados (zip bomb); limite 10 MB. **Sem antivírus** nesta entrega (limitação registrada).
+- Disco privado, nome gerado (UUID v7), sem dado pessoal no caminho; título sem CPF/CNPJ (mascarado para
+  "documento"), sem caminho nem caracteres de controle.
+- Download só pela API: `attachment`, `nosniff`, `Content-Security-Policy: sandbox`, `no-store`; auditado.
+  Documento de outra organização, de unidade não acessível ou sem a permissão do registro (contrato,
+  contraparte) responde **404**, sem revelar que existe. Testado.
+- Limite próprio `throttle:documents` (30/min por pessoa) para envio e download.
+- Auditoria sem título nem conteúdo (tipo, tamanho, hash). Service worker nunca guarda `/api/`.
+- Deduplicação por hash no mesmo registro (índice único parcial).
+
+## Entrega 1.26 — revisão (relatório de atendimento)
+- Só agregados; nenhum nome de cliente. Unidade checada com `accessibleUnit` (404 fora do escopo);
+  `reports.view`; período limitado a 92 dias. Meta de espera exige `units.manage` e é auditada.
+
+## Entrega 1.25 — revisão (painel, DRE, fluxo de caixa)
+- `finance.view` + unidades acessíveis (F33); `unit_id` de outra organização → 404.
+- CSV: BOM, `;`, células iniciadas por `=`, `+`, `@`, tab/CR ou `-` não numérico prefixadas com `'`
+  (injeção de fórmula, testado). PDF via dompdf sem rede, sem PHP/JS, `chroot` na pasta das views.
+- Exportações auditadas (`finance.dre_exported`), `no-store`, limite `throttle:sensitive`.
+
+## Entregas 1.24a–1.24c e 1.24 — revisão (cadastro fiscal, registro financeiro, vínculos, a receber)
+- CPF/CNPJ cifrados com índice cego por organização; exibição mascarada; leitura integral com
+  `fiscal.document.view_full`, auditada sem o valor.
+- Registro financeiro imutável por gatilho do banco; correção só por estorno; `event_key` único
+  impede lançamento em dobro em reprocessamento. Recebimento de fiado não vira receita duas vezes.
+- Vínculos: sobreposição barrada no banco (exclusão GiST); vínculo novo não pode retroagir sobre acerto emitido.
+- Nada movimenta dinheiro: só registro de fatos externos (ADR-0006).
+
 ## Entrega 1.23 — revisão (contas a pagar, gastos fixos e salário)
 - Permissões novas `finance.view`/`finance.manage` só para proprietário e gerente (migration atualiza
   os perfis do sistema existentes). Recepção, profissional e consulta: 403 na lista e 404 no detalhe

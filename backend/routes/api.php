@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ContractController;
 use App\Http\Controllers\Api\V1\CounterpartyController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
+use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FinanceBillController;
 use App\Http\Controllers\Api\V1\FinanceRecurringController;
 use App\Http\Controllers\Api\V1\FinanceReportController;
@@ -268,6 +269,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Comprovantes e documentos (1.27)
+                Route::get('documents', [DocumentController::class, 'index']);
+                Route::post('documents', [DocumentController::class, 'store'])->middleware('throttle:documents');
+                Route::get('documents/{document}/download', [DocumentController::class, 'download'])->middleware('throttle:documents');
+                Route::post('documents/{document}/discard', [DocumentController::class, 'discard']);
                 // Painel do dono, DRE, fluxo de caixa e indicadores (1.25)
                 Route::get('finance/dashboard', [FinanceReportController::class, 'dashboard']);
                 Route::get('finance/dre', [FinanceReportController::class, 'dre']);

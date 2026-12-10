@@ -3,7 +3,8 @@ import { CalendarClock, Plus, Repeat, Wallet } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import { useCurrentOrg } from '../auth/session'
+import { can as can_, useCurrentOrg } from '../auth/session'
+import { DocumentsPanel } from '../components/erp/DocumentsPanel'
 import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
 import { ReceivablesTab } from '../components/erp/ReceivablesTab'
 import { DashboardTab, DreTab } from '../components/erp/ReportTabs'
@@ -45,7 +46,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'setup'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'documents' | 'setup'>('dashboard')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -63,7 +64,9 @@ export function FinancePage() {
         <div className="shrink-0 whitespace-nowrap">
           <Tabs value={tab} onChange={setTab} tabs={[
             { value: 'dashboard', label: 'Painel' }, { value: 'dre', label: 'DRE e caixa' }, { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
-            { value: 'ledger', label: 'Lançamentos' }, { value: 'setup', label: 'Contas e plano' },
+            { value: 'ledger', label: 'Lançamentos' },
+            ...(can_(org, 'documents.view') ? [{ value: 'documents' as const, label: 'Documentos' }] : []),
+            { value: 'setup', label: 'Contas e plano' },
           ]} />
         </div>
         {units.length > 1 && (
@@ -81,6 +84,7 @@ export function FinancePage() {
       {tab === 'dre' && <DreTab orgId={org.id} unitId={unitId} />}
       {tab === 'receivables' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
+      {tab === 'documents' && <DocumentsPanel orgId={org.id} unitId={unitId || undefined} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
       {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}
     </div>
@@ -160,6 +164,7 @@ function useRefresh(orgId: string) {
 }
 
 function BillSheet({ orgId, id, meta, onClose }: { orgId: string; id: string; meta: BillsResponse['meta']; onClose: () => void }) {
+  const org = useCurrentOrg()
   const q = useQuery({ queryKey: ['finance-bill', orgId, id], queryFn: () => api.get<{ data: BillDetail }>(`/organizations/${orgId}/finance/bills/${id}`) })
   const b = q.data?.data
   const [mode, setMode] = useState<null | 'pay' | 'edit' | 'cancel' | 'unpay'>(null)
@@ -199,6 +204,7 @@ function BillSheet({ orgId, id, meta, onClose }: { orgId: string; id: string; me
             </div>
           )}
           {b.cancel_reason && <p className="text-muted">Cancelada: {b.cancel_reason}</p>}
+          {can_(org, 'documents.view') && <DocumentsPanel orgId={orgId} attachableType="bill" attachableId={b.id} compact />}
         </div>
       )}
       {b && mode === 'pay' && <PayForm orgId={orgId} bill={b} meta={meta} onClose={() => setMode(null)} />}

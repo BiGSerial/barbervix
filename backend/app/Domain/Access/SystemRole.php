@@ -45,6 +45,7 @@ enum SystemRole: string
                 Permission::ProductsView, Permission::ProductsManage, Permission::StockManage, Permission::ReportsView,
                 Permission::FinanceView, Permission::FinanceManage,
                 Permission::CounterpartiesView, Permission::CounterpartiesManage, Permission::FiscalDocumentViewFull, Permission::LedgerManage, Permission::ContractsManage,
+                Permission::DocumentsView, Permission::DocumentsManage,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
