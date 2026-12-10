@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $released_at
  * @property Carbon $created_at
  * @property string|null $payout_id
+ * @property string|null $contract_kind vínculo no dia do atendimento (1.24c)
+ * @property bool|null $contract_regular
  * @property-read Tab $tab
  * @property-read Professional $professional
  */
@@ -53,7 +55,7 @@ class CommissionEntry extends Model
     {
         return [
             'business_date' => 'date', 'percent_bp' => 'integer', 'rule_amount_cents' => 'integer',
-            'base_cents' => 'integer', 'amount_cents' => 'integer', 'released_at' => 'datetime', 'created_at' => 'datetime',
+            'base_cents' => 'integer', 'amount_cents' => 'integer', 'released_at' => 'datetime', 'created_at' => 'datetime', 'contract_regular' => 'boolean',
         ];
     }
 

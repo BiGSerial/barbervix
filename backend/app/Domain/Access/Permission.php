@@ -54,6 +54,7 @@ enum Permission: string
     case FiscalDocumentViewFull = 'fiscal.document.view_full';
     case FiscalManage = 'fiscal.manage';
     case LedgerManage = 'ledger.manage';
+    case ContractsManage = 'contracts.manage';
 
     public function label(): string
     {
@@ -101,6 +102,7 @@ enum Permission: string
             self::FiscalDocumentViewFull => 'Ver CPF/CNPJ completo (registrado no histórico)',
             self::FiscalManage => 'Cadastrar empresas (CNPJ) do estabelecimento e configuração fiscal',
             self::LedgerManage => 'Plano de contas, contas financeiras, aportes, empréstimos e transferências',
+            self::ContractsManage => 'Ver e registrar vínculos e contratos dos profissionais',
         };
     }
 

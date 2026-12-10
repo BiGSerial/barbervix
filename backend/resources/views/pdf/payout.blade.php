@@ -51,7 +51,7 @@
 @if(! empty($d['service_items']))
 <h2>Serviços</h2>
 <table>
-  <tr><th>Serviço</th><th class="right">Qtd.</th><th class="right">Base</th><th class="right">Comissão</th></tr>
+  <tr><th>Serviço</th><th class="right">Qtd.</th><th class="right">Base</th><th class="right">{{ $d['share_label'] ?? 'Comissão' }}</th></tr>
   @foreach($d['service_items'] as $s)
     <tr><td>{{ $s['name'] }}</td><td class="right">{{ $s['quantity'] }}</td><td class="right">{{ $s['base'] }}</td><td class="right">{{ $s['commission'] }}</td></tr>
   @endforeach
@@ -79,7 +79,7 @@
 
 <h2>Valores</h2>
 <table>
-  <tr><td>Comissão liberada no período</td><td class="right">{{ $d['totals']['commission'] }}</td></tr>
+  <tr><td>{{ $d['share_label'] ?? 'Comissão' }} liberada no período</td><td class="right">{{ $d['totals']['commission'] }}</td></tr>
   @foreach($d['lines'] as $l)
     <tr><td>{{ $l['kind'] }}: {{ $l['description'] }}</td><td class="right">{{ $l['amount'] }}</td></tr>
   @endforeach
@@ -92,7 +92,7 @@
 @if(count($d['days']) > 0)
 <h2>Serviços por dia</h2>
 <table>
-  <tr><th>Data</th><th class="right">Serviços</th><th class="right">Base</th><th class="right">Comissão</th></tr>
+  <tr><th>Data</th><th class="right">Serviços</th><th class="right">Base</th><th class="right">{{ $d['share_label'] ?? 'Comissão' }}</th></tr>
   @foreach($d['days'] as $day)
     <tr><td>{{ $day['date'] }}</td><td class="right">{{ $day['services'] }}</td><td class="right">{{ $day['base'] }}</td><td class="right">{{ $day['commission'] }}</td></tr>
   @endforeach

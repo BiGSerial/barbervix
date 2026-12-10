@@ -5,7 +5,8 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { CollectionMeta, Professional, ProfessionalFormOptions, TimeBlock, WorkDay } from '../api/types'
-import { useCurrentOrg } from '../auth/session'
+import { can, useCurrentOrg } from '../auth/session'
+import { ContractsPanel } from '../components/erp/ContractsPanel'
 import { ChipSelect, Tabs, WeekEditor, type WeekDayValue } from '../components/forms'
 import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, SelectField, TextField } from '../components/ui'
@@ -14,7 +15,7 @@ import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
 
 type ListResponse = { data: Professional[]; meta: CollectionMeta & { form_options?: ProfessionalFormOptions } }
-type Tab = 'data' | 'schedule' | 'off'
+type Tab = 'data' | 'schedule' | 'off' | 'contract'
 
 export function ProfessionalsPage() {
   const org = useCurrentOrg()!
@@ -112,6 +113,7 @@ function ProfessionalSheet({ orgId, pro, initialTab, options, onClose, onSaved }
   const canEdit = !current || current.allowed_actions.includes('update')
   const [tab, setTab] = useState<Tab>(initialTab === 'data' && !canEdit ? 'off' : initialTab)
   const canSchedule = current?.allowed_actions.includes('schedule')
+  const canContracts = can(useCurrentOrg(), 'contracts.manage')
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={current ? current.display_name : 'Novo profissional'}
@@ -121,6 +123,7 @@ function ProfessionalSheet({ orgId, pro, initialTab, options, onClose, onSaved }
           ...(canEdit ? [{ value: 'data' as Tab, label: 'Dados' }] : []),
           ...(canSchedule ? [{ value: 'schedule' as Tab, label: 'Expediente' }] : []),
           { value: 'off', label: 'Folgas' },
+          ...(canContracts ? [{ value: 'contract' as Tab, label: 'Vínculo' }] : []),
         ]} />
       )}
       {tab === 'data' && canEdit && options && (
@@ -133,6 +136,7 @@ function ProfessionalSheet({ orgId, pro, initialTab, options, onClose, onSaved }
       )}
       {tab === 'schedule' && current && <ScheduleEditor orgId={orgId} pro={current} onSaved={onSaved} />}
       {tab === 'off' && current && <ProfessionalTimeOff orgId={orgId} pro={current} />}
+      {tab === 'contract' && current && canContracts && <ContractsPanel orgId={orgId} professionalId={current.id} />}
     </Sheet>
   )
 }

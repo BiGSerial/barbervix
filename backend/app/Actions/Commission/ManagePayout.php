@@ -4,6 +4,7 @@ namespace App\Actions\Commission;
 
 use App\Audit\AuditLogger;
 use App\Domain\Commission\PayoutDocument;
+use App\Domain\Contracts\ContractKind;
 use App\Domain\Ledger\LedgerPostings;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CommissionEntry;
@@ -228,6 +229,8 @@ final class ManagePayout
             'professional' => ['name' => $professional->display_name, 'full_name' => $fullName],
             'period' => ['from' => $br($p->period_from), 'to' => $br($p->period_to)],
             'services' => $entries->count(),
+            // 1.24c: nome do valor conforme o vínculo (cota-parte, repasse, comissão); recibos antigos não têm a chave
+            'share_label' => (ContractKind::tryFrom((string) $entries->sortByDesc('business_date')->first()?->contract_kind) ?? ContractKind::Employee)->shareLabel(),
             'base' => Money::format((int) $entries->sum('base_cents')),
             'days' => $days,
             'service_items' => $serviceRows,

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\CommissionController;
 use App\Http\Controllers\Api\V1\ConsumptionController;
+use App\Http\Controllers\Api\V1\ContractController;
 use App\Http\Controllers\Api\V1\CounterpartyController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
@@ -143,6 +144,12 @@ Route::prefix('v1')->group(function () {
                 Route::post('professionals', [ProfessionalController::class, 'store']);
                 Route::get('professionals/{professional}', [ProfessionalController::class, 'show'])->whereUuid('professional');
                 Route::patch('professionals/{professional}', [ProfessionalController::class, 'update'])->whereUuid('professional');
+                // Vínculos e contratos (1.24c)
+                Route::get('contracts', [ContractController::class, 'overview']);
+                Route::get('professionals/{professional}/contracts', [ContractController::class, 'index'])->whereUuid('professional');
+                Route::post('professionals/{professional}/contracts', [ContractController::class, 'store'])->whereUuid('professional');
+                Route::patch('contracts/{contract}', [ContractController::class, 'update'])->whereUuid('contract');
+                Route::post('contracts/{contract}/end', [ContractController::class, 'end'])->whereUuid('contract');
                 Route::get('professionals/{professional}/schedule', [ProfessionalController::class, 'schedule'])->whereUuid('professional');
                 Route::put('professionals/{professional}/schedule', [ProfessionalController::class, 'updateSchedule'])
                     ->whereUuid('professional')->name('professionals.schedule.update');

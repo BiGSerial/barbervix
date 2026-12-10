@@ -43,9 +43,9 @@ export function Notice({ tone = 'warn', children }: { tone?: 'warn' | 'info' | '
 }
 
 /** Motivo obrigatório para ações auditadas (cancelar, desfazer, reabrir, revogar…). */
-export function ReasonModal({ title, description, confirmLabel, onConfirm, onClose, tone = 'danger' }: {
+export function ReasonModal({ title, description, confirmLabel, onConfirm, onClose, tone = 'danger', children }: {
   title: string; description?: string; confirmLabel: string; tone?: 'danger' | 'primary'
-  onConfirm: (reason: string) => Promise<unknown>; onClose: () => void
+  onConfirm: (reason: string) => Promise<unknown>; onClose: () => void; children?: ReactNode
 }) {
   const [reason, setReason] = useState('')
   const m = useMutation({ mutationFn: () => onConfirm(reason), onSuccess: onClose })
@@ -53,6 +53,7 @@ export function ReasonModal({ title, description, confirmLabel, onConfirm, onClo
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={title} description={description ?? 'O motivo fica no histórico.'}>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
+        {children}
         <TextField label="Motivo" value={reason} required minLength={3} maxLength={300} autoFocus onChange={(e) => setReason(e.target.value)} error={errs.reason} />
         {m.error && !errs.reason && <ErrorAlert error={m.error} />}
         <div className="flex justify-end gap-2">
