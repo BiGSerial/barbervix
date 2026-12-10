@@ -119,6 +119,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.28 — revisão (conciliação)
+- Sem acesso a banco, sem credencial, sem movimentação: só evidência importada pela barbearia.
+- Arquivo passa pela quarentena da 1.27 antes de ser lido; OFX por expressões sobre texto (sem
+  parser com DTD/entidades); XLSX com `LIBXML_NONET`, só valores (fórmulas não são avaliadas),
+  limites de entradas/descompressão herdados; até 5000 linhas.
+- Conta de outra unidade/organização → 404; conta sem unidade só para acesso a todas as unidades.
+- Concorrência: `lockForUpdate` nas linhas e lançamentos; índices únicos parciais impedem
+  conferência dupla e importação duplicada mesmo em corrida.
+- Diferença só com justificativa, como lançamento auditado; desfazer estorna (nunca apaga).
+- Auditoria sem descrição de transações (só contagens, valores agregados e motivo).
+
 ## Entrega 1.27 — revisão (comprovantes e documentos)
 - Tipo decidido pelo **conteúdo** (assinatura), não pela extensão nem pelo `Content-Type` do navegador;
   extensão divergente recusada (`file_type_mismatch`). Lista fechada: PDF, JPG, PNG, WebP, XML, OFX, CSV, TXT, XLSX.

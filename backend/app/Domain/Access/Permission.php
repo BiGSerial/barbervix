@@ -57,6 +57,7 @@ enum Permission: string
     case ContractsManage = 'contracts.manage';
     case DocumentsView = 'documents.view';
     case DocumentsManage = 'documents.manage';
+    case ReconciliationManage = 'reconciliation.manage';
 
     public function label(): string
     {
@@ -107,6 +108,7 @@ enum Permission: string
             self::ContractsManage => 'Ver e registrar vínculos e contratos dos profissionais',
             self::DocumentsView => 'Ver e baixar comprovantes e documentos',
             self::DocumentsManage => 'Anexar e descartar comprovantes e documentos',
+            self::ReconciliationManage => 'Importar extratos e conferir com os lançamentos',
         };
     }
 

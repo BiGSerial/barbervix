@@ -7,6 +7,7 @@ import { can as can_, useCurrentOrg } from '../auth/session'
 import { DocumentsPanel } from '../components/erp/DocumentsPanel'
 import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
 import { ReceivablesTab } from '../components/erp/ReceivablesTab'
+import { ReconciliationTab } from '../components/erp/ReconciliationTab'
 import { DashboardTab, DreTab } from '../components/erp/ReportTabs'
 import { MoneyField, Tabs } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
@@ -46,7 +47,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'documents' | 'setup'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'reconciliation' | 'documents' | 'setup'>('dashboard')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -64,7 +65,7 @@ export function FinancePage() {
         <div className="shrink-0 whitespace-nowrap">
           <Tabs value={tab} onChange={setTab} tabs={[
             { value: 'dashboard', label: 'Painel' }, { value: 'dre', label: 'DRE e caixa' }, { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
-            { value: 'ledger', label: 'Lançamentos' },
+            { value: 'ledger', label: 'Lançamentos' }, { value: 'reconciliation', label: 'Conciliação' },
             ...(can_(org, 'documents.view') ? [{ value: 'documents' as const, label: 'Documentos' }] : []),
             { value: 'setup', label: 'Contas e plano' },
           ]} />
@@ -84,6 +85,7 @@ export function FinancePage() {
       {tab === 'dre' && <DreTab orgId={org.id} unitId={unitId} />}
       {tab === 'receivables' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
+      {tab === 'reconciliation' && <ReconciliationTab orgId={org.id} />}
       {tab === 'documents' && <DocumentsPanel orgId={org.id} unitId={unitId || undefined} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
       {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}

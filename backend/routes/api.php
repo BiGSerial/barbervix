@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\PublicInvitationController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReceivableController;
+use App\Http\Controllers\Api\V1\ReconciliationController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\ServiceController;
@@ -269,6 +270,15 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Conciliação (1.28)
+                Route::get('finance/reconciliation', [ReconciliationController::class, 'index']);
+                Route::post('finance/reconciliation/imports', [ReconciliationController::class, 'import'])->middleware('throttle:documents');
+                Route::post('finance/reconciliation/imports/{import}/confirm', [ReconciliationController::class, 'confirm']);
+                Route::post('finance/reconciliation/imports/{import}/cancel', [ReconciliationController::class, 'cancel']);
+                Route::post('finance/reconciliation/matches', [ReconciliationController::class, 'match']);
+                Route::post('finance/reconciliation/matches/{match}/undo', [ReconciliationController::class, 'undo']);
+                Route::post('finance/reconciliation/lines/{line}/ignore', [ReconciliationController::class, 'ignore']);
+                Route::post('finance/reconciliation/lines/{line}/restore', [ReconciliationController::class, 'restore']);
                 // Comprovantes e documentos (1.27)
                 Route::get('documents', [DocumentController::class, 'index']);
                 Route::post('documents', [DocumentController::class, 'store'])->middleware('throttle:documents');
