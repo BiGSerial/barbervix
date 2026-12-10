@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property-read User|null $author
  * @property-read Tab|null $tab
  * @property-read Unit|null $unit
+ * @property-read Product|null $product
  */
 class StockMovement extends Model
 {
@@ -83,6 +84,12 @@ class StockMovement extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /** @return BelongsTo<Tab, $this> */

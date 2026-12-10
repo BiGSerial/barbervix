@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountingExportController;
 use App\Http\Controllers\Api\V1\AdjustmentController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\AppointmentController;
@@ -275,6 +276,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/closings', [ClosingController::class, 'index']);
                 Route::get('finance/closings/show', [ClosingController::class, 'show']);
                 Route::get('accounting/overview', [ClosingController::class, 'overview']);
+                // Pacote do contador (1.31)
+                Route::get('accounting/exports', [AccountingExportController::class, 'index']);
+                Route::post('accounting/exports', [AccountingExportController::class, 'store'])->middleware('throttle:documents');
+                Route::get('accounting/exports/{export}/download', [AccountingExportController::class, 'download'])->whereUuid('export')
+                    ->middleware(['signed:relative', 'throttle:documents'])->name('accounting.exports.download');
                 Route::get('finance/closings/versions/{version}', [ClosingController::class, 'version'])->whereUuid('version')->middleware('throttle:documents');
                 Route::post('finance/closings/{action}', [ClosingController::class, 'transition'])->where('action', '[a-z_]+');
                 // Conciliação (1.28)

@@ -9,3 +9,4 @@ Schedule::command('barbervix:prune-invitations')->dailyAt('03:30');
 Schedule::command('barbervix:prune-time-off')->dailyAt('03:40');
 Schedule::command('barbervix:finance-recurring')->dailyAt('03:50');
 Schedule::command('barbervix:documents-purge')->dailyAt('04:10');
+Schedule::command('barbervix:exports-purge')->dailyAt('04:20');

@@ -4,6 +4,7 @@ namespace App\Domain\Closing;
 
 use App\Models\FiscalEntity;
 use App\Models\Unit;
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -29,6 +30,14 @@ final class ClosingScope
     public function unitIds(): array
     {
         return array_values(array_map('strval', $this->units->modelKeys()));
+    }
+
+    /** O escopo cobre a empresa inteira: só quem acessa todas as unidades dela. */
+    public function visibleTo(TenantContext $context): bool
+    {
+        $accessible = $context->accessibleUnitIds();
+
+        return $this->units->isNotEmpty() && ($accessible === null || array_diff($this->unitIds(), $accessible) === []);
     }
 
     public function label(): string

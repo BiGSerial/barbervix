@@ -146,11 +146,8 @@ final class ClosingController extends Controller
         return $scope;
     }
 
-    /** O encerramento cobre a empresa inteira: só quem acessa todas as unidades dela. */
     private function canSee(ClosingScope $scope): bool
     {
-        $accessible = $this->context->accessibleUnitIds();
-
-        return $accessible === null || array_diff($scope->unitIds(), $accessible) === [];
+        return $scope->visibleTo($this->context);
     }
 }

@@ -119,6 +119,14 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.31 — revisão (pacote do contador)
+- Só de versão encerrada; conteúdo mínimo (sem dump, credenciais ou CPF/CNPJ de terceiros).
+- CSV com proteção contra fórmula (testado `'=CMD`); XLSX sem fórmulas (só `inlineStr`/números).
+- Job isolado por barbearia, contexto limpo no `finally`; falha registra só a classe do erro.
+- Link assinado de 15 min (adulterado/vencido → 403, testado) + permissão + escopo da empresa;
+  download auditado; arquivo privado removido após 30 dias (testado).
+- Manifesto com SHA-256 de cada arquivo (testado contra o conteúdo do ZIP).
+
 ## Entrega 1.30 — revisão (portal do contador)
 - Perfil Contador só leitura + exportar + validar/devolver; testado 403 em encerrar, disponibilizar,
   reabrir, lançar e abrir caixa. CPF/CNPJ mascarado (sem `fiscal.document.view_full`).

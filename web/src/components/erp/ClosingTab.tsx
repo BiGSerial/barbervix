@@ -101,6 +101,7 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
               </tbody></table>
             </Card>
           )}
+          {['closed', 'delivered', 'validated'].includes(d.status) && <PackageBox orgId={orgId} qs={qs} />}
           {d.versions.length > 0 && (
             <Card className="p-0">
               <h3 className="px-4 pt-3 font-semibold text-ink">Versões (todas preservadas)</h3>
@@ -132,5 +133,42 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
           onConfirm={(note) => act.mutateAsync({ action: asking, note })} onClose={() => setAsking(null)} />
       )}
     </div>
+  )
+}
+
+type Export = { id: string; version: number; status: string; status_label: string; size_label: string | null; sha256: string | null; files: number | null; omitted: number | null; error: string | null; created_label: string; expires_label: string; download_url: string | null }
+
+/** Pacote do contador (1.31): gerado no servidor a partir da versão encerrada; link vale 15 minutos. */
+function PackageBox({ orgId, qs }: { orgId: string; qs: string }) {
+  const qc = useQueryClient()
+  const q = useQuery({
+    queryKey: ['accounting-exports', orgId, qs], retry: false,
+    queryFn: () => api.get<{ data: Export[]; meta: { can_request: boolean } }>(`/organizations/${orgId}/accounting/exports?${qs}`),
+    refetchInterval: (query) => (query.state.data?.data.some((e) => e.status === 'queued' || e.status === 'running') ? 3000 : false),
+  })
+  const params = new URLSearchParams(qs)
+  const make = useMutation({
+    mutationFn: () => api.post(`/organizations/${orgId}/accounting/exports`, { fiscal_entity_id: params.get('fiscal_entity_id'), month: params.get('month') }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['accounting-exports', orgId] }),
+  })
+  if (q.error instanceof ApiError && q.error.status === 403) return null
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="flex-1 font-semibold text-ink">Pacote do contador (ZIP)</h3>
+        {q.data?.meta.can_request && <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>Gerar pacote</Button>}
+      </div>
+      <p className="text-sm text-muted">DRE em PDF, planilhas CSV e XLSX, comprovantes e extratos do mês, a fotografia do encerramento e o manifesto com o SHA-256 de cada arquivo. Fica disponível por 30 dias.</p>
+      {(q.error || make.error) && <ErrorAlert error={q.error ?? make.error} />}
+      {(q.data?.data ?? []).map((e) => (
+        <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
+          <Badge tone={e.status === 'ready' ? 'success' : e.status === 'failed' ? 'danger' : 'warn'}>{e.status_label}</Badge>
+          <span className="text-ink">v{e.version} · {e.created_label}{e.size_label ? ` · ${e.size_label}` : ''}{e.files ? ` · ${e.files} arquivo(s)` : ''}{e.omitted ? ` · ${e.omitted} omitido(s)` : ''}</span>
+          <span className="text-muted">até {e.expires_label}</span>
+          {e.download_url && <a href={e.download_url} download className="ml-auto inline-flex items-center gap-1 font-medium text-ink underline"><Download className="size-4" aria-hidden />Baixar ZIP</a>}
+          {e.sha256 && <span className="w-full truncate font-mono text-[11px] text-muted" title="SHA-256 do ZIP">{e.sha256}</span>}
+        </div>
+      ))}
+    </Card>
   )
 }
