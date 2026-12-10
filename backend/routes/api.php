@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\FinanceBillController;
 use App\Http\Controllers\Api\V1\FinanceRecurringController;
+use App\Http\Controllers\Api\V1\FinanceReportController;
 use App\Http\Controllers\Api\V1\FiscalEntityController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -265,6 +266,13 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/recurring', [FinanceRecurringController::class, 'index']);
                 Route::post('finance/recurring', [FinanceRecurringController::class, 'store']);
                 Route::patch('finance/recurring/{recurring}', [FinanceRecurringController::class, 'update'])->whereUuid('recurring');
+                // Painel do dono, DRE, fluxo de caixa e indicadores (1.25)
+                Route::get('finance/dashboard', [FinanceReportController::class, 'dashboard']);
+                Route::get('finance/dre', [FinanceReportController::class, 'dre']);
+                Route::get('finance/dre.pdf', [FinanceReportController::class, 'drePdf'])->middleware('throttle:sensitive');
+                Route::get('finance/dre.csv', [FinanceReportController::class, 'dreCsv'])->middleware('throttle:sensitive');
+                Route::get('finance/cash-flow', [FinanceReportController::class, 'cashFlow']);
+                Route::get('finance/indicators', [FinanceReportController::class, 'indicators']);
                 // Contas a receber (1.24)
                 Route::get('finance/receivables', [ReceivableController::class, 'index']);
                 Route::post('finance/receivables', [ReceivableController::class, 'store']);

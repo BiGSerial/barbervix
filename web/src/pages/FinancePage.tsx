@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { useCurrentOrg } from '../auth/session'
 import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
 import { ReceivablesTab } from '../components/erp/ReceivablesTab'
+import { DashboardTab, DreTab } from '../components/erp/ReportTabs'
 import { MoneyField, Tabs } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
@@ -44,7 +45,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'bills' | 'receivables' | 'recurring' | 'ledger' | 'setup'>('bills')
+  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'setup'>('dashboard')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -61,14 +62,14 @@ export function FinancePage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="shrink-0 whitespace-nowrap">
           <Tabs value={tab} onChange={setTab} tabs={[
-            { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
+            { value: 'dashboard', label: 'Painel' }, { value: 'dre', label: 'DRE e caixa' }, { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
             { value: 'ledger', label: 'Lançamentos' }, { value: 'setup', label: 'Contas e plano' },
           ]} />
         </div>
         {units.length > 1 && (
           <div className="ml-auto w-56">
             <SelectField label="Unidade" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-              {(tab === 'bills' || tab === 'ledger' || tab === 'receivables') && <option value="">Todas as unidades</option>}
+              {tab !== 'recurring' && <option value="">Todas as unidades</option>}
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </SelectField>
           </div>
@@ -76,6 +77,8 @@ export function FinancePage() {
       </div>
       {bills.error && <ErrorAlert error={bills.error} />}
       {tab === 'bills' && <BillsTab orgId={org.id} data={bills.data} loading={bills.isPending} view={view} onView={setView} manageable={manageable} />}
+      {tab === 'dashboard' && <DashboardTab orgId={org.id} unitId={unitId} />}
+      {tab === 'dre' && <DreTab orgId={org.id} unitId={unitId} />}
       {tab === 'receivables' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
