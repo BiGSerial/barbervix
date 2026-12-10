@@ -64,6 +64,9 @@ enum Permission: string
     case AccountingReopen = 'accounting.reopen';
     case AccountingReview = 'accounting.review';
 
+    case NfseView = 'nfse.view';
+    case NfseManage = 'nfse.manage';
+
     public function label(): string
     {
         return match ($this) {
@@ -119,6 +122,8 @@ enum Permission: string
             self::AccountingClose => 'Conferir, encerrar e disponibilizar o mês ao contador',
             self::AccountingReopen => 'Reabrir um mês encerrado (com motivo)',
             self::AccountingReview => 'Validar ou devolver o mês (contador)',
+            self::NfseView => 'Ver rascunhos e notas de serviço (NFS-e)',
+            self::NfseManage => 'Preparar e descartar rascunhos de NFS-e',
         };
     }
 

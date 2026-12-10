@@ -119,6 +119,14 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   tinha dois ou mais horários no dia, porque o profissional do agendamento era carregado sob demanda
   (`ProfessionalDay`). Coberto por teste de regressão em `AppointmentsTest`.
 
+## Entrega 1.32a — revisão (NFS-e: rascunho da DPS)
+- XSD oficial baixado com SHA-256 fixado; extração só por nome-base de uma lista fechada; tamanho limitado.
+- Validação sem rede (carregador de entidades restrito à pasta), DTD/ENTITY recusados (testado).
+- Sem certificado, sem segredo, sem chamada ao governo nesta entrega; produção recusada.
+- XML cifrado em repouso; download `no-store`; auditoria sem CPF/CNPJ do tomador (testado).
+- Numeração atômica; um rascunho ativo por comanda (índice único parcial); permissões testadas
+  (caixa sem acesso, contador só leitura, gerente não altera perfil).
+
 ## Entrega 1.31 — revisão (pacote do contador)
 - Só de versão encerrada; conteúdo mínimo (sem dump, credenciais ou CPF/CNPJ de terceiros).
 - CSV com proteção contra fórmula (testado `'=CMD`); XLSX sem fórmulas (só `inlineStr`/números).

@@ -50,6 +50,7 @@ enum SystemRole: string
                 Permission::CounterpartiesView, Permission::CounterpartiesManage, Permission::FiscalDocumentViewFull, Permission::LedgerManage, Permission::ContractsManage,
                 Permission::DocumentsView, Permission::DocumentsManage, Permission::ReconciliationManage,
                 Permission::AccountingView, Permission::AccountingExport, Permission::AccountingClose,
+                Permission::NfseView, Permission::NfseManage,
             ],
             self::Cashier => [
                 Permission::UnitsView, Permission::MembersView,
@@ -63,7 +64,7 @@ enum SystemRole: string
             self::Viewer => [Permission::UnitsView, Permission::MembersView, Permission::ServicesView, Permission::ProfessionalsView, Permission::AgendaOwn, Permission::AgendaView, Permission::QueueView, Permission::TabsView, Permission::ProductsView],
             // 1.30: consulta, exporta, valida e devolve; não opera caixa nem altera registros
             self::Accountant => [Permission::UnitsView, Permission::FinanceView, Permission::ReportsView, Permission::CounterpartiesView, Permission::ProductsView,
-                Permission::CommissionsView, Permission::DocumentsView, Permission::AccountingView, Permission::AccountingExport, Permission::AccountingReview],
+                Permission::CommissionsView, Permission::DocumentsView, Permission::AccountingView, Permission::AccountingExport, Permission::AccountingReview, Permission::NfseView],
         };
     }
 

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '../api/client'
 import { can as can_, useCurrentOrg } from '../auth/session'
 import { ClosingTab } from '../components/erp/ClosingTab'
+import { NfseTab } from '../components/erp/NfseTab'
 import { DocumentsPanel } from '../components/erp/DocumentsPanel'
 import { FinanceSetupTab, LedgerTab } from '../components/erp/LedgerTabs'
 import { ReceivablesTab } from '../components/erp/ReceivablesTab'
@@ -48,7 +49,7 @@ const VIEWS: { value: View; label: string }[] = [
 /** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'reconciliation' | 'closing' | 'documents' | 'setup'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'reconciliation' | 'closing' | 'documents' | 'nfse' | 'setup'>('dashboard')
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -69,6 +70,7 @@ export function FinancePage() {
             { value: 'ledger', label: 'Lançamentos' }, { value: 'reconciliation', label: 'Conciliação' },
             ...(can_(org, 'accounting.view') ? [{ value: 'closing' as const, label: 'Fechamento' }] : []),
             ...(can_(org, 'documents.view') ? [{ value: 'documents' as const, label: 'Documentos' }] : []),
+            ...(can_(org, 'nfse.view') ? [{ value: 'nfse' as const, label: 'NFS-e' }] : []),
             { value: 'setup', label: 'Contas e plano' },
           ]} />
         </div>
@@ -89,6 +91,7 @@ export function FinancePage() {
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
       {tab === 'reconciliation' && <ReconciliationTab orgId={org.id} />}
       {tab === 'closing' && <ClosingTab orgId={org.id} />}
+      {tab === 'nfse' && <NfseTab orgId={org.id} />}
       {tab === 'documents' && <DocumentsPanel orgId={org.id} unitId={unitId || undefined} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
       {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}

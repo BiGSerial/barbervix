@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\InvitationResponseController;
 use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\NfseController;
 use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\OwnScheduleController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
@@ -276,6 +277,12 @@ Route::prefix('v1')->group(function () {
                 Route::get('finance/closings', [ClosingController::class, 'index']);
                 Route::get('finance/closings/show', [ClosingController::class, 'show']);
                 Route::get('accounting/overview', [ClosingController::class, 'overview']);
+                // NFS-e Nacional (1.32a): rascunhos validados no XSD, sem transmissão
+                Route::get('fiscal/nfse', [NfseController::class, 'show']);
+                Route::put('fiscal/nfse/profile', [NfseController::class, 'saveProfile']);
+                Route::post('fiscal/nfse/documents', [NfseController::class, 'prepare'])->middleware('throttle:documents');
+                Route::get('fiscal/nfse/documents/{document}/xml', [NfseController::class, 'xml'])->whereUuid('document');
+                Route::post('fiscal/nfse/documents/{document}/discard', [NfseController::class, 'discard'])->whereUuid('document');
                 // Pacote do contador (1.31)
                 Route::get('accounting/exports', [AccountingExportController::class, 'index']);
                 Route::post('accounting/exports', [AccountingExportController::class, 'store'])->middleware('throttle:documents');
