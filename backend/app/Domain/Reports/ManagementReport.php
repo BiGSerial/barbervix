@@ -134,11 +134,20 @@ final class ManagementReport
             ->where(fn ($q) => $q->whereNull('contract_kind')->orWhere('contract_kind', 'pending')->orWhere(fn ($p) => $p->where('contract_kind', 'partner')->where('contract_regular', false)))
             ->distinct('professional_id')->count('professional_id');
 
+        // Frases para o dono, sem jargão: o que aconteceu e o efeito nos números.
+        $n = fn (int $q, string $one, string $many) => $q === 1 ? $one : str_replace('{n}', (string) $q, $many);
+
         return array_values(array_filter([
-            $servicesNoSheet > 0 ? ['code' => 'services_without_sheet', 'message' => "{$servicesNoSheet} serviço(s) sem ficha técnica: material entrou como zero."] : null,
-            $productsNoCost > 0 ? ['code' => 'products_without_cost', 'message' => "{$productsNoCost} venda(s) de produto sem custo cadastrado: custo entrou como zero."] : null,
-            $openBills->exists() ? ['code' => 'open_bills', 'message' => 'Despesas do mês ainda em aberto: '.Money::format((int) (clone $openBills)->sum('amount_cents')).' (já estão no DRE por competência).'] : null,
-            $pendingContracts > 0 ? ['code' => 'pending_contracts', 'message' => "{$pendingContracts} profissional(is) sem vínculo classificado ou com parceria sem homologação: valores tratados como comissão."] : null,
+            $servicesNoSheet > 0 ? ['code' => 'services_without_sheet', 'message' => $n($servicesNoSheet,
+                '1 serviço foi feito sem a lista de material cadastrada, então o gasto com material dele não entrou na conta.',
+                '{n} serviços foram feitos sem a lista de material cadastrada, então o gasto com material deles não entrou na conta.')] : null,
+            $productsNoCost > 0 ? ['code' => 'products_without_cost', 'message' => $n($productsNoCost,
+                '1 produto vendido não tem o preço de compra cadastrado, então o lucro dele aparece maior do que é.',
+                '{n} produtos vendidos não têm o preço de compra cadastrado, então o lucro deles aparece maior do que é.')] : null,
+            $openBills->exists() ? ['code' => 'open_bills', 'message' => 'Ainda faltam pagar '.Money::format((int) (clone $openBills)->sum('amount_cents')).' em contas deste mês. Elas já contam no resultado do mês.'] : null,
+            $pendingContracts > 0 ? ['code' => 'pending_contracts', 'message' => $n($pendingContracts,
+                '1 profissional está sem o tipo de vínculo definido (funcionário, parceiro ou aluguel de cadeira). Por enquanto, o que ele recebe conta como comissão.',
+                '{n} profissionais estão sem o tipo de vínculo definido (funcionário, parceiro ou aluguel de cadeira). Por enquanto, o que eles recebem conta como comissão.')] : null,
         ]));
     }
 

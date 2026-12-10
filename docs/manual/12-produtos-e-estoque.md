@@ -21,6 +21,27 @@ Para achar um produto, use o nome ou o **código de barras / QR code**:
 - **Câmera:** toque em **Ler código** e aponte para o código.
 - Se o código não existir, o sistema oferece **Cadastrar com este código**.
 
+## Receber mercadoria (nota do fornecedor)
+
+Chegou uma compra? Toque em **Receber mercadoria** (em Produtos ou em **Início → Rotina**). São três
+passos:
+1. **A nota:** fornecedor (opcional), número e data da nota.
+2. **O que chegou:** busque cada produto e informe a quantidade e o valor pago por ele (o total da
+   linha). O custo de cada unidade é calculado sozinho.
+3. **Pagamento** (gerência com acesso ao financeiro): **Vou pagar depois** (com o vencimento),
+   **Já paguei** (com a forma) ou **Não lançar**. O valor da conta já vem com a soma dos produtos;
+   inclua o frete, se houver.
+
+Tudo é gravado junto: se algo der errado, nada entra pela metade. No fim, dá para anexar a nota
+(PDF, foto ou XML) à conta. Ela vai no pacote do contador. A compra de mercadoria não conta como
+despesa do mês: o custo entra quando o produto é vendido.
+
+![Receber mercadoria: o que chegou](img/12-receber-mercadoria.png)
+
+![Receber mercadoria: pagamento](img/12-receber-pagamento.png)
+
+![Mercadoria recebida](img/12-mercadoria-recebida.png)
+
 ## Ficha do produto e estoque
 
 ![Ficha do produto](img/12-produto.png)

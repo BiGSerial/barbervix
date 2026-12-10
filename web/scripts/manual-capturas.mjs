@@ -276,7 +276,7 @@ await step('caixa', async () => {
     await call('POST', `${O}/cash-sessions/${current.session.id}/close`, { request_id: crypto.randomUUID(), counts: expected.map((r) => ({ method_id: r.method_id, informed_cents: r.expected_cents })) })
   }
   await owner.goto(`${base}/caixa`); await shot(owner, '09-caixa-fechado')
-  await owner.getByLabel('Fundo de troco').fill('100,00')
+  await owner.getByLabel('Dinheiro na gaveta (troco)').fill('100,00')
   await owner.getByRole('button', { name: 'Abrir caixa' }).click(); await settle(owner, 800)
   await shot(owner, '09-caixa-aberto')
   await owner.getByRole('button', { name: /Receber/ }).first().click(); await settle(owner, 800)
@@ -315,12 +315,18 @@ await step('detalhe do pagamento (1.22)', async () => {
 await step('fechar caixa', async () => {
   await owner.goto(`${base}/caixa`); await settle(owner)
   await owner.getByRole('button', { name: 'Fechar caixa' }).click(); await owner.waitForTimeout(600)
+  // 1.34: passo a passo, com o somador de notas e moedas
+  await owner.getByRole('button', { name: 'Contar notas e moedas' }).click()
+  await owner.getByLabel('Quantidade de R$ 50,00').fill('2'); await owner.getByLabel('Quantidade de R$ 20,00').fill('3'); await owner.getByLabel('Quantidade de R$ 5,00').fill('4')
   await shot(owner, '09-fechar-caixa')
   await owner.keyboard.press('Escape')
   const { session } = await call('GET', `${O}/cash?unit_id=${unit}`)
   const { expected } = await call('GET', `${O}/cash-sessions/${session.id}`)
   await call('POST', `${O}/cash-sessions/${session.id}/close`, { request_id: crypto.randomUUID(), counts: expected.map((r) => ({ method_id: r.method_id, informed_cents: r.expected_cents })) })
   await owner.reload(); await shot(owner, '09-caixa-historico', { fullPage: true })
+  await owner.getByRole('button', { name: /Sem diferença|Diferença/ }).first().click(); await settle(owner, 600)
+  await shot(owner, '09-fechamento-resultado')
+  await owner.keyboard.press('Escape')
 })
 
 // ---------------------------------------------------------------- 1.8 / 1.14 / 1.15 — comissão, conta do profissional e acerto
@@ -347,10 +353,16 @@ await step('comissões e acerto', async () => {
   await shot(owner, '10-vale')
   await d.getByRole('button', { name: 'Registrar' }).click(); await settle(owner)
   await shot(owner, '10-comissoes') // com duas semanas de histórico (S4) a página inteira fica longa demais
-  await owner.getByRole('button', { name: 'Novo acerto' }).click(); await owner.waitForTimeout(500)
-  await owner.getByRole('dialog').last().getByLabel('Profissional').selectOption(pros['João S.']); await settle(owner, 1200)
+  // 1.34: pagar profissional em 3 passos
+  await owner.getByRole('button', { name: 'Pagar profissional' }).first().click(); await owner.waitForTimeout(500)
+  const pay = owner.getByRole('dialog').last()
+  await pay.getByText('João S.', { exact: true }).click()
+  await pay.getByRole('button', { name: 'Continuar' }).click(); await settle(owner, 1200)
   await shot(owner, '10-acerto')
-  await owner.getByRole('dialog').last().getByRole('button', { name: 'Emitir recibo' }).click(); await settle(owner, 1000)
+  await pay.getByRole('button', { name: 'Continuar' }).click(); await owner.waitForTimeout(300)
+  await pay.getByRole('button', { name: 'Gerar recibo' }).click(); await settle(owner, 1000)
+  await shot(owner, '10-recibo-gerado')
+  await pay.getByRole('button', { name: 'Concluir' }).click(); await settle(owner)
 })
 await step('meus ganhos e assinatura', async () => {
   await pro.goto(`${proBase}/meus-ganhos`); await settle(pro, 1000); await dismiss(pro)
@@ -387,6 +399,25 @@ await step('produtos', async () => {
   await shot(owner, '12-precos')
   await owner.keyboard.press('Escape')
 })
+// 1.34: receber mercadoria da nota do fornecedor, com a conta da compra
+await step('receber mercadoria', async () => {
+  await owner.goto(`${base}/produtos?receber=1`); await settle(owner)
+  const dlg = owner.getByRole('dialog').last()
+  await dlg.getByLabel('Número da nota (opcional)').fill('4521')
+  await dlg.getByRole('button', { name: 'Continuar' }).click(); await owner.waitForTimeout(300)
+  for (const term of ['Pomada', 'Óleo']) {
+    await dlg.getByLabel('Buscar produto').fill(term); await settle(owner, 900)
+    await dlg.locator('ul.absolute button').first().click(); await owner.waitForTimeout(400)
+  }
+  await dlg.getByLabel('Quantidade').nth(0).fill('12'); await dlg.getByLabel('Valor pago (total)').nth(0).fill('19990')
+  await dlg.getByLabel('Quantidade').nth(1).fill('6'); await dlg.getByLabel('Valor pago (total)').nth(1).fill('12000')
+  await shot(owner, '12-receber-mercadoria')
+  await dlg.getByRole('button', { name: 'Continuar' }).click(); await owner.waitForTimeout(300)
+  await shot(owner, '12-receber-pagamento')
+  await dlg.getByRole('button', { name: 'Dar entrada' }).click(); await settle(owner, 1000)
+  await shot(owner, '12-mercadoria-recebida')
+  await dlg.getByRole('button', { name: 'Concluir' }).click()
+})
 
 // ---------------------------------------------------------------- 1.16 — ficha técnica e margem
 await step('ficha técnica', async () => {
@@ -420,14 +451,13 @@ await step('histórico', async () => {
 // ---------------------------------------------------------------- 1.23 — financeiro
 // Financeiro (1.23): contas a pagar e gastos fixos (cenário da demonstração).
 await step('financeiro (1.23)', async () => {
-  await owner.goto(`${base}/financeiro`); await settle(owner)
-  await owner.getByRole('tab', { name: 'Contas a pagar', exact: true }).click(); await settle(owner, 800) // desde a 1.25 a tela abre no Painel
+  await owner.goto(`${base}/financeiro?area=accounts&ver=payable`); await settle(owner, 800) // a tela abre no Resumo
   await shot(owner, '16-contas-a-pagar', { fullPage: true })
   await owner.getByRole('button', { name: /Salário da recepção/ }).first().click(); await owner.waitForTimeout(800)
   await owner.getByRole('button', { name: 'Pagar', exact: true }).click(); await owner.waitForTimeout(600)
   await shot(owner, '16-pagar-conta')
   await owner.keyboard.press('Escape'); await owner.keyboard.press('Escape')
-  await owner.getByRole('tab', { name: 'Gastos fixos' }).click(); await settle(owner)
+  await owner.goto(`${base}/financeiro?area=accounts&ver=recurring`); await settle(owner)
   await shot(owner, '16-gastos-fixos')
 })
 
@@ -439,16 +469,16 @@ const tall = async (p, name, height = 1500) => {
   await p.setViewportSize(DESKTOP.viewport)
 }
 await step('erp financeiro', async () => {
-  await owner.goto(`${base}/financeiro`); await settle(owner)
-  for (const [tab, name, h] of [['Painel', '17-painel', 1500], ['DRE e caixa', '17-dre', 1700], ['Contas a receber', '17-contas-a-receber', 800],
-    ['Lançamentos', '17-lancamentos', 800], ['Conciliação', '17-conciliacao', 800], ['Documentos', '17-documentos', 800], ['Contas e plano', '17-contas-e-plano', 1400]]) {
-    await owner.getByRole('tab', { name: tab, exact: true }).click(); await settle(owner, 800)
+  // Áreas e seções pelo endereço (?area=…&ver=…), o mesmo que os atalhos do Resumo usam.
+  for (const [where, name, h] of [['', '17-painel', 1650], ['area=more&ver=dre', '17-dre', 1700], ['area=accounts&ver=receivable', '17-contas-a-receber', 800],
+    ['area=more&ver=ledger', '17-lancamentos', 800], ['area=more&ver=reconciliation', '17-conciliacao', 800], ['area=accountant&ver=documents', '17-documentos', 800],
+    ['area=more&ver=setup', '17-contas-e-plano', 1400]]) {
+    await owner.goto(`${base}/financeiro${where ? `?${where}` : ''}`); await settle(owner, 800)
     await tall(owner, name, h)
   }
 })
 await step('fechamento e pacote', async () => {
-  await owner.goto(`${base}/financeiro`); await settle(owner)
-  await owner.getByRole('tab', { name: 'Fechamento', exact: true }).click(); await settle(owner, 1000)
+  await owner.goto(`${base}/financeiro?area=accountant&ver=closing`); await settle(owner, 1000)
   await tall(owner, '18-fechamento', 1100)
   await owner.getByRole('button', { name: 'Gerar pacote' }).click({ timeout: 3000 }).catch(() => {})
   await owner.getByText('Pronto', { exact: true }).first().waitFor({ timeout: 30000 }).catch(() => {})
@@ -463,8 +493,7 @@ await step('nfse', async () => {
   const view = await call('GET', `${O}/fiscal/nfse?fiscal_entity_id=${entity.id}&month=${month}`)
   const candidate = view.candidates.find((c) => !c.blocked)
   if (candidate && view.documents.length === 0) await call('POST', `${O}/fiscal/nfse/documents`, { tab_id: candidate.tab_id })
-  await owner.goto(`${base}/financeiro`); await settle(owner)
-  await owner.getByRole('tab', { name: 'NFS-e', exact: true }).click(); await settle(owner, 1000)
+  await owner.goto(`${base}/financeiro?area=nfse`); await settle(owner, 1000)
   await tall(owner, '19-nfse', 1300)
   await owner.getByRole('button', { name: 'Configurar' }).click(); await settle(owner, 500)
   await tall(owner, '19-nfse-configuracao', 1300)

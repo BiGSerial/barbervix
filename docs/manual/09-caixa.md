@@ -8,14 +8,18 @@
 
 ## Abrir o caixa
 
-Conte o dinheiro da gaveta (o **fundo de troco**) e toque em **Abrir caixa**. Cada unidade tem um
-caixa aberto por vez. As comandas que esperam pagamento já aparecem abaixo.
+Conte o dinheiro que já está na gaveta para dar troco e toque em **Abrir caixa**. Para não errar a
+soma, toque em **Contar notas e moedas** e digite quantas notas e moedas há de cada valor: o total sai
+sozinho. Cada unidade tem um caixa aberto por vez. As comandas que esperam pagamento já aparecem abaixo.
+
+> Atalho: em **Início → Rotina → Abrir ou fechar o caixa**.
 
 ![Caixa fechado](img/09-caixa-fechado.png)
 
 ![Caixa aberto](img/09-caixa-aberto.png)
 
-Com o caixa aberto há **Reforço** (entra dinheiro) e **Sangria** (sai dinheiro), sempre com motivo.
+Com o caixa aberto há **Colocar dinheiro** (reforço de troco) e **Tirar dinheiro** (sangria, por
+exemplo para depositar), sempre com motivo.
 A gerência vê o **esperado por forma**. A recepção não vê, para a conferência do fechamento ser às
 cegas.
 
@@ -51,9 +55,18 @@ Funciona também nos fechamentos anteriores: abra o fechamento e toque no pagame
 
 ## Fechar o caixa
 
-Toque em **Fechar caixa** e informe o que foi **contado**: o dinheiro da gaveta e o total de cada
-forma nos relatórios da maquininha e do Pix. O sistema compara com o esperado. Se houver diferença,
-pede uma justificativa.
+Toque em **Fechar caixa**. São três passos:
+1. **Dinheiro da gaveta:** tire todo o dinheiro, incluindo o troco do começo, e conte (dá para usar
+   **Contar notas e moedas**).
+2. **Cartão e Pix:** abra o relatório do dia na maquininha e o aplicativo do banco e digite o total de
+   cada forma.
+3. **Conferir e fechar:** confira os valores e toque em **Fechar o caixa**.
+
+Quem fecha não vê o valor esperado (contagem às cegas). Se algum valor não bater, o sistema avisa em
+qual forma e pede uma explicação; dá para voltar e contar de novo. No fim aparece o resultado de cada
+forma: **Bateu**, **Sobrou** ou **Faltou**.
+
+![Resultado do fechamento](img/09-fechamento-resultado.png)
 
 ![Fechar caixa](img/09-fechar-caixa.png)
 

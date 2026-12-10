@@ -54,6 +54,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.33c | Self-Checkout PWA e fila de terminais — implementado com mocks, **não homologado** | Cliente solicita pagamento presencial no celular |
 | 1.33d | QR dinâmico e Pix copia e cola — implementado com mocks, **não homologado** | Cliente paga no app bancário, quando canal homologado |
 | 1.33e | Conciliação da operadora — consulta periódica e exceções implementadas; taxas/liquidação reais **pendentes** | Aprovação, taxas e liquidação diferenciadas |
+| 1.34 | **[Experiência simples](1.34-experiencia-simples.md)** — financeiro em linguagem de dono, menu em grupos, telas ajustadas ao dispositivo, fluxos guiados (caixa, receber mercadoria, pagar profissional, contador) (testado) | Dono leigo opera a rotina sem ajuda |
 | 1.33f | Homologação e piloto — **bloqueado** (credenciais, conta, maquininha, contrato) | Integração opcional liberada após validações |
 
 Fundação e critérios: [BarberVix Contábil](contabil.md). As entregas 1.24a/b/c antecedem a finalização de 1.24 e 1.25; numeração proposta, sem alterar o status das entregas concluídas.

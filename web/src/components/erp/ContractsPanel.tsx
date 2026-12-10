@@ -75,16 +75,22 @@ function ContractModal({ orgId, professionalId, kinds, periods, onClose, onSaved
   })
   const errs = fieldErrors(save.error)
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title="Novo vínculo" description="Vale a partir da data de início; o vínculo vigente termina na véspera. Acertos já emitidos não mudam.">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <SelectField label="Tipo" value={form.kind} onChange={(e) => set('kind', e.target.value)} error={errs.kind}>
-          {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-        </SelectField>
+    <Modal open onOpenChange={(o) => !o && onClose()} title="Novo vínculo" description="Vale a partir da data de início; o vínculo vigente termina na véspera. Acertos já emitidos não mudam." size="md"
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="contract-form" loading={save.isPending}>Registrar</Button>
+      </>}>
+      <form id="contract-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField label="Tipo" value={form.kind} onChange={(e) => set('kind', e.target.value)} error={errs.kind}>
+            {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+          </SelectField>
+          <TextField label="Referência do contrato (opcional)" maxLength={80} value={form.reference} onChange={(e) => set('reference', e.target.value)} error={errs.reference} />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Início" type="date" required value={form.starts_on} onChange={(e) => set('starts_on', e.target.value)} error={errs.starts_on} />
           <TextField label="Assinado em (opcional)" type="date" value={form.signed_on} onChange={(e) => set('signed_on', e.target.value)} error={errs.signed_on} />
         </div>
-        <TextField label="Referência do contrato (opcional)" maxLength={80} value={form.reference} onChange={(e) => set('reference', e.target.value)} error={errs.reference} />
         {form.kind === 'partner' && (
           <TextField label="Homologação da parceria (data)" type="date" value={form.union_registered_on} hint="Sem ela, os valores seguem como comissão até a regularização."
             onChange={(e) => set('union_registered_on', e.target.value)} error={errs.union_registered_on} />
@@ -100,10 +106,6 @@ function ContractModal({ orgId, professionalId, kinds, periods, onClose, onSaved
         )}
         <TextField label="Observação (opcional)" maxLength={300} value={form.notes} onChange={(e) => set('notes', e.target.value)} error={errs.notes} />
         {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="submit" loading={save.isPending}>Registrar</Button>
-        </div>
       </form>
     </Modal>
   )

@@ -265,6 +265,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('products/{product}', [ProductController::class, 'show'])->whereUuid('product');
                 Route::patch('products/{product}', [ProductController::class, 'update'])->whereUuid('product');
                 Route::post('products/{product}/stock', [ProductController::class, 'stock'])->whereUuid('product');
+                Route::post('products/receive', [ProductController::class, 'receive']); // 1.34: mercadoria da nota de compra
                 Route::put('products/{product}/minimum', [ProductController::class, 'minimum'])->whereUuid('product');
 
                 Route::get('commissions', [CommissionController::class, 'statement']);

@@ -45,7 +45,7 @@ export function ReceivablesTab({ orgId, unitId }: { orgId: string; unitId: strin
   return (
     <div className="flex flex-col gap-4">
       {meta && (
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
           <Stat label="Atrasados" value={meta.summary.overdue.label} hint={`${meta.summary.overdue.count} lançamento(s)`} tone={meta.summary.overdue.count > 0 ? 'danger' : undefined} />
           <Stat label="Próximos 7 dias" value={meta.summary.next_7_days.label} hint={`${meta.summary.next_7_days.count} lançamento(s)`} />
           <Stat label="Pendente" value={meta.summary.pending.label} hint={`${meta.summary.pending.count} lançamento(s)`} />

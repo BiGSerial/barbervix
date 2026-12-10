@@ -85,7 +85,7 @@ export function LedgerTab({ orgId, unitId, units }: { orgId: string; unitId: str
         )}
       </div>
       {meta && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
           <Stat label="Efeito no resultado" value={meta.totals.result_label} hint="Receitas menos custos e despesas" />
           <Stat label="Efeito no caixa" value={meta.totals.cash_label} hint="Entradas menos saídas" />
           <Stat label="Lançamentos" value={String(meta.totals.count)} hint={meta.truncated ? 'Mostrando os 500 mais recentes' : undefined} />
@@ -152,41 +152,47 @@ function ManualEntryModal({ orgId, units, natures, onClose }: { orgId: string; u
   const errs = fieldErrors(save.error)
   const accounts = (setup.data?.financial_accounts ?? []).filter((a) => a.active && (a.unit_id === null || a.unit_id === form.unit_id))
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title="Novo lançamento" description="Aporte, empréstimo, pró-labore, distribuição de lucros, outras receitas e despesas, ajustes.">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        {units.length > 1 && (
-          <SelectField label="Unidade" value={form.unit_id} onChange={(e) => set('unit_id', e.target.value)}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectField>
-        )}
-        <SelectField label="Natureza" value={form.nature} onChange={(e) => set('nature', e.target.value)} error={errs.nature}>
-          {natures.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
-        </SelectField>
+    <Modal open onOpenChange={(o) => !o && onClose()} title="Novo lançamento" description="Aporte, empréstimo, pró-labore, distribuição de lucros, outras receitas e despesas, ajustes." size="md"
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="ledger-entry-form" loading={save.isPending}>Registrar</Button>
+      </>}>
+      <form id="ledger-entry-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        <div className={cx('grid gap-4', units.length > 1 && 'sm:grid-cols-2')}>
+          {units.length > 1 && (
+            <SelectField label="Unidade" value={form.unit_id} onChange={(e) => set('unit_id', e.target.value)}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectField>
+          )}
+          <SelectField label="Natureza" value={form.nature} onChange={(e) => set('nature', e.target.value)} error={errs.nature}>
+            {natures.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
+          </SelectField>
+        </div>
         {(form.nature === 'adjustment') && (
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField label="Sentido" value={form.direction} onChange={(e) => set('direction', e.target.value)}><option value="in">Entrada / a favor</option><option value="out">Saída / contra</option></SelectField>
             <SelectField label="Ajusta" value={form.effect} onChange={(e) => set('effect', e.target.value)}><option value="cash">Saldo de caixa</option><option value="result">Resultado</option></SelectField>
           </div>
         )}
-        <TextField label="Descrição" value={form.description} required maxLength={120} onChange={(e) => set('description', e.target.value)} error={errs.description} />
-        <MoneyField label="Valor" cents={form.amount_cents} onChange={(v) => set('amount_cents', v)} error={errs.amount_cents} />
+        <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+          <TextField label="Descrição" value={form.description} required maxLength={120} onChange={(e) => set('description', e.target.value)} error={errs.description} />
+          <MoneyField label="Valor" cents={form.amount_cents} onChange={(v) => set('amount_cents', v)} error={errs.amount_cents} />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label={accrual ? 'Data (competência)' : 'Data'} type="date" value={form.occurred_on} required onChange={(e) => set('occurred_on', e.target.value)} error={errs.occurred_on} />
           {accrual && <TextField label="Recebido/pago em (opcional)" type="date" value={form.settled_on} onChange={(e) => set('settled_on', e.target.value)} error={errs.settled_on} />}
         </div>
-        <SelectField label="Conta financeira (opcional)" value={form.financial_account_id} onChange={(e) => set('financial_account_id', e.target.value)} error={errs.financial_account_id}>
-          <option value="">Não informada</option>
-          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </SelectField>
-        {(setup.data?.cost_centers.length ?? 0) > 0 && (
-          <SelectField label="Centro de custo (opcional)" value={form.cost_center_id} onChange={(e) => set('cost_center_id', e.target.value)}>
-            <option value="">Nenhum</option>
-            {setup.data?.cost_centers.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+        <div className={cx('grid gap-4', (setup.data?.cost_centers.length ?? 0) > 0 && 'sm:grid-cols-2')}>
+          <SelectField label="Conta financeira (opcional)" value={form.financial_account_id} onChange={(e) => set('financial_account_id', e.target.value)} error={errs.financial_account_id}>
+            <option value="">Não informada</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </SelectField>
-        )}
-        {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="submit" loading={save.isPending}>Registrar</Button>
+          {(setup.data?.cost_centers.length ?? 0) > 0 && (
+            <SelectField label="Centro de custo (opcional)" value={form.cost_center_id} onChange={(e) => set('cost_center_id', e.target.value)}>
+              <option value="">Nenhum</option>
+              {setup.data?.cost_centers.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+            </SelectField>
+          )}
         </div>
+        {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
       </form>
     </Modal>
   )

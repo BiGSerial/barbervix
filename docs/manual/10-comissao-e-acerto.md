@@ -47,14 +47,19 @@ Tudo fica **em aberto** na conta e entra no próximo acerto.
 
 ## Acerto e recibo (gerência)
 
-1. Toque em **Novo acerto** e escolha o profissional.
-2. O sistema mostra a prévia:
-   - comissão liberada;
-   - bônus, vales e consumo;
-   - **valor líquido** a pagar.
-3. Informe como você pagou (só registro) e toque em **Emitir recibo**.
+Toque em **Pagar profissional** (no topo de Comissões, ao lado do nome de cada profissional ou em
+**Início → Rotina**). São três passos:
+1. **Quem vai receber:** escolha o profissional e até que dia pagar.
+2. **Confira o valor:** o valor a pagar aparece em destaque, com a conta feita: comissão dos
+   atendimentos, bônus, vales já adiantados e produtos que ele pegou da loja.
+3. **Como você pagou:** Pix, dinheiro, transferência ou outra (só registro) e a data.
 
-![Novo acerto](img/10-acerto.png)
+Toque em **Gerar recibo**. No fim, **Baixar PDF para imprimir** traz o recibo pronto; o profissional
+também pode assinar pelo próprio celular.
+
+![Pagar profissional: confira o valor](img/10-acerto.png)
+
+![Recibo gerado](img/10-recibo-gerado.png)
 
 O recibo é numerado (R-000001…). O conteúdo fica congelado e recebe uma impressão digital (código de
 verificação).

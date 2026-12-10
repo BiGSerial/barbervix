@@ -126,6 +126,14 @@ final class BuildHome
             $actions[] = ['key' => 'add_unit', 'label' => 'Nova unidade', 'path' => 'unidades?novo=1'];
         }
 
+        // 1.34: tarefas de rotina do dono, cada uma abre um passo a passo.
+        $routine = array_values(array_filter([
+            $this->context->can(Permission::CashOperate) ? ['key' => 'cash', 'label' => 'Abrir ou fechar o caixa', 'hint' => 'Contar o troco de manhã e conferir a gaveta no fim do dia.', 'path' => 'caixa'] : null,
+            $this->context->can(Permission::StockManage) ? ['key' => 'receive_goods', 'label' => 'Receber mercadoria', 'hint' => 'Chegou compra do fornecedor? Dê entrada nos produtos e lance a conta.', 'path' => 'produtos?receber=1'] : null,
+            $this->context->can(Permission::CommissionsManage) ? ['key' => 'pay_professional', 'label' => 'Pagar profissional', 'hint' => 'O sistema calcula o valor e gera o recibo para assinar.', 'path' => 'comissoes?pagar=1'] : null,
+            $this->context->can(Permission::AccountingClose) ? ['key' => 'accountant', 'label' => 'Entregar o mês ao contador', 'hint' => 'Conferir, encerrar e liberar o pacote do mês.', 'path' => 'financeiro?area=accountant&ver=closing'] : null,
+        ]));
+
         $stats = [];
         if ($this->context->can(Permission::AgendaView)) {
             $accessible = $this->context->accessibleUnitIds();
@@ -165,6 +173,7 @@ final class BuildHome
                 'total' => count($steps),
             ],
             'quick_actions' => $actions,
+            'routine' => $routine,
             'stats' => $stats,
         ];
     }

@@ -9,6 +9,7 @@ import { useCurrentOrg } from '../auth/session'
 import { MoneyField } from '../components/forms'
 import { Modal, Sheet } from '../components/overlay'
 import { TabSheet } from '../components/tabs/TabSheet'
+import { ClosedSummary, CloseCashWizard, OpenCashCard } from '../components/cash/CashFlows'
 import { Badge, Button, Card, EmptyState, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { useDocumentTitle } from '../lib/hooks'
@@ -43,8 +44,8 @@ export function CashPage() {
       <PageHeader title="Caixa" description={data?.notice ?? 'Formas de pagamento apenas registradas pelo caixa.'}
         action={session && (
           <div className="flex flex-wrap gap-2">
-            {session.allowed_actions?.includes('supply') && <Button variant="secondary" icon={<ArrowDownToLine className="size-4" aria-hidden />} onClick={() => setMovement('supply')}>Reforço</Button>}
-            {session.allowed_actions?.includes('withdrawal') && <Button variant="secondary" icon={<ArrowUpFromLine className="size-4" aria-hidden />} onClick={() => setMovement('withdrawal')}>Sangria</Button>}
+            {session.allowed_actions?.includes('supply') && <Button variant="secondary" icon={<ArrowDownToLine className="size-4" aria-hidden />} onClick={() => setMovement('supply')}>Colocar dinheiro</Button>}
+            {session.allowed_actions?.includes('withdrawal') && <Button variant="secondary" icon={<ArrowUpFromLine className="size-4" aria-hidden />} onClick={() => setMovement('withdrawal')}>Tirar dinheiro</Button>}
             {session.allowed_actions?.includes('close') && <Button icon={<Lock className="size-4" aria-hidden />} onClick={() => setClosing(true)}>Fechar caixa</Button>}
           </div>
         )} />
@@ -56,17 +57,17 @@ export function CashPage() {
 
       {state.isPending ? <Skeleton className="h-64 w-full rounded-2xl" /> : state.error ? <ErrorAlert error={state.error} /> : data && (
         <div className="flex flex-col gap-6">
-          {!session ? <OpenCash orgId={org.id} unitId={data.unit.id} onOpened={refresh} /> : (
+          {!session ? <OpenCashCard orgId={org.id} unitId={data.unit.id} onOpened={refresh} /> : (
             <Card className="flex flex-wrap items-center gap-4 p-4">
               <span className="grid size-11 place-items-center rounded-xl bg-success-soft text-success"><Unlock className="size-5" aria-hidden /></span>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-ink">Caixa aberto</p>
-                <p className="text-sm text-muted">por {session.opened_by} em {session.opened_label} · fundo de troco {session.opening_label}</p>
+                <p className="text-sm text-muted">por {session.opened_by} em {session.opened_label} · começou com {session.opening_label} de troco</p>
               </div>
             </Card>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[1.1fr_1fr]">
             <section>
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted">Aguardando pagamento <Badge>{data.pending_tabs.length}</Badge></h2>
               <Card>
@@ -131,28 +132,9 @@ export function CashPage() {
 
       {tabId && <TabSheet orgId={org.id} tabId={tabId} onClose={() => { setParams({}, { replace: true }); refresh() }} />}
       {movement && session && <MovementDialog orgId={org.id} sessionId={session.id} kind={movement} onClose={() => setMovement(null)} onDone={() => { setMovement(null); refresh() }} />}
-      {closing && session && <CloseCashSheet orgId={org.id} session={session} onClose={() => setClosing(false)} onClosed={(s) => { setClosing(false); setClosed(s); refresh() }} />}
+      {closing && session && <CloseCashWizard orgId={org.id} session={session} onClose={() => setClosing(false)} onClosed={(s) => { setClosing(false); setClosed(s); refresh() }} />}
       {closed && <ClosedReport session={closed} onClose={() => setClosed(null)} onOpenTab={(id) => { setClosed(null); setParams({ comanda: id }, { replace: true }) }} />}
     </>
-  )
-}
-
-function OpenCash({ orgId, unitId, onOpened }: { orgId: string; unitId: string; onOpened: () => void }) {
-  const [cents, setCents] = useState<number | null>(null)
-  const open = useMutation({
-    mutationFn: () => api.post(`/organizations/${orgId}/cash/open`, { unit_id: unitId, opening_cents: cents ?? 0 }),
-    onSuccess: () => { toast.success('Caixa aberto.'); onOpened() },
-  })
-  return (
-    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end">
-      <div className="flex-1">
-        <h2 className="font-display text-xl font-semibold text-ink">Abrir o caixa</h2>
-        <p className="text-sm text-muted">Conte o dinheiro da gaveta (fundo de troco) antes de começar.</p>
-        <ErrorAlert error={open.error} className="mt-3" />
-      </div>
-      <div className="w-full sm:w-56"><MoneyField label="Fundo de troco" cents={cents} onChange={setCents} /></div>
-      <Button icon={<Unlock className="size-4" aria-hidden />} loading={open.isPending} onClick={() => open.mutate()}>Abrir caixa</Button>
-    </Card>
   )
 }
 
@@ -165,7 +147,8 @@ function MovementDialog({ orgId, sessionId, kind, onClose, onDone }: { orgId: st
   })
   const fields = save.error instanceof ApiError ? save.error.fields : {}
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title={kind === 'supply' ? 'Reforço (entra dinheiro)' : 'Sangria (sai dinheiro)'}>
+    <Modal open onOpenChange={(o) => !o && onClose()} title={kind === 'supply' ? 'Colocar dinheiro na gaveta' : 'Tirar dinheiro da gaveta'}
+      description={kind === 'supply' ? 'Reforço: quando você põe mais troco no caixa.' : 'Sangria: quando você tira dinheiro do caixa, por exemplo para depositar ou pagar uma conta.'}>
       <div className="flex flex-col gap-4">
         {save.error instanceof ApiError && !Object.keys(fields).length && <ErrorAlert error={save.error} />}
         <MoneyField label="Valor" cents={cents} onChange={setCents} error={fields.amount_cents} />
@@ -174,41 +157,6 @@ function MovementDialog({ orgId, sessionId, kind, onClose, onDone }: { orgId: st
           <Button loading={save.isPending} disabled={!cents || reason.trim().length < 3} onClick={() => save.mutate()}>Registrar</Button></div>
       </div>
     </Modal>
-  )
-}
-
-function CloseCashSheet({ orgId, session, onClose, onClosed }: { orgId: string; session: CashSessionView; onClose: () => void; onClosed: (s: CashSessionView) => void }) {
-  const methods = session.methods_to_count ?? []
-  const [informed, setInformed] = useState<Record<string, number | null>>({})
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  const [requestId] = useState(() => crypto.randomUUID())
-  const close = useMutation({
-    mutationFn: () => api.post<{ data: CashSessionView }>(`/organizations/${orgId}/cash-sessions/${session.id}/close`, {
-      request_id: requestId,
-      counts: methods.map((m) => ({ method_id: m.id, informed_cents: informed[m.id] ?? 0, justification: notes[m.id]?.trim() || null })),
-    }),
-    onSuccess: (res) => { toast.success('Caixa fechado.'); onClosed(res.data) },
-  })
-  const fields = close.error instanceof ApiError ? close.error.fields : {}
-  return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title="Fechar caixa" description="Conte o dinheiro e some os relatórios da maquininha e do Pix. O sistema compara depois."
-      footer={<><Button variant="secondary" onClick={onClose}>Voltar</Button><Button icon={<Lock className="size-4" aria-hidden />} loading={close.isPending} onClick={() => close.mutate()}>Fechar caixa</Button></>}>
-      <div className="flex flex-col gap-5">
-        {close.error instanceof ApiError && <ErrorAlert error={close.error} />}
-        {methods.map((m) => {
-          const needs = fields[`counts.${m.id}.justification`]
-          return (
-            <div key={m.id} className="flex flex-col gap-2 rounded-2xl border border-line p-3">
-              <MoneyField label={m.kind === 'cash' ? `${m.name} contado na gaveta` : `${m.name} (relatório/extrato)`} cents={informed[m.id] ?? null}
-                onChange={(v) => setInformed({ ...informed, [m.id]: v })} error={fields[`counts.${m.id}.informed_cents`]} />
-              {(needs || notes[m.id] !== undefined) && (
-                <TextField label="Justificativa da diferença" maxLength={200} value={notes[m.id] ?? ''} onChange={(e) => setNotes({ ...notes, [m.id]: e.target.value })} error={needs} />
-              )}
-            </div>
-          )
-        })}
-      </div>
-    </Sheet>
   )
 }
 
@@ -249,7 +197,9 @@ function Movements({ session, onOpenTab }: { session: CashSessionView; onOpenTab
 function ClosedReport({ session, onClose, onOpenTab }: { session: CashSessionView; onClose: () => void; onOpenTab: (tabId: string) => void }) {
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title="Fechamento do caixa" description={`${session.opened_label} → ${session.closed_label} · ${session.closed_by ?? ''}`}>
-      <table className="w-full text-sm">
+      <ClosedSummary session={session} />
+      <details className="mt-4 text-sm"><summary className="cursor-pointer font-medium text-ink">Ver tabela completa</summary>
+      <table className="mt-2 w-full text-sm">
         <thead><tr className="text-left text-muted"><th className="py-2">Forma</th><th className="text-right">Esperado</th><th className="text-right">Informado</th><th className="text-right">Diferença</th></tr></thead>
         <tbody className="divide-y divide-line">
           {session.counts?.map((c) => (
@@ -262,6 +212,7 @@ function ClosedReport({ session, onClose, onOpenTab }: { session: CashSessionVie
           ))}
         </tbody>
       </table>
+      </details>
       <p className="mt-4 text-xs text-muted">Formas informadas pelo caixa. Sem integração bancária: diferenças devem ser conferidas na maquininha e no extrato.</p>
       <h3 className="mb-2 mt-6 font-semibold text-ink">Movimento</h3>
       <div className="rounded-xl border border-line"><Movements session={session} onOpenTab={onOpenTab} /></div>

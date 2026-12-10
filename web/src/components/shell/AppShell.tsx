@@ -68,8 +68,10 @@ export function OrgLayout() {
 
   if (!org || !me.data) return <Navigate to="/" replace />
 
-  const main = org.navigation.filter((n) => n.section === 'main')
-  const settings = org.navigation.filter((n) => n.section === 'settings')
+  // Grupos na ordem que o servidor mandou; o primeiro (dia a dia) alimenta a barra do celular.
+  const groups = groupNav(org.navigation)
+  const main = groups[0]?.section === 'main' ? groups[0].items : []
+  const rest = org.navigation.filter((n) => n.section !== 'main')
   const multiOrg = me.data.organizations.length > 1 || me.data.invitations.length > 0
   const base = `/o/${org.id}`
 
@@ -124,13 +126,7 @@ export function OrgLayout() {
           </button>
         </div>
         <nav aria-label="Principal" className="mt-4 flex-1 overflow-y-auto px-3">
-          <NavList items={main} base={base} />
-          {settings.length > 0 && (
-            <>
-              <p className="mb-1 mt-6 px-3 text-xs font-semibold uppercase tracking-wide text-muted">Configurações</p>
-              <NavList items={settings} base={base} />
-            </>
-          )}
+          <NavGroups groups={groups} base={base} />
         </nav>
         <div className="border-t border-line p-3">
           {userMenu('top', 'start')}
@@ -148,7 +144,7 @@ export function OrgLayout() {
         {userMenu('bottom', 'end')}
       </header>
 
-      <main id="conteudo" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+      <main id="conteudo" className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10 2xl:max-w-[104rem] 2xl:px-14">
         {!online && (
           <p role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-warn-soft p-3 text-sm text-ink">
             <CloudOff className="size-4 text-warn" aria-hidden /> Sem internet. O que você fizer aqui pode não ser salvo.
@@ -175,7 +171,7 @@ export function OrgLayout() {
               </NavLink>
             </li>
           ))}
-          {(main.length > 4 || settings.length > 0) && (
+          {(main.length > 4 || rest.length > 0) && (
             <li className="flex-1">
               <button onClick={() => setMoreOpen(true)} className="flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium text-muted">
                 <MenuIcon className="size-6" aria-hidden /> Mais
@@ -187,7 +183,7 @@ export function OrgLayout() {
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen} title="Mais opções">
         <nav aria-label="Mais opções" onClick={() => setMoreOpen(false)}>
-          <NavList items={[...main.slice(4), ...settings]} base={base} />
+          <NavGroups groups={groupNav([...main.slice(4), ...rest])} base={base} />
           <NavLink to={`${base}/preferencias`} className="mt-1 flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-ink hover:bg-surface-2">
             <SlidersHorizontal className="size-5" aria-hidden /> Minhas preferências
           </NavLink>
@@ -214,6 +210,27 @@ function OrgHeader({ org }: { org: MeOrganization }) {
   )
 }
 
+type NavGroup = { section: string; label: string | null; items: NavItem[] }
+
+function groupNav(items: NavItem[]): NavGroup[] {
+  const groups: NavGroup[] = []
+  for (const n of items) {
+    const last = groups.at(-1)
+    if (last?.section === n.section) last.items.push(n)
+    else groups.push({ section: n.section, label: n.section_label, items: [n] })
+  }
+  return groups
+}
+
+function NavGroups({ groups, base }: { groups: NavGroup[]; base: string }) {
+  return groups.map((g, i) => (
+    <section key={g.section} aria-label={g.label ?? undefined} className={cx(i > 0 && 'mt-5')}>
+      {g.label && <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">{g.label}</p>}
+      <NavList items={g.items} base={base} />
+    </section>
+  ))
+}
+
 function NavList({ items, base }: { items: NavItem[]; base: string }) {
   return (
     <ul className="flex flex-col gap-0.5">
@@ -223,7 +240,7 @@ function NavList({ items, base }: { items: NavItem[]; base: string }) {
             to={`${base}/${n.path}`}
             className={({ isActive }) =>
               cx(
-                'flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium transition',
+                'flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium transition',
                 isActive ? 'bg-brand-soft text-brand-text' : 'text-muted hover:bg-surface-2 hover:text-ink',
               )
             }

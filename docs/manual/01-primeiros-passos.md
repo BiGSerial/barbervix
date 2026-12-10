@@ -19,13 +19,29 @@ A tela de Início mostra atalhos para o que você mais faz e um **passo a passo*
 barbearia pronta: marca, localização, horário de funcionamento, serviços, profissionais e
 expedientes. Os passos concluídos aparecem riscados.
 
+Para o dono e a gerência, **Rotina** reúne as tarefas do dia a dia, cada uma com um passo a passo:
+abrir ou fechar o caixa, receber mercadoria, pagar profissional e entregar o mês ao contador. Cada
+pessoa só vê as tarefas que pode fazer.
+
 ![Início no computador](img/01-inicio.png)
 
 No celular, o menu fica na barra de baixo (**Início, Agenda, Fila, Comandas, Mais**).
 
 <img src="img/01-inicio-celular.png" alt="Início no celular" width="320">
 
-O menu muda conforme o perfil: o profissional, por exemplo, não vê Caixa nem Equipe.
+No computador, o menu lateral é dividido em grupos:
+
+- **Dia a dia** (sem título, no topo): Início, Agenda, Fila, Comandas, Caixa e, para quem atende,
+  Meus ganhos e Meus horários;
+- **Cadastros**: Clientes, Serviços, Produtos, Profissionais, Folgas e bloqueios, Contrapartes;
+- **Gestão**: Financeiro, Comissões, Contabilidade, Margem dos serviços, Atendimento;
+- **Configurações**: Unidades, Equipe, Regras de comissão, Empresas (CNPJ), Maquininhas e Pix,
+  Marca da barbearia, Painel da TV, Contingência offline, Histórico.
+
+No celular, a tela **Mais** segue os mesmos grupos.
+
+O menu muda conforme o perfil: o profissional, por exemplo, não vê Caixa nem Equipe. Um grupo
+sem nenhuma tela liberada não aparece.
 
 ## Busca rápida (Ctrl + K)
 

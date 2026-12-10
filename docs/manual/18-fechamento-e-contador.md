@@ -3,11 +3,21 @@
 [← Manual](README.md) · Entregas 1.29–1.31 · Perfis: proprietário e gerente; contador
 
 ## Fechamento mensal
-Em **Financeiro → Fechamento**, escolha o mês e a empresa (CNPJ).
+Em **Financeiro → Contador → Fechar o mês** (ou **Início → Rotina → Entregar o mês ao contador**),
+escolha o mês pelas setas e a empresa (CNPJ). A tela mostra o passo a passo e o botão do próximo
+passo:
 
-O **checklist** mostra o que falta:
-- **Bloqueio** impede encerrar.
-- **Aviso** só alerta.
+1. **Conferir o mês:** o sistema lista o que falta.
+2. **Encerrar:** o mês fica congelado.
+3. **Gerar o pacote:** o ZIP do contador.
+4. **Entregar ao contador:** ele recebe o aviso e baixa pelo portal.
+
+A lista **O que conferir** separa:
+- **Resolver antes de encerrar:** impede o encerramento.
+- **Vale conferir:** só alerta.
+- **Para saber:** informação.
+
+Fotografia, versões e histórico ficam em **Detalhes técnicos**.
 
 **Encerrar o mês** grava uma **versão** com a fotografia dos números e o código SHA-256 dela. Depois
 disso:

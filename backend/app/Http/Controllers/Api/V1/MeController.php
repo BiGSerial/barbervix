@@ -67,6 +67,7 @@ final class MeController extends Controller
                     'label' => $s->label(),
                     'path' => $s->path(),
                     'section' => $s->section(),
+                    'section_label' => $s->sectionLabel(),
                 ], Screen::availableTo($m)),
                 'start_path' => $start?->path(),
                 'membership_id' => $m->id,

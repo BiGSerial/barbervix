@@ -29,7 +29,7 @@ export type Branding = {
   tv_theme: 'dark' | 'light'
 }
 
-export type NavItem = { key: string; label: string; path: string; section: 'main' | 'settings' }
+export type NavItem = { key: string; label: string; path: string; section: string; section_label: string | null }
 
 export type MeOrganization = {
   id: string
@@ -168,6 +168,8 @@ export type HomeData = {
     total: number
   }
   quick_actions: { key: string; label: string; path: string }[]
+  /** 1.34: tarefas de rotina, cada uma abre um passo a passo. */
+  routine: { key: string; label: string; hint: string; path: string }[]
   stats: { key: string; label: string; value: number; path: string }[]
 }
 

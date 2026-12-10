@@ -66,7 +66,7 @@ export function ReconciliationTab({ orgId }: { orgId: string }) {
       {q.data?.meta.can_manage && <ImportBox orgId={orgId} accountId={account} onDone={() => void refresh()} />}
       {q.isPending ? <ListSkeleton /> : d && (
         <>
-          <div className="grid gap-3 sm:grid-cols-5">
+          <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
             <Stat label="Pendentes" value={String(d.summary.pending)} tone={d.summary.pending > 0 ? 'warn' : 'success'} />
             <Stat label="Conferidas" value={String(d.summary.matched)} />
             <Stat label="Ignoradas" value={String(d.summary.ignored)} />

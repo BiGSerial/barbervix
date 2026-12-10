@@ -553,3 +553,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   expresso, auditado no pedido e no download (testado). Contador não tem a permissão por padrão.
 - Encerramentos anteriores (sem dados congelados) não geram pacote: pedem reabrir e encerrar de novo.
 
+
+## 1.34 — Experiência simples e fluxos guiados
+- Receber mercadoria: `stock.manage` + acesso à unidade; conta da compra exige `finance.manage`; custo
+  só com `products.manage` (testado: recepção e profissional recebem 403, nada gravado).
+- Tudo ou nada numa transação: estoque, conta e baixa (testado com baixa recusada por caixa fechado).
+- Produto repetido, inexistente ou de outra barbearia e data no futuro recusados (testado).
+- Número da nota restrito a letras, números, `.`, `/` e `-` (até 30); sem nome do fornecedor na
+  auditoria nem na observação do estoque (pode ser pessoa física).
+- Menu e "Rotina" do Início decididos no servidor por permissão (testado por perfil). Atalhos
+  `?receber=1` e `?pagar=1` só abrem o fluxo; o servidor confere de novo ao gravar.
+- Contagem do caixa segue às cegas; o somador de notas não envia nada além do total.
+- Dependências: `laravel/framework` 13.45 → 13.46 (avisos de segurança de 09/12/2026: injeção de
+  operador em `whereRelation`/`wherePivot`/`whereNot`, `X-Forwarded-Prefix` no TrustProxies e outros);
+  `composer audit` e `npm audit` sem pendências.

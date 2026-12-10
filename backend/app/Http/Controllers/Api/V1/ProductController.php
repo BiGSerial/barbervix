@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Products\ManageStock;
+use App\Actions\Products\ReceiveGoods;
 use App\Actions\Products\RepriceProducts;
 use App\Actions\Products\SaveProduct;
 use App\Actions\Products\UpdatePricingPolicy;
@@ -14,6 +15,7 @@ use App\Domain\Products\RestockForecast;
 use App\Domain\Tabs\TabAccess;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Bill;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductStock;
@@ -62,6 +64,8 @@ final class ProductController extends Controller
                 $this->context->can(Permission::ProductsManage) ? 'pricing' : null, // regras de preço e reajuste em lote (1.20)
                 $this->context->can(Permission::TabsManage) ? 'staff_consumption' : null, // consumo da equipe (1.15)
                 $this->stockAllowed($unit) ? 'stock' : null,
+                // 1.34: receber mercadoria já lançando a conta da compra no financeiro
+                $this->stockAllowed($unit) && $this->context->can(Permission::FinanceManage) ? 'receive_with_bill' : null,
             ])),
         ]]);
     }
@@ -90,6 +94,47 @@ final class ProductController extends Controller
         $model = $save($this->find($product), $this->validated($request, false));
 
         return response()->json(['data' => ProductSearch::row($model, 0, 0, true)]);
+    }
+
+    /** 1.34: receber mercadoria de uma nota de compra, com a conta a pagar opcional. */
+    public function receive(Request $request, ReceiveGoods $receive): JsonResponse
+    {
+        $data = $request->validate([
+            'unit_id' => ['required', 'uuid'],
+            'supplier_id' => ['sometimes', 'nullable', 'uuid'],
+            'invoice_number' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9.\/-]+$/'],
+            'issued_on' => ['required', 'date_format:Y-m-d'],
+            'items' => ['required', 'array', 'min:1', 'max:'.ReceiveGoods::MAX_ITEMS],
+            'items.*.product_id' => ['required', 'uuid'],
+            'items.*.quantity' => ['required', 'integer', 'between:1,9999'],
+            'items.*.total_cost_cents' => ['sometimes', 'nullable', 'integer', 'between:0,10000000'],
+            'bill' => ['sometimes', 'nullable', 'array'],
+            'bill.amount_cents' => ['required_with:bill', 'integer', 'between:1,100000000'],
+            'bill.paid_now' => ['required_with:bill', 'boolean'],
+            'bill.due_on' => ['exclude_if:bill.paid_now,true', 'required_with:bill', 'date_format:Y-m-d'],
+            'bill.method' => ['exclude_unless:bill.paid_now,true', 'required', Rule::in(array_keys(Bill::METHODS))],
+        ], [], ['issued_on' => 'data da nota', 'invoice_number' => 'número da nota', 'items' => 'produtos', 'items.*.quantity' => 'quantidade',
+            'items.*.total_cost_cents' => 'valor pago', 'bill.amount_cents' => 'valor da conta', 'bill.due_on' => 'vencimento', 'bill.method' => 'forma de pagamento']);
+        $unit = $this->unitOr404((string) $data['unit_id']);
+        $bill = isset($data['bill']) ? [
+            'amount_cents' => (int) $data['bill']['amount_cents'], 'paid_now' => (bool) $data['bill']['paid_now'],
+            'due_on' => isset($data['bill']['due_on']) ? (string) $data['bill']['due_on'] : '', 'method' => isset($data['bill']['method']) ? (string) $data['bill']['method'] : null,
+        ] : null;
+        $result = $receive->handle($unit, array_values(array_map(fn (array $i) => [
+            'product_id' => (string) $i['product_id'], 'quantity' => (int) $i['quantity'],
+            'total_cost_cents' => isset($i['total_cost_cents']) ? (int) $i['total_cost_cents'] : null,
+        ], $data['items'])), [
+            'supplier_id' => isset($data['supplier_id']) ? (string) $data['supplier_id'] : null,
+            'invoice_number' => isset($data['invoice_number']) ? (string) $data['invoice_number'] : null,
+            'issued_on' => (string) $data['issued_on'],
+        ], $bill, $request->user());
+
+        return response()->json(['data' => [
+            'entries' => $result['entries'], 'units' => $result['units'], 'total_label' => Money::format($result['total_cents']),
+            'bill' => $result['bill'] === null ? null : ['id' => $result['bill']->id, 'status' => $result['bill']->status, 'amount_label' => Money::format($result['bill']->amount_cents)],
+            'message' => "{$result['units']} unidade(s) de {$result['entries']} produto(s) entraram no estoque.".($result['bill'] === null ? ''
+                : ($result['bill']->status === Bill::PAID ? ' A compra ficou registrada como paga.' : ' A conta da compra está em Financeiro → Contas → A pagar.')),
+        ]], 201);
     }
 
     public function stock(Request $request, string $product, ManageStock $stock): JsonResponse

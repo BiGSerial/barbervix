@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CheckCircle2, Circle, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Circle, FileCheck2, HandCoins, PackageCheck, Plus, Sparkles, Wallet } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { HomeData } from '../api/types'
@@ -8,6 +9,13 @@ import { screenIcon } from '../components/shell/icons'
 import { Button, Card, ErrorAlert, Skeleton } from '../components/ui'
 import { cx } from '../lib/cx'
 import { useDocumentTitle } from '../lib/hooks'
+
+const ROUTINE_ICONS: Record<string, ReactNode> = {
+  cash: <Wallet className="size-5" aria-hidden />,
+  receive_goods: <PackageCheck className="size-5" aria-hidden />,
+  pay_professional: <HandCoins className="size-5" aria-hidden />,
+  accountant: <FileCheck2 className="size-5" aria-hidden />,
+}
 
 export function HomePage() {
   const org = useCurrentOrg()!
@@ -51,6 +59,26 @@ export function HomePage() {
           </div>
         )}
       </header>
+
+      {data.routine.length > 0 && (
+        <section aria-labelledby="routine-h">
+          <h2 id="routine-h" className="mb-3 text-lg font-semibold text-ink">Rotina</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+            {data.routine.map((r) => (
+              <li key={r.key}>
+                <Link to={`${base}/${r.path}`} className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card transition hover:border-brand/40 hover:bg-surface-2">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text">{ROUTINE_ICONS[r.key] ?? <ArrowRight className="size-5" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-ink">{r.label}</span>
+                    <span className="block text-sm text-muted">{r.hint}</span>
+                  </span>
+                  <ArrowRight className="mt-1 size-4 shrink-0 text-muted transition group-hover:translate-x-0.5" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {pending && (
         <Card as="section" className="overflow-hidden">

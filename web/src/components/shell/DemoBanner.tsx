@@ -29,7 +29,7 @@ export function DemoBanner({ org }: { org: MeOrganization }) {
   return (
     <div role="note" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-brand-text/40 bg-brand-soft p-3 text-sm text-ink">
       <FlaskConical className="size-4 shrink-0 text-brand-text" aria-hidden />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-48">
         <strong>Barbearia de demonstração.</strong> Dados fictícios
         {restoredAt && <> · restaurada em {restoredAt.toLocaleDateString('pt-BR')} às {restoredAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</>}
       </span>

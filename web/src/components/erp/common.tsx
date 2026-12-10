@@ -18,7 +18,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
   return (
     <Card className="p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className={cx('mt-1 text-2xl font-semibold tabular-nums', tone === 'danger' ? 'text-danger' : tone === 'success' ? 'text-success' : 'text-ink')}>{value}</p>
+      <p className={cx('mt-1 whitespace-nowrap text-2xl font-semibold tabular-nums', tone === 'danger' ? 'text-danger' : tone === 'success' ? 'text-success' : 'text-ink')}>{value}</p>
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </Card>
   )

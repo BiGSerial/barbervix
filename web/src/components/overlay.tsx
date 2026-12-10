@@ -45,12 +45,26 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   )
 }
 
-export function Modal({ open, onOpenChange, title, description, children, className }: {
+const MODAL_SIZES = {
+  sm: 'max-w-md',
+  md: 'max-w-xl',
+  lg: 'max-w-3xl',
+  xl: 'max-w-5xl',
+} as const
+
+/**
+ * Diálogo centralizado. A altura nunca passa da tela: o corpo rola e o rodapé (`footer`) fica fixo.
+ * Formulários longos usam `size` maior e colunas no desktop, em vez de uma coluna comprida.
+ * Para o botão de enviar no rodapé, dê um `id` ao form e use `form={id}` no botão.
+ */
+export function Modal({ open, onOpenChange, title, description, children, footer, size = 'sm', className }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   description?: ReactNode
   children: ReactNode
+  footer?: ReactNode
+  size?: keyof typeof MODAL_SIZES
   className?: string
 }) {
   return (
@@ -60,15 +74,24 @@ export function Modal({ open, onOpenChange, title, description, children, classN
         <Dialog.Overlay className="fixed inset-0 z-[60] animate-fade-in bg-black/40 backdrop-blur-[2px]" />
         <Dialog.Content
           className={cx(
-            'fixed left-1/2 top-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2',
-            'animate-pop-in rounded-2xl bg-surface p-6 shadow-float',
+            'fixed left-1/2 top-1/2 z-[70] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
+            'animate-pop-in rounded-2xl bg-surface shadow-float',
+            MODAL_SIZES[size],
             className,
           )}
         >
-          <Dialog.Title className="font-display text-xl font-semibold text-ink">{title}</Dialog.Title>
-          {description ? <Dialog.Description asChild><div className="mt-1 text-muted">{description}</div></Dialog.Description>
-            : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
-          <div className="mt-5">{children}</div>
+          <header className="flex items-start justify-between gap-4 px-6 pt-6">
+            <div className="min-w-0">
+              <Dialog.Title className="font-display text-xl font-semibold text-ink">{title}</Dialog.Title>
+              {description ? <Dialog.Description asChild><div className="mt-1 text-muted">{description}</div></Dialog.Description>
+                : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" className="-mr-2 -mt-2" aria-label="Fechar"><X className="size-5" /></Button>
+            </Dialog.Close>
+          </header>
+          <div className={cx('mt-5 min-h-0 flex-1 overflow-y-auto px-6', footer ? 'pb-5' : 'pb-6')}>{children}</div>
+          {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

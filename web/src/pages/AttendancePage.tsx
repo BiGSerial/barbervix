@@ -60,7 +60,7 @@ export function AttendancePage() {
           ? <EmptyState icon={<Timer className="size-6" />} title="Nenhum atendimento no período" description="Escolha outro período ou outra unidade." />
           : (
             <div className="flex flex-col gap-6">
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
                 <Stat label="Chegadas" value={String(r.totals.visits)} hint={`${r.totals.done} atendidos · ${r.totals.missed} não compareceram à chamada · ${r.totals.left} desistiram`} />
                 <Stat label="Espera até a chamada" value={min(r.totals.wait_to_call.median)} hint={`mediana · 90% até ${min(r.totals.wait_to_call.p90)}`} />
                 <Stat label="Espera até o início" value={min(r.totals.wait_to_start.median)} hint={`mediana · 90% até ${min(r.totals.wait_to_start.p90)}`} />

@@ -8,7 +8,7 @@
 
 Só o proprietário e o gerente veem o Financeiro.
 
-## Contas a pagar
+## A pagar (Financeiro → Contas)
 
 A tela mostra:
 - quanto está **vencido**;
@@ -32,7 +32,7 @@ Toque numa conta para ver os detalhes, pagar, editar ou cancelar.
 > **Compra de estoque** aparece aqui, mas não entra no resultado do mês. O custo de cada produto e
 > do material já é descontado quando ele é vendido ou usado.
 
-## Gastos fixos
+## Fixas todo mês (Financeiro → Contas)
 
 Exemplos: aluguel, luz, internet, contador e salários. Cadastre **uma vez**:
 - a categoria;
@@ -40,7 +40,7 @@ Exemplos: aluguel, luz, internet, contador e salários. Cadastre **uma vez**:
 - o dia do vencimento;
 - o primeiro mês, que pode ser até 12 meses atrás.
 
-A conta de cada mês aparece sozinha em Contas a pagar. Na conta do mês dá para ajustar o valor, por
+A conta de cada mês aparece sozinha em **A pagar**. Na conta do mês dá para ajustar o valor, por
 exemplo quando a conta de luz veio diferente.
 
 ![Gastos fixos](img/16-gastos-fixos.png)

@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Lock } from 'lucide-react'
+import { CheckCircle2, Download } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError, api } from '../../api/client'
-import { Badge, Button, Card, ErrorAlert, ListSkeleton, Switch, TextField } from '../ui'
+import { Badge, Button, Card, ErrorAlert, ListSkeleton, Switch } from '../ui'
 import { cx } from '../../lib/cx'
+import { stepStates } from '../../lib/steps'
+import { Steps } from '../steps'
 import { Notice, ReasonModal } from './common'
+import { MonthPicker } from './ReportTabs'
 
 type Item = { code: string; level: 'block' | 'warn' | 'info'; message: string; count: number }
 type Scope = { fiscal_entity_id: string; label: string; cnpj: string | null; units: string[]; status: string; status_label: string; version: number }
@@ -40,12 +43,27 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
     onSuccess: () => void refresh(),
   })
   const d = detail.data?.data
+  const frozen = !!d && ['closed', 'delivered', 'validated'].includes(d.status)
+  const exportsQ = useQuery({
+    queryKey: ['accounting-exports', orgId, qs], enabled: frozen, retry: false,
+    queryFn: () => api.get<{ data: Export[]; meta: ExportMeta }>(`/organizations/${orgId}/accounting/exports?${qs}`),
+  })
+  const hasPackage = (exportsQ.data?.data ?? []).some((e) => e.status === 'ready' && !e.superseded)
+  const stepIndex = !d ? 0 : d.status === 'open' ? 0 : d.status === 'review' ? 1 : d.status === 'closed' ? (hasPackage ? 3 : 2) : 4
+  const NEXT: Record<number, { text: string; action?: Action }> = {
+    0: { text: 'Comece a conferência: o sistema lista o que falta resolver no mês (caixas abertos, contas sem baixa, recibos pendentes…).', action: 'review' },
+    1: { text: 'Resolva os itens "Resolver antes de encerrar". Depois de encerrado, o mês fica congelado e não muda mais.', action: 'close' },
+    2: { text: 'Gere o pacote do contador logo abaixo: um ZIP com relatórios, planilhas e comprovantes do mês.' },
+    3: { text: 'Pacote pronto. Libere para o contador: ele recebe um aviso e baixa tudo pelo portal dele.', action: 'deliver' },
+    4: { text: d?.status === 'validated' ? 'O contador conferiu e validou este mês. Tudo certo!' : 'Entregue. Agora é com o contador: ele confere e valida, ou devolve com uma observação.' },
+  }
+  const next = NEXT[stepIndex]
   const blockedItems = act.error instanceof ApiError && act.error.code === 'closing_blocked' ? (act.error.details.checklist as Item[]) : null
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-44"><TextField label="Competência" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></div>
+        <MonthPicker month={month} onChange={setMonth} />
         <div className="flex flex-wrap gap-2">
           {(list.data?.data ?? []).map((s) => (
             <button key={s.fiscal_entity_id} type="button" onClick={() => setPicked(s.fiscal_entity_id)}
@@ -60,35 +78,51 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
       {list.data?.data.length === 0 && <p className="text-sm text-muted">Nenhuma empresa com todas as unidades acessíveis para você.</p>}
       {detail.isPending && entity ? <ListSkeleton /> : d && (
         <>
-          <Card className="flex flex-wrap items-center gap-3">
-            <Lock className="size-5 text-muted" aria-hidden />
-            <div className="flex-1">
-              <p className="font-semibold text-ink">{d.label} · {d.month_label}</p>
-              <p className="text-sm text-muted">{d.units.join(', ')}{d.cnpj ? ` · CNPJ ${d.cnpj}` : ''}</p>
+          <Card className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-lg font-semibold text-ink">Entregar {d.month_label} ao contador</p>
+                <p className="text-sm text-muted">{d.label.includes(d.cnpj ?? '\u0000') ? d.label : `${d.label}${d.cnpj ? ` · CNPJ ${d.cnpj}` : ''}`} · {d.units.join(', ')}</p>
+              </div>
+              <Badge tone={d.status === 'open' ? 'neutral' : d.status === 'review' ? 'warn' : 'success'}>{d.status_label}{d.version ? ` · versão ${d.version}` : ''}</Badge>
             </div>
-            <Badge tone={d.status === 'open' ? 'neutral' : d.status === 'review' ? 'warn' : 'success'}>{d.status_label}{d.version ? ` · versão ${d.version}` : ''}</Badge>
-            <div className="flex flex-wrap gap-2">
-              {d.allowed_actions.map((a) => (
-                <Button key={a} variant={a === 'close' || a === 'validate' ? 'primary' : 'secondary'} loading={act.isPending && act.variables?.action === a}
-                  onClick={() => (a === 'reopen' || a === 'return' ? setAsking(a) : act.mutate({ action: a }))}>{LABELS[a]}</Button>
-              ))}
+            <Steps steps={stepStates(['Conferir o mês', 'Encerrar', 'Gerar o pacote', 'Entregar ao contador'], stepIndex)} label="Entrega ao contador" />
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 p-4">
+              {stepIndex === 4 && <CheckCircle2 className="size-5 text-success" aria-hidden />}
+              <p className="min-w-0 flex-1 text-ink">{next.text}</p>
+              {next.action && d.allowed_actions.includes(next.action) && (
+                <Button loading={act.isPending && act.variables?.action === next.action} onClick={() => act.mutate({ action: next.action! })}>{LABELS[next.action]}</Button>
+              )}
             </div>
+            {d.allowed_actions.some((a) => a !== next.action) && (
+              <div className="flex flex-wrap gap-2">
+                {d.allowed_actions.filter((a) => a !== next.action).map((a) => (
+                  <Button key={a} size="sm" variant={a === 'validate' ? 'primary' : 'secondary'} loading={act.isPending && act.variables?.action === a}
+                    onClick={() => (a === 'reopen' || a === 'return' ? setAsking(a) : act.mutate({ action: a }))}>{LABELS[a]}</Button>
+                ))}
+              </div>
+            )}
           </Card>
           {act.error && !blockedItems && <ErrorAlert error={act.error} />}
           {blockedItems && <Notice tone="danger">Há pendências que impedem o encerramento. Resolva os itens marcados como bloqueio.</Notice>}
           <Card className="p-0">
-            <h3 className="px-4 pt-3 font-semibold text-ink">Checklist {d.checklist_source === 'snapshot' ? '(como estava ao encerrar)' : '(agora)'}</h3>
-            {(blockedItems ?? d.checklist).length === 0 ? <p className="p-4 text-sm text-muted">Nenhuma pendência.</p> : (
+            <h3 className="px-4 pt-3 font-semibold text-ink">O que conferir {d.checklist_source === 'snapshot' ? '(como estava ao encerrar)' : 'agora'}</h3>
+            {(blockedItems ?? d.checklist).length === 0 ? <p className="flex items-center gap-2 p-4 text-sm text-ink"><CheckCircle2 className="size-4 text-success" aria-hidden />Nada pendente.</p> : (
               <ul className="divide-y divide-line text-sm">
                 {(blockedItems ?? d.checklist).map((i) => (
                   <li key={i.code} className="flex items-start gap-3 px-4 py-2">
-                    <Badge tone={i.level === 'block' ? 'danger' : i.level === 'warn' ? 'warn' : 'neutral'}>{i.level === 'block' ? 'Bloqueio' : i.level === 'warn' ? 'Aviso' : 'Informação'}</Badge>
+                    <Badge tone={i.level === 'block' ? 'danger' : i.level === 'warn' ? 'warn' : 'neutral'}>{i.level === 'block' ? 'Resolver antes de encerrar' : i.level === 'warn' ? 'Vale conferir' : 'Para saber'}</Badge>
                     <span className="flex-1 text-ink">{i.message}{i.count > 1 ? ` (${i.count})` : ''}</span>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
+          {['closed', 'delivered', 'validated'].includes(d.status) && <PackageBox orgId={orgId} qs={qs} />}
+          {(d.snapshot || d.versions.length > 0 || d.events.length > 0) && (
+            <details className="rounded-2xl border border-line bg-surface">
+              <summary className="cursor-pointer px-4 py-3 font-medium text-ink">Detalhes técnicos (fotografia, versões e histórico)</summary>
+              <div className="flex flex-col gap-4 border-t border-line p-4">
           {d.snapshot && (
             <Card className="p-0">
               <h3 className="px-4 pt-3 font-semibold text-ink">Fotografia da versão {d.version}</h3>
@@ -101,7 +135,6 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
               </tbody></table>
             </Card>
           )}
-          {['closed', 'delivered', 'validated'].includes(d.status) && <PackageBox orgId={orgId} qs={qs} />}
           {d.versions.length > 0 && (
             <Card className="p-0">
               <h3 className="px-4 pt-3 font-semibold text-ink">Versões (todas preservadas)</h3>
@@ -124,6 +157,9 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
                 {d.events.map((e, i) => <li key={i} className="px-4 py-2 text-ink">{e.created_label} · {e.to_label}{e.author ? ` · ${e.author}` : ''}{e.note ? ` — ${e.note}` : ''}</li>)}
               </ul>
             </Card>
+          )}
+              </div>
+            </details>
           )}
         </>
       )}
@@ -158,7 +194,7 @@ function PackageBox({ orgId, qs }: { orgId: string; qs: string }) {
   })
   if (q.error instanceof ApiError && q.error.status === 403) return null
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="flex-1 font-semibold text-ink">Pacote do contador (ZIP)</h3>
         {q.data?.meta.can_request && <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>Gerar pacote</Button>}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Plus, Repeat, Wallet } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import { can as can_, useCurrentOrg } from '../auth/session'
@@ -46,10 +47,17 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'open', label: 'Em aberto' }, { value: 'overdue', label: 'Vencidas' }, { value: 'paid', label: 'Pagas' }, { value: 'cancelled', label: 'Canceladas' }, { value: 'all', label: 'Todas' },
 ]
 
-/** Financeiro (1.23): contas a pagar e gastos fixos. Status, atraso, totais e ações vêm do servidor. */
+type Area = 'summary' | 'accounts' | 'nfse' | 'accountant' | 'more'
+type SubDef = { value: string; label: string; help: string }
+
+/**
+ * Financeiro em linguagem de dono: primeiro o resumo do mês, depois as contas do dia a dia,
+ * as notas fiscais, o que vai para o contador e, por último, relatórios e ajustes.
+ * A área e a seção ficam no endereço (?area=…&ver=…), para voltar ao mesmo lugar e para os atalhos.
+ */
 export function FinancePage() {
   const org = useCurrentOrg()!
-  const [tab, setTab] = useState<'dashboard' | 'dre' | 'bills' | 'receivables' | 'recurring' | 'ledger' | 'reconciliation' | 'closing' | 'documents' | 'nfse' | 'setup'>('dashboard')
+  const [params, setParams] = useSearchParams()
   const [unitId, setUnitId] = useState('')
   const [view, setView] = useState<View>('open')
   const bills = useQuery({
@@ -59,23 +67,53 @@ export function FinancePage() {
   const meta = bills.data?.meta
   const units = meta?.units ?? []
   const manageable = units.filter((u) => u.can_manage)
+  const base = `/o/${org.id}`
+
+  const subs: Record<Area, SubDef[]> = {
+    summary: [],
+    accounts: [
+      { value: 'payable', label: 'A pagar', help: 'Contas da barbearia: aluguel, luz, fornecedores, salários. Marque como paga quando pagar.' },
+      { value: 'receivable', label: 'A receber', help: 'Dinheiro que ainda vai entrar: cartão a cair na conta, fiado, aluguel de cadeira.' },
+      { value: 'recurring', label: 'Fixas todo mês', help: 'Cadastre uma vez e a conta de cada mês aparece sozinha em "A pagar".' },
+    ],
+    nfse: [],
+    accountant: [
+      ...(can_(org, 'accounting.view') ? [{ value: 'closing', label: 'Fechar o mês', help: 'Confira o mês e gere o pacote para o contador. Depois de fechado, o mês não muda mais.' }] : []),
+      ...(can_(org, 'documents.view') ? [{ value: 'documents', label: 'Notas e comprovantes', help: 'Guarde aqui as notas de compra e os comprovantes. Eles vão junto no pacote do contador.' }] : []),
+    ],
+    more: [
+      { value: 'dre', label: 'Resultado e fluxo de caixa', help: 'Os relatórios que o contador costuma pedir (DRE e fluxo de caixa), com PDF e planilha.' },
+      { value: 'ledger', label: 'Lançamentos avulsos', help: 'Dinheiro que não passou pelo caixa nem por uma conta: aporte, empréstimo, retirada do dono, ajustes.' },
+      { value: 'reconciliation', label: 'Conferir com o banco', help: 'Compare o extrato do banco com o que está registrado aqui.' },
+      { value: 'setup', label: 'Contas bancárias e categorias', help: 'Onde o dinheiro fica (caixa, banco) e as categorias usadas nos relatórios.' },
+    ],
+  }
+  const areas: { value: Area; label: string }[] = [
+    { value: 'summary', label: 'Resumo' },
+    { value: 'accounts', label: 'Contas' },
+    ...(can_(org, 'nfse.view') ? [{ value: 'nfse' as const, label: 'Notas fiscais' }] : []),
+    ...(subs.accountant.length > 0 ? [{ value: 'accountant' as const, label: 'Contador' }] : []),
+    { value: 'more', label: 'Relatórios e ajustes' },
+  ]
+  const wanted = params.get('area') as Area | null
+  const area: Area = areas.some((a) => a.value === wanted) ? wanted! : 'summary'
+  const sub = subs[area].find((x) => x.value === params.get('ver')) ?? subs[area][0]
+  const go = (a: string, s?: string, opts?: { billView?: 'overdue' | 'open' }) => {
+    if (opts?.billView) setView(opts.billView)
+    setParams(s ? { area: a, ver: s } : { area: a })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const tab = area === 'summary' ? 'dashboard' : area === 'nfse' ? 'nfse' : area === 'accounts' && sub?.value === 'payable' ? 'bills' : sub?.value
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Financeiro" description="Contas e gastos registrados pela barbearia. Nada aqui movimenta dinheiro: é o controle do dono." />
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Financeiro" description="Quanto entrou, quanto saiu e o que falta pagar ou receber. Aqui você registra e acompanha; nenhum dinheiro é movimentado pelo sistema." />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 max-w-full">
-          <Tabs value={tab} onChange={setTab} tabs={[
-            { value: 'dashboard', label: 'Painel' }, { value: 'dre', label: 'DRE e caixa' }, { value: 'bills', label: 'Contas a pagar' }, { value: 'receivables', label: 'Contas a receber' }, { value: 'recurring', label: 'Gastos fixos' },
-            { value: 'ledger', label: 'Lançamentos' }, { value: 'reconciliation', label: 'Conciliação' },
-            ...(can_(org, 'accounting.view') ? [{ value: 'closing' as const, label: 'Fechamento' }] : []),
-            ...(can_(org, 'documents.view') ? [{ value: 'documents' as const, label: 'Documentos' }] : []),
-            ...(can_(org, 'nfse.view') ? [{ value: 'nfse' as const, label: 'NFS-e' }] : []),
-            { value: 'setup', label: 'Contas e plano' },
-          ]} />
+        <div className="min-w-0 max-w-full flex-1 [&>[role=tablist]]:mb-0 sm:flex-none">
+          <Tabs value={area} onChange={(a) => go(a)} tabs={areas} />
         </div>
         {units.length > 1 && (
-          <div className="ml-auto w-56">
+          <div className="w-full sm:ml-auto sm:w-56">
             <SelectField label="Unidade" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
               {tab !== 'recurring' && <option value="">Todas as unidades</option>}
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -83,17 +121,33 @@ export function FinancePage() {
           </div>
         )}
       </div>
+      {subs[area].length > 0 && sub && (
+        <div className="flex flex-col gap-2">
+          {subs[area].length > 1 && (
+            <div role="tablist" aria-label="Seção" className="flex flex-wrap gap-2">
+              {subs[area].map((x) => (
+                <button key={x.value} type="button" role="tab" aria-selected={x.value === sub.value} onClick={() => go(area, x.value)}
+                  className={cx('min-h-9 rounded-full border px-4 text-sm font-medium transition',
+                    x.value === sub.value ? 'border-transparent bg-ink text-surface' : 'border-line text-muted hover:bg-surface-2 hover:text-ink')}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-sm text-muted">{sub.help}</p>
+        </div>
+      )}
       {bills.error && <ErrorAlert error={bills.error} />}
+      {tab === 'dashboard' && <DashboardTab orgId={org.id} unitId={unitId} base={base} go={go} />}
       {tab === 'bills' && <BillsTab orgId={org.id} data={bills.data} loading={bills.isPending} view={view} onView={setView} manageable={manageable} />}
-      {tab === 'dashboard' && <DashboardTab orgId={org.id} unitId={unitId} />}
-      {tab === 'dre' && <DreTab orgId={org.id} unitId={unitId} />}
-      {tab === 'receivables' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
+      {tab === 'receivable' && <ReceivablesTab orgId={org.id} unitId={unitId} />}
       {tab === 'recurring' && meta && <RecurringTab orgId={org.id} unitId={unitId || units[0]?.id} />}
-      {tab === 'reconciliation' && <ReconciliationTab orgId={org.id} />}
-      {tab === 'closing' && <ClosingTab orgId={org.id} />}
       {tab === 'nfse' && <NfseTab orgId={org.id} />}
+      {tab === 'closing' && <ClosingTab orgId={org.id} />}
       {tab === 'documents' && <DocumentsPanel orgId={org.id} unitId={unitId || undefined} />}
+      {tab === 'dre' && <DreTab orgId={org.id} unitId={unitId} />}
       {tab === 'ledger' && meta && <LedgerTab orgId={org.id} unitId={unitId} units={units} />}
+      {tab === 'reconciliation' && <ReconciliationTab orgId={org.id} />}
       {tab === 'setup' && <FinanceSetupTab orgId={org.id} />}
     </div>
   )
@@ -103,7 +157,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   return (
     <Card className="p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className={cx('mt-1 text-2xl font-semibold tabular-nums', tone === 'danger' ? 'text-danger' : 'text-ink')}>{value}</p>
+      <p className={cx('mt-1 whitespace-nowrap text-2xl font-semibold tabular-nums', tone === 'danger' ? 'text-danger' : 'text-ink')}>{value}</p>
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </Card>
   )
@@ -118,7 +172,7 @@ function BillsTab({ orgId, data, loading, view, onView, manageable }: {
   return (
     <>
       {s && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
           <Stat label="Vencidas" value={s.overdue.label} hint={`${s.overdue.count} conta(s)`} tone={s.overdue.count > 0 ? 'danger' : undefined} />
           <Stat label="Vencem em 7 dias" value={s.next_7_days.label} hint={`${s.next_7_days.count} conta(s)`} />
           <Stat label="Em aberto" value={s.open.label} hint={`${s.open.count} conta(s)`} />
@@ -143,7 +197,7 @@ function BillsTab({ orgId, data, loading, view, onView, manageable }: {
                       {b.recurring && <Repeat className="size-3.5 shrink-0 text-muted" aria-label="Gasto fixo" />}{b.description}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      {b.category_label}{b.person ? ` · ${b.person}` : ''} · competência {b.competence_label} · vence {b.due_label}
+                      {b.category_label}{b.person ? ` · ${b.person}` : ''} · referente a {b.competence_label} · vence {b.due_label}
                       {data.meta.units.length > 1 ? ` · ${b.unit.name}` : ''}
                     </span>
                   </span>
@@ -241,8 +295,12 @@ function PayForm({ orgId, bill, meta, onClose }: { orgId: string; bill: BillDeta
   const errs = fieldErrors(pay.error)
   const submit = (e: FormEvent) => { e.preventDefault(); pay.mutate() }
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title={`Pagar ${bill.description}`} description={`Valor da conta: ${bill.amount_label}`}>
-      <form className="flex flex-col gap-4" onSubmit={submit}>
+    <Modal open onOpenChange={(o) => !o && onClose()} title={`Pagar ${bill.description}`} description={`Valor da conta: ${bill.amount_label}`} size="md"
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="pay-bill-form" loading={pay.isPending}>Confirmar pagamento</Button>
+      </>}>
+      <form id="pay-bill-form" className="flex flex-col gap-4" onSubmit={submit}>
         {bill.deductions.available && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-ink">Descontar do salário</legend>
@@ -264,14 +322,12 @@ function PayForm({ orgId, bill, meta, onClose }: { orgId: string; bill: BillDeta
           </SelectField>
         </div>
         {method === 'cash_drawer' && <p className="rounded-xl bg-warn-soft p-3 text-sm text-ink">Sai da gaveta como sangria no caixa aberto da unidade.</p>}
-        <MoneyField label="Valor pago (opcional)" cents={paid} onChange={setPaid} error={errs.paid_cents}
-          hint="Deixe vazio para pagar o valor da conta menos os descontos. Informe se houve juros ou desconto." />
-        <TextField label="Observação (opcional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} error={errs.note} />
-        {pay.error && Object.keys(errs).length === 0 && <ErrorAlert error={pay.error} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="submit" loading={pay.isPending}>Confirmar pagamento</Button>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MoneyField label="Valor pago (opcional)" cents={paid} onChange={setPaid} error={errs.paid_cents}
+            hint="Vazio: valor da conta menos os descontos. Informe se houve juros ou desconto." />
+          <TextField label="Observação (opcional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} error={errs.note} />
         </div>
+        {pay.error && Object.keys(errs).length === 0 && <ErrorAlert error={pay.error} />}
       </form>
     </Modal>
   )
@@ -406,8 +462,12 @@ function RecurringForm({ orgId, unitId, meta, entry, onClose }: { orgId: string;
   const category = meta.categories.find((c) => c.key === form.category)
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={entry ? 'Editar gasto fixo' : 'Novo gasto fixo'}
-      description={entry ? 'Valor e dia novos valem para as próximas contas. As já geradas e em aberto podem ser ajustadas uma a uma.' : 'Gera a conta de cada mês, desde o primeiro mês escolhido.'}>
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      description={entry ? 'Valor e dia novos valem para as próximas contas. As já geradas e em aberto podem ser ajustadas uma a uma.' : 'Gera a conta de cada mês, desde o primeiro mês escolhido.'} size="md"
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="recurring-form" loading={save.isPending}>Salvar</Button>
+      </>}>
+      <form id="recurring-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         {!entry && (
           <SelectField label="Categoria" value={form.category} onChange={(e) => set('category', e.target.value)} error={errs.category} hint={category?.hint ?? undefined}>
             {meta.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -432,10 +492,6 @@ function RecurringForm({ orgId, unitId, meta, entry, onClose }: { orgId: string;
         </div>
         {entry && <Switch label="Ativo" description={form.active ? 'Gera a conta de cada mês.' : 'Não gera mais contas. As já geradas continuam.'} checked={form.active} onChange={(v) => set('active', v)} />}
         {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="submit" loading={save.isPending}>Salvar</Button>
-        </div>
       </form>
     </Modal>
   )

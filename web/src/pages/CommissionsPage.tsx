@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FilePlus2, HandCoins } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { CommissionStatement, Option, PayoutRow } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
@@ -32,11 +33,17 @@ export function CommissionsPage() {
     queryKey: ['payouts', org.id, filters.unit_id, filters.professional_id], enabled: meta?.scope === 'all',
     queryFn: () => api.get<{ data: PayoutRow[]; meta: { can_create: boolean } }>(`/organizations/${org.id}/commission-payouts?${new URLSearchParams(Object.entries({ unit_id: filters.unit_id, professional_id: filters.professional_id }).filter(([, v]) => v !== ''))}`),
   })
-  const [creating, setCreating] = useState<string | null>(null) // data de hoje ao abrir
+  // ?pagar=1 (atalho da rotina no Início) abre direto o passo a passo.
+  const [params, setParams] = useSearchParams()
+  const [creating, setCreatingState] = useState<{ today: string; professional?: string } | null>(() => params.get('pagar') === '1' ? { today: new Date().toLocaleDateString('sv-SE') } : null)
+  const setCreating = (v: { today: string; professional?: string } | null) => { setCreatingState(v); if (!v && params.has('pagar')) setParams({}, { replace: true }) }
+  const canPay = meta?.scope === 'all' && (payouts.data?.meta.can_create ?? false)
+  const startPay = (professional?: string) => setCreating({ today: new Date().toLocaleDateString('sv-SE'), professional })
 
   return (
     <>
-      <PageHeader title={meta?.scope === 'own' ? 'Minha comissão' : 'Comissões'} description={data?.explanation} />
+      <PageHeader title={meta?.scope === 'own' ? 'Minha comissão' : 'Comissões'} description={data?.explanation}
+        action={canPay && <Button icon={<HandCoins className="size-4" aria-hidden />} onClick={() => startPay()}>Pagar profissional</Button>} />
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <TextField label="De" type="date" value={filters.from || data?.period.from || ''} onChange={(e) => set({ from: e.target.value })} />
         <TextField label="Até" type="date" value={filters.to || data?.period.to || ''} onChange={(e) => set({ to: e.target.value })} />
@@ -64,10 +71,9 @@ export function CommissionsPage() {
           {meta?.scope === 'all' && (
             <section>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-semibold text-ink">Acertos e recibos</h2>
-                {payouts.data?.meta.can_create && (
-                  <Button size="sm" icon={<FilePlus2 className="size-4" aria-hidden />}
-                    onClick={() => setCreating(new Date().toLocaleDateString('sv-SE'))}>Novo acerto</Button>
+                <h2 className="font-display text-lg font-semibold text-ink">Pagamentos e recibos</h2>
+                {canPay && (
+                  <Button size="sm" variant="secondary" icon={<FilePlus2 className="size-4" aria-hidden />} onClick={() => startPay()}>Novo recibo</Button>
                 )}
               </div>
               {payouts.isPending ? <Skeleton className="h-20 w-full rounded-2xl" /> : payouts.error ? <ErrorAlert error={payouts.error} />
@@ -86,6 +92,7 @@ export function CommissionsPage() {
                 <h2 className="font-display text-lg font-semibold text-ink">{g.professional.name}</h2>
                 <span className="text-sm text-muted">base {g.base_label} · previsto <strong className="text-ink">{g.expected_label}</strong> · liberado <strong className="text-ink">{g.released_label}</strong></span>
                 {g.without_rule > 0 && <Badge tone="warn">{g.without_rule} sem regra</Badge>}
+                {canPay && g.released_cents > 0 && <Button size="sm" variant="secondary" className="ml-auto" onClick={() => startPay(g.professional.id)}>Pagar {g.professional.name.split(' ')[0]}</Button>}
               </div>
               <Card>
                 <ul className="divide-y divide-line text-sm">
@@ -107,9 +114,9 @@ export function CommissionsPage() {
           ))}
         </div>
       )}
-      {creating && meta && (
-        <NewPayoutSheet orgId={org.id} units={meta.units} professionals={meta.professionals} today={creating}
-          onClose={() => setCreating(null)} onSaved={() => { setCreating(null); void client.invalidateQueries({ queryKey: ['payouts', org.id] }) }} />
+      {creating && meta && canPay && (
+        <NewPayoutSheet orgId={org.id} units={meta.units} professionals={meta.professionals} today={creating.today} initialProfessional={creating.professional}
+          onClose={() => setCreating(null)} onSaved={() => { void client.invalidateQueries({ queryKey: ['payouts', org.id] }); void client.invalidateQueries({ queryKey: ['commissions', org.id] }) }} />
       )}
     </>
   )

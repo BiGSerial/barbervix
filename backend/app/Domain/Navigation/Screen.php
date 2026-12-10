@@ -12,33 +12,38 @@ use App\Models\Professional;
  */
 enum Screen: string
 {
+    // A ordem dos casos é a ordem do menu, agrupada por section().
+    // Dia a dia
     case Home = 'home';
     case Agenda = 'agenda';
     case Queue = 'queue';
     case Tabs = 'tabs';
     case Cash = 'cash';
-    case Finance = 'finance';
-    case Products = 'products';
-    case Commissions = 'commissions';
     case Earnings = 'earnings';
     case MySchedule = 'my_schedule';
-    case Margins = 'margins';
-    case Attendance = 'attendance';
-    case Accounting = 'accounting';
-    case CommissionRules = 'commission_rules';
-    case Offline = 'offline';
+    // Cadastros
     case Clients = 'clients';
     case Services = 'services';
+    case Products = 'products';
     case Professionals = 'professionals';
     case TimeBlocks = 'time_blocks';
+    case Counterparties = 'counterparties';
+    // Gestão
+    case Finance = 'finance';
+    case Commissions = 'commissions';
+    case Accounting = 'accounting';
+    case Margins = 'margins';
+    case Attendance = 'attendance';
+    // Configurações
     case Units = 'units';
     case Members = 'members';
-    case Audit = 'audit';
-    case Branding = 'branding';
-    case Displays = 'displays';
-    case Counterparties = 'counterparties';
+    case CommissionRules = 'commission_rules';
     case FiscalEntities = 'fiscal_entities';
     case PaymentIntegrations = 'payment_integrations';
+    case Branding = 'branding';
+    case Displays = 'displays';
+    case Offline = 'offline';
+    case Audit = 'audit';
 
     public function label(): string
     {
@@ -106,13 +111,29 @@ enum Screen: string
         };
     }
 
-    /** Agrupamento no menu. */
+    /** Grupos do menu, na ordem de exibição, com o título de cada um (null = sem título). */
+    public const SECTIONS = [
+        'main' => null,
+        'records' => 'Cadastros',
+        'management' => 'Gestão',
+        'settings' => 'Configurações',
+    ];
+
+    /** Agrupamento no menu (chave de SECTIONS). */
     public function section(): string
     {
         return match ($this) {
-            self::Branding, self::Displays, self::CommissionRules, self::Offline, self::Units, self::Members, self::Audit, self::FiscalEntities, self::PaymentIntegrations => 'settings',
-            default => 'main',
+            self::Home, self::Agenda, self::Queue, self::Tabs, self::Cash, self::Earnings, self::MySchedule => 'main',
+            self::Clients, self::Services, self::Products, self::Professionals, self::TimeBlocks, self::Counterparties => 'records',
+            self::Finance, self::Commissions, self::Accounting, self::Margins, self::Attendance => 'management',
+            self::Units, self::Members, self::CommissionRules, self::FiscalEntities, self::PaymentIntegrations,
+            self::Branding, self::Displays, self::Offline, self::Audit => 'settings',
         };
+    }
+
+    public function sectionLabel(): ?string
+    {
+        return self::SECTIONS[$this->section()];
     }
 
     /** Permissão exigida; null = qualquer pessoa ativa da organização. */

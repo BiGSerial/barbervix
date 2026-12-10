@@ -9,7 +9,7 @@
 > - A **cobrança externa** usa um **SIMULADOR**: não cobra nada e não funciona em produção.
 
 ## NFS-e: configuração
-Em **Financeiro → NFS-e → Configurar**, preencha os dados **com o contador**:
+Em **Financeiro → Notas fiscais → Configurar**, preencha os dados **com o contador**:
 - série;
 - situação no Simples Nacional;
 - regimes;

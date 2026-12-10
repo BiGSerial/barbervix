@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ClipboardCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda, Percent, Tags, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowDownToLine, ClipboardCheck, PackageCheck, PackageMinus, PackageOpen, Pencil, Plus, ScanBarcode, Search, CupSoda, Percent, Tags, TrendingDown, TrendingUp } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
 import type { PriceSuggestion, ProductCategory, ProductDetail, ProductList, ProductRow } from '../api/types'
@@ -12,6 +13,7 @@ import { BarcodeScanner } from '../components/products/BarcodeScanner'
 import { CategoriesSheet } from '../components/products/CategoriesSheet'
 import { PricingSheet } from '../components/products/PricingSheet'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
+import { ReceiveGoodsWizard } from '../components/products/ReceiveGoodsWizard'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/errors'
 import { useDebounced, useDocumentTitle } from '../lib/hooks'
@@ -39,6 +41,10 @@ export function ProductsPage() {
   const [pricing, setPricing] = useState(false)
   const [category, setCategory] = useState<string>('')
   const [managing, setManaging] = useState(false)
+  // ?receber=1 (atalho da rotina no Início) abre direto o passo a passo.
+  const [urlParams, setUrlParams] = useSearchParams()
+  const [receiving, setReceivingState] = useState(() => urlParams.get('receber') === '1')
+  const setReceiving = (v: boolean) => { setReceivingState(v); if (!v && urlParams.has('receber')) setUrlParams({}, { replace: true }) }
 
   const params = new URLSearchParams({ status: filter === 'inactive' ? 'inactive' : 'active', ...(filter === 'restock' ? { restock: '1' } : {}), ...(category ? { category } : {}), ...(q ? { q } : {}), ...(unitId ? { unit_id: unitId } : {}) })
   const list = useQuery({ queryKey: ['products', org.id, params.toString()], queryFn: () => api.get<ProductList>(`/organizations/${org.id}/products?${params}`), placeholderData: (p) => p })
@@ -69,10 +75,11 @@ export function ProductsPage() {
   return (
     <>
       <PageHeader title="Produtos" description="O que a barbearia vende, com estoque por unidade."
-        action={<div className="flex gap-2">
+        action={<div className="flex flex-wrap gap-2">
           {meta?.allowed_actions.includes('pricing') && <Button variant="secondary" icon={<Percent className="size-4" aria-hidden />} onClick={() => setPricing(true)}>Preços e margem</Button>}
           {meta?.allowed_actions.includes('staff_consumption') && <Button variant="secondary" icon={<CupSoda className="size-4" aria-hidden />} onClick={() => setTeam(true)}>Retiradas da equipe</Button>}
-          {canCreate && <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>}
+          {canCreate && <Button variant={meta?.allowed_actions.includes('stock') ? 'secondary' : 'primary'} icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing({ barcode: null })}>Novo produto</Button>}
+          {meta?.allowed_actions.includes('stock') && <Button icon={<PackageCheck className="size-4" aria-hidden />} onClick={() => setReceiving(true)}>Receber mercadoria</Button>}
         </div>} />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end">
@@ -145,6 +152,7 @@ export function ProductsPage() {
           }} />
       )}
       {managing && <CategoriesSheet orgId={org.id} onClose={() => setManaging(false)} onChanged={refresh} />}
+      {receiving && meta && <ReceiveGoodsWizard unitId={meta.unit.id} seesCost={canCreate} withBill={meta.allowed_actions.includes('receive_with_bill')} onClose={() => setReceiving(false)} onDone={refresh} />}
       {pricing && <PricingSheet orgId={org.id} onClose={() => setPricing(false)} onApplied={refresh} />}
       {team && meta && <TeamConsumptionSheet orgId={org.id} unit={meta.unit} onClose={() => setTeam(false)} />}
     </>

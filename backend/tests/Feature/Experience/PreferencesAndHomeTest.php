@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Access\SystemRole;
+use App\Domain\Navigation\Screen;
 
 it('salva preferências da pessoa e devolve no /me', function () {
     ['owner' => $owner] = makeOrganization();
@@ -37,6 +38,19 @@ it('menu e tela inicial respeitam as permissões de cada perfil', function () {
         ->and($res->json('data.organizations.0.start_path'))->toBe('inicio');
 });
 
+it('menu chega agrupado: dia a dia, cadastros, gestão e configurações, cada grupo contínuo', function () {
+    ['owner' => $owner] = makeOrganization();
+
+    $nav = collect($this->actingAs($owner)->withHeaders(SPA)->getJson('/api/v1/me')->assertOk()->json('data.organizations.0.navigation'));
+
+    // Grupos aparecem uma vez só, na ordem definida pelo servidor, com o título de cada um.
+    expect($nav->pluck('section')->unique()->values()->all())->toBe(['main', 'records', 'management', 'settings'])
+        ->and($nav->pluck('section')->all())->toBe($nav->pluck('section')->sortBy(fn ($s) => array_search($s, array_keys(Screen::SECTIONS), true))->values()->all())
+        ->and($nav->pluck('section_label', 'section')->all())->toBe(['main' => null, 'records' => 'Cadastros', 'management' => 'Gestão', 'settings' => 'Configurações'])
+        ->and($nav->firstWhere('key', 'counterparties')['section'])->toBe('records')
+        ->and($nav->firstWhere('key', 'accounting')['section'])->toBe('management');
+});
+
 it('início mostra passo a passo só para quem pode agir', function () {
     ['org' => $org, 'owner' => $owner] = makeOrganization();
     makeUnit($org);
@@ -46,12 +60,18 @@ it('início mostra passo a passo só para quem pode agir', function () {
         ->assertOk()
         ->assertJsonPath('data.setup.total', 7)
         ->assertJsonPath('data.setup.completed', 1) // equipe já tem 2 pessoas
-        ->assertJsonCount(6, 'data.quick_actions');
+        ->assertJsonCount(6, 'data.quick_actions')
+        // 1.34: rotina do dono, cada tarefa abre um passo a passo
+        ->assertJsonPath('data.routine.*.key', ['cash', 'receive_goods', 'pay_professional', 'accountant']);
 
     $this->actingAs($pro)->getJson(api($org, '/home'))
         ->assertOk()
         ->assertJsonPath('data.setup.total', 0)
-        ->assertJsonCount(0, 'data.quick_actions');
+        ->assertJsonCount(0, 'data.quick_actions')
+        ->assertJsonCount(0, 'data.routine');
+
+    $this->actingAs(makeMember($org, SystemRole::Cashier))->getJson(api($org, '/home'))
+        ->assertJsonPath('data.routine.*.key', ['cash']);
 });
 
 it('busca pessoas da equipe por nome e por e-mail exato', function () {

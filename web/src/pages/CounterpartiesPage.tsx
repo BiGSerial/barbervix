@@ -9,6 +9,7 @@ import { type CounterpartyRow, KeyValues, Notice } from '../components/erp/commo
 import { Modal, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { fieldErrors } from '../lib/errors'
+import { cx } from '../lib/cx'
 import { useDebounced } from '../lib/hooks'
 
 type Option = { key: string; label: string }
@@ -140,48 +141,58 @@ function CounterpartyForm({ orgId, roles, current, onClose }: { orgId: string; r
   })
   const errs = fieldErrors(save.error)
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title={current ? 'Editar contraparte' : 'Nova contraparte'} description="Documento e endereço só quando necessários. Validar o documento não comprova a identidade." className="max-w-2xl">
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Tipo" value={form.kind} onChange={(e) => set('kind', e.target.value as 'person' | 'company')}>
-            <option value="person">Pessoa física</option><option value="company">Pessoa jurídica</option>
-          </SelectField>
-          <TextField label={form.kind === 'company' ? 'CNPJ' : 'CPF'} value={form.tax_id} maxLength={20} autoComplete="off" error={errs.tax_id}
-            placeholder={current?.tax_id_masked ?? 'Opcional'} hint={current?.tax_id_masked ? 'Deixe vazio para manter o atual.' : form.kind === 'company' ? 'Aceita CNPJ alfanumérico.' : undefined}
-            onChange={(e) => set('tax_id', e.target.value)} />
+    <Modal open onOpenChange={(o) => !o && onClose()} title={current ? 'Editar contraparte' : 'Nova contraparte'} size="xl"
+      description="Documento e endereço só quando necessários. Validar o documento não comprova a identidade."
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="counterparty-form" loading={save.isPending}>Salvar</Button>
+      </>}>
+      <form id="counterparty-form" className="grid gap-x-8 gap-y-5 lg:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        <section className="flex flex-col gap-4" aria-labelledby="cp-ident">
+          <h3 id="cp-ident" className="text-sm font-semibold uppercase tracking-wide text-muted">Identificação</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField label="Tipo" value={form.kind} onChange={(e) => set('kind', e.target.value as 'person' | 'company')}>
+              <option value="person">Pessoa física</option><option value="company">Pessoa jurídica</option>
+            </SelectField>
+            <TextField label={form.kind === 'company' ? 'CNPJ' : 'CPF'} value={form.tax_id} maxLength={20} autoComplete="off" error={errs.tax_id}
+              placeholder={current?.tax_id_masked ?? 'Opcional'} hint={current?.tax_id_masked ? 'Deixe vazio para manter o atual.' : form.kind === 'company' ? 'Aceita CNPJ alfanumérico.' : undefined}
+              onChange={(e) => set('tax_id', e.target.value)} />
+          </div>
+          <TextField label={form.kind === 'company' ? 'Razão social' : 'Nome completo'} value={form.name} required maxLength={120} onChange={(e) => set('name', e.target.value)} error={errs.name} />
+          {form.kind === 'company' && <TextField label="Nome fantasia" value={form.trade_name} maxLength={80} onChange={(e) => set('trade_name', e.target.value)} error={errs.trade_name} />}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Telefone" value={form.phone} onChange={(e) => set('phone', e.target.value)} error={errs.phone} />
+            <TextField label="E-mail" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={errs.email} />
+          </div>
+          <ChipSelect legend="Papéis" options={roles.map((r) => ({ id: r.key, name: r.label }))} selected={form.roles}
+            onToggle={(v) => set('roles', form.roles.includes(v) ? form.roles.filter((x) => x !== v) : [...form.roles, v])} error={errs.roles} />
+        </section>
+        <section className="flex flex-col gap-4" aria-labelledby="cp-fiscal">
+          <h3 id="cp-fiscal" className="text-sm font-semibold uppercase tracking-wide text-muted">Dados fiscais</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Inscrição municipal" value={form.municipal_registration} maxLength={20} onChange={(e) => set('municipal_registration', e.target.value)} />
+            <TextField label="Inscrição estadual" value={form.state_registration} maxLength={20} onChange={(e) => set('state_registration', e.target.value)} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-6">
+            <div className="sm:col-span-4"><TextField label="Logradouro" value={form.street} maxLength={120} onChange={(e) => set('street', e.target.value)} /></div>
+            <div className="sm:col-span-2"><TextField label="Número" value={form.number} maxLength={10} onChange={(e) => set('number', e.target.value)} /></div>
+            <div className="sm:col-span-3"><TextField label="Complemento" value={form.complement} maxLength={60} onChange={(e) => set('complement', e.target.value)} /></div>
+            <div className="sm:col-span-3"><TextField label="Bairro" value={form.district} maxLength={60} onChange={(e) => set('district', e.target.value)} /></div>
+            <div className="sm:col-span-4"><TextField label="Município" value={form.city} maxLength={60} onChange={(e) => set('city', e.target.value)} /></div>
+            <div className="sm:col-span-2"><TextField label="UF" value={form.state} maxLength={2} onChange={(e) => set('state', e.target.value.toUpperCase())} error={errs.state} /></div>
+            <div className="sm:col-span-3"><TextField label="CEP" value={form.postal_code} maxLength={9} inputMode="numeric" onChange={(e) => set('postal_code', e.target.value)} error={errs.postal_code} /></div>
+            <div className="sm:col-span-3"><TextField label="Código IBGE" value={form.city_ibge} maxLength={7} inputMode="numeric" onChange={(e) => set('city_ibge', e.target.value)} error={errs.city_ibge} hint="Do município, 7 dígitos." /></div>
+          </div>
+        </section>
+        <div className={cx('grid gap-4 lg:col-span-2', current && 'sm:grid-cols-[1fr_14rem]')}>
+          <TextField label="Observação" value={form.notes} maxLength={300} onChange={(e) => set('notes', e.target.value)} />
+          {current && (
+            <SelectField label="Situação" value={form.status} onChange={(e) => set('status', e.target.value as 'active' | 'inactive')}>
+              <option value="active">Ativa</option><option value="inactive">Inativa</option>
+            </SelectField>
+          )}
         </div>
-        <TextField label={form.kind === 'company' ? 'Razão social' : 'Nome completo'} value={form.name} required maxLength={120} onChange={(e) => set('name', e.target.value)} error={errs.name} />
-        {form.kind === 'company' && <TextField label="Nome fantasia" value={form.trade_name} maxLength={80} onChange={(e) => set('trade_name', e.target.value)} error={errs.trade_name} />}
-        <ChipSelect legend="Papéis" options={roles.map((r) => ({ id: r.key, name: r.label }))} selected={form.roles}
-          onToggle={(v) => set('roles', form.roles.includes(v) ? form.roles.filter((x) => x !== v) : [...form.roles, v])} error={errs.roles} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Telefone" value={form.phone} onChange={(e) => set('phone', e.target.value)} error={errs.phone} />
-          <TextField label="E-mail" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={errs.email} />
-          <TextField label="Inscrição municipal" value={form.municipal_registration} maxLength={20} onChange={(e) => set('municipal_registration', e.target.value)} />
-          <TextField label="Inscrição estadual" value={form.state_registration} maxLength={20} onChange={(e) => set('state_registration', e.target.value)} />
-        </div>
-        <fieldset className="grid gap-4 sm:grid-cols-6">
-          <legend className="mb-2 text-sm font-medium text-ink">Endereço fiscal</legend>
-          <div className="sm:col-span-4"><TextField label="Logradouro" value={form.street} maxLength={120} onChange={(e) => set('street', e.target.value)} /></div>
-          <div className="sm:col-span-2"><TextField label="Número" value={form.number} maxLength={10} onChange={(e) => set('number', e.target.value)} /></div>
-          <div className="sm:col-span-3"><TextField label="Complemento" value={form.complement} maxLength={60} onChange={(e) => set('complement', e.target.value)} /></div>
-          <div className="sm:col-span-3"><TextField label="Bairro" value={form.district} maxLength={60} onChange={(e) => set('district', e.target.value)} /></div>
-          <div className="sm:col-span-3"><TextField label="Município" value={form.city} maxLength={60} onChange={(e) => set('city', e.target.value)} /></div>
-          <div className="sm:col-span-1"><TextField label="UF" value={form.state} maxLength={2} onChange={(e) => set('state', e.target.value.toUpperCase())} error={errs.state} /></div>
-          <div className="sm:col-span-2"><TextField label="CEP" value={form.postal_code} maxLength={9} inputMode="numeric" onChange={(e) => set('postal_code', e.target.value)} error={errs.postal_code} /></div>
-          <div className="sm:col-span-3"><TextField label="Código IBGE do município" value={form.city_ibge} maxLength={7} inputMode="numeric" onChange={(e) => set('city_ibge', e.target.value)} error={errs.city_ibge} hint="7 dígitos." /></div>
-        </fieldset>
-        <TextField label="Observação" value={form.notes} maxLength={300} onChange={(e) => set('notes', e.target.value)} />
-        {current && (
-          <SelectField label="Situação" value={form.status} onChange={(e) => set('status', e.target.value as 'active' | 'inactive')}>
-            <option value="active">Ativa</option><option value="inactive">Inativa</option>
-          </SelectField>
-        )}
-        {save.error && Object.keys(errs).length === 0 && <ErrorAlert error={save.error} />}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="submit" loading={save.isPending}>Salvar</Button>
-        </div>
+        {save.error && Object.keys(errs).length === 0 && <div className="lg:col-span-2"><ErrorAlert error={save.error} /></div>}
       </form>
     </Modal>
   )
