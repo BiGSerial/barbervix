@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Domain\Reconciliation\StatementParser;
 use Illuminate\Http\UploadedFile;
@@ -24,7 +25,7 @@ function bankSetup(array $s): array
     return $bank;
 }
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 it('importa OFX com prévia, deduplica, sugere e confere 1:1 e N:1 com tarifa justificada; desfaz com motivo', function () {
     $s = agendaScenario();

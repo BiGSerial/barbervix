@@ -40,7 +40,6 @@ class Document extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    public const DISK = 'local';
 
     public const KINDS = ['receipt' => 'Comprovante', 'invoice' => 'Nota fiscal', 'contract' => 'Contrato', 'statement' => 'Extrato', 'other' => 'Outro'];
 

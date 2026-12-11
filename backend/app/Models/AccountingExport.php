@@ -31,7 +31,6 @@ class AccountingExport extends Model
 {
     use BelongsToOrganization, HasUuids;
 
-    public const DISK = 'local';
 
     /** Retenção do arquivo gerado (pode ser gerado de novo a partir da versão encerrada). */
     public const RETENTION_DAYS = 30;
