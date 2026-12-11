@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Clock, MapPin, Navigation } from 'lucide-react'
+import { BellRing, CheckCircle2, Clock, MapPin, Navigation, Scissors } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { PublicCheckIn } from '../api/types'
 import { Credit } from '../components/shell/Credit'
-import { Button, ErrorAlert, Loading, TextField } from '../components/ui'
+import { Avatar, Button, ErrorAlert, Loading, TextField } from '../components/ui'
 import { applyPalette } from '../lib/appearance'
 import { useDocumentTitle } from '../lib/hooks'
 
@@ -23,7 +23,11 @@ export function PublicCheckInPage() {
   const { token = '' } = useParams()
   const client = useQueryClient()
   const key = ['public-checkin', token]
-  const info = useQuery({ queryKey: key, queryFn: () => api.get<{ data: PublicCheckIn }>(`/public/check-in/${encodeURIComponent(token)}`), retry: false })
+  const info = useQuery({
+    queryKey: key, queryFn: () => api.get<{ data: PublicCheckIn }>(`/public/check-in/${encodeURIComponent(token)}`), retry: false,
+    // Na fila, acompanha a chamada sozinho (o servidor só manda números, nunca outros clientes).
+    refetchInterval: (q) => (q.state.data?.data.queue && ['waiting', 'called'].includes(q.state.data.data.queue.status) ? 15_000 : false),
+  })
   const data = info.data?.data
   useDocumentTitle(data ? `Check-in · ${data.organization.name}` : 'Check-in')
   useEffect(() => { if (data) applyPalette(data.organization.palette) }, [data])
@@ -54,11 +58,34 @@ export function PublicCheckInPage() {
               <p className="flex items-center gap-2 text-muted"><MapPin className="size-4" aria-hidden /> {data.unit.name}{data.unit.city ? ` · ${data.unit.city}` : ''}</p>
             </div>
 
-            {data.state === 'checked_in' ? (
-              <div role="status" className="flex flex-col items-center gap-3 rounded-3xl bg-success-soft p-8 text-center">
+            <section aria-label="Seu horário" className="flex items-center gap-4 rounded-3xl border border-line bg-surface p-4 shadow-card">
+              <Avatar name={data.professional.name} src={data.professional.photo_url} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">Com</p>
+                <p className="truncate text-lg font-semibold text-ink">{data.professional.name}</p>
+                <p className="flex items-center gap-1.5 truncate text-sm text-muted"><Scissors className="size-3.5" aria-hidden />{data.services.map((s) => s.name).join(' + ')}</p>
+              </div>
+              <p className="text-right text-sm text-muted">estimado<br /><span className="font-semibold tabular-nums text-ink">{data.estimated_total_label}</span></p>
+            </section>
+
+            {data.state === 'checked_in' && data.queue?.status === 'called' ? (
+              <div role="alert" className="flex flex-col items-center gap-3 rounded-3xl bg-brand p-8 text-center text-on-brand">
+                <BellRing className="size-14 animate-pulse" aria-hidden />
+                <p className="text-2xl font-semibold">É a sua vez!</p>
+                <p className="opacity-90">{data.queue.station ? `Vá para a ${data.queue.station}.` : 'Vá até o seu barbeiro.'}</p>
+              </div>
+            ) : data.state === 'checked_in' ? (
+              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 rounded-3xl bg-success-soft p-8 text-center">
                 <CheckCircle2 className="size-14 text-success" aria-hidden />
-                <p className="text-xl font-semibold text-ink">Chegada confirmada</p>
+                <p className="text-xl font-semibold text-ink">{data.queue?.status === 'waiting' ? 'Chegada confirmada' : data.queue?.label ?? 'Chegada confirmada'}</p>
+                {data.queue?.status === 'waiting' && data.queue.eta && (
+                  <p className="text-lg text-ink">
+                    {data.queue.ahead === 0 ? 'Você é o próximo' : `${data.queue.ahead} ${data.queue.ahead === 1 ? 'pessoa' : 'pessoas'} antes de você`}
+                    {' · '}<span className="font-semibold">{data.queue.eta === 'agora' ? 'já já' : `previsão ${data.queue.eta}`}</span>
+                  </p>
+                )}
                 <p className="text-muted">{data.presence_label}</p>
+                {data.queue?.status === 'waiting' && <p className="text-xs text-muted">Esta tela atualiza sozinha. Também chamamos você na TV.</p>}
               </div>
             ) : data.state === 'open' ? (
               <div className="flex flex-col gap-3">

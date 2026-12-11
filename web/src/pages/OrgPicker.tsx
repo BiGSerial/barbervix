@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { MyInvitation } from '../api/types'
 import { useAppearanceSync, useMe, useRefreshMe } from '../auth/session'
+import { useConfirm } from '../components/overlay'
 import { Credit } from '../components/shell/Credit'
 import { BrandMark, Button, Card, EmptyState } from '../components/ui'
 import { errorMessage } from '../lib/errors'
@@ -36,6 +37,12 @@ export function OrgPicker() {
     onError: (e) => toast.error(errorMessage(e)),
   })
 
+  const [confirm, confirmElement] = useConfirm()
+  const askDecline = async (i: MyInvitation) => {
+    if (await confirm({ title: `Recusar o convite da ${i.organization.name}?`, confirmLabel: 'Recusar convite',
+      description: 'O convite deixa de valer. Para entrar na equipe depois, você vai precisar pedir um novo convite à barbearia.' })) respond.mutate({ invitation: i, action: 'decline' })
+  }
+
   // Com uma barbearia só e nenhum convite, vai direto para ela.
   const platformAdmin = me.data?.user.platform_admin === true
   if (orgs.length === 1 && invitations.length === 0 && !platformAdmin) return <Navigate to={startOf(orgs[0])} replace />
@@ -44,6 +51,7 @@ export function OrgPicker() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center p-6">
+      {confirmElement}
       <h1 className="text-2xl font-semibold tracking-tight text-ink">Olá, {me.data?.user.name.split(' ')[0]}!</h1>
       <p className="mb-6 mt-1 text-muted">
         {orgs.length > 0 ? 'Em qual barbearia você vai trabalhar agora?' : 'Veja seus convites abaixo.'}
@@ -70,7 +78,7 @@ export function OrgPicker() {
                       disabled={respond.isPending} onClick={() => respond.mutate({ invitation: i, action: 'accept' })}>
                       Aceitar
                     </Button>
-                    <Button className="flex-1" variant="secondary" disabled={respond.isPending} onClick={() => respond.mutate({ invitation: i, action: 'decline' })}>
+                    <Button className="flex-1" variant="secondary" disabled={respond.isPending} onClick={() => void askDecline(i)}>
                       Recusar
                     </Button>
                   </div>

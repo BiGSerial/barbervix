@@ -6,7 +6,7 @@ import { api } from '../api/client'
 import { useCurrentOrg } from '../auth/session'
 import { ChipSelect } from '../components/forms'
 import { type CounterpartyRow, KeyValues, Notice } from '../components/erp/common'
-import { Modal, Sheet } from '../components/overlay'
+import { Modal, Sheet, useConfirm } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { fieldErrors } from '../lib/errors'
 import { cx } from '../lib/cx'
@@ -85,10 +85,16 @@ function CounterpartySheet({ orgId, id, roles, onClose }: { orgId: string; id: s
     mutationFn: () => api.post<{ data: { tax_id: string | null } }>(`/organizations/${orgId}/counterparties/${id}/reveal`),
     onSuccess: (r) => setRevealed(r.data.tax_id),
   })
+  const [confirm, confirmElement] = useConfirm()
+  const askReveal = async () => {
+    if (await confirm({ title: `Ver o ${c?.kind === 'company' ? 'CNPJ' : 'CPF'} completo?`, tone: 'primary', confirmLabel: 'Ver completo',
+      description: 'É um dado protegido: fica registrado no histórico que você viu, com data e hora. Mostre só se precisar (por exemplo, para emitir a nota).' })) reveal.mutate()
+  }
   const a = c?.address
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={c?.name ?? 'Contraparte'} description={c ? (c.kind === 'company' ? 'Pessoa jurídica' : 'Pessoa física') : undefined}
       footer={c?.allowed_actions.includes('edit') ? <div className="flex justify-end"><Button onClick={() => setEditing(true)}>Editar</Button></div> : undefined}>
+      {confirmElement}
       {q.error && <ErrorAlert error={q.error} />}
       {c && (
         <div className="flex flex-col gap-4 text-sm">
@@ -97,7 +103,7 @@ function CounterpartySheet({ orgId, id, roles, onClose }: { orgId: string; id: s
               <span key="tax-id" className="flex flex-wrap items-center gap-2 tabular-nums">
                 {revealed ?? c.tax_id_masked ?? 'Não informado'}
                 {!revealed && c.allowed_actions.includes('reveal_tax_id') && (
-                  <Button size="sm" variant="ghost" icon={<Eye className="size-4" aria-hidden />} loading={reveal.isPending} onClick={() => reveal.mutate()}>Ver completo</Button>
+                  <Button size="sm" variant="ghost" icon={<Eye className="size-4" aria-hidden />} loading={reveal.isPending} onClick={() => void askReveal()}>Ver completo</Button>
                 )}
               </span>
             )],

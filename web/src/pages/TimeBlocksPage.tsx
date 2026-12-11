@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { TimeBlock, TimeBlockMeta, TimeOffRequest } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { ConfirmDialog, Sheet } from '../components/overlay'
+import { ConfirmDialog, Sheet, useConfirm } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, SelectField, Switch, TextField } from '../components/ui'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDocumentTitle } from '../lib/hooks'
@@ -187,6 +187,11 @@ function TimeOffPanel({ orgId }: { orgId: string }) {
     },
     onError: (e) => toast.error(errorMessage(e)),
   })
+  const [confirm, confirmElement] = useConfirm()
+  const approve = async (r: TimeOffRequest) => {
+    if (await confirm({ title: `Aprovar ${r.kind_label.toLowerCase()} de ${r.professional?.name ?? 'quem pediu'}?`, tone: 'primary', confirmLabel: 'Aprovar',
+      description: `${r.period_label}. A agenda fica bloqueada no período e ninguém consegue marcar. A pessoa vê a decisão em Meus horários.` })) decide.mutate({ r, action: 'approve' })
+  }
   const rows = list.data?.data ?? []
   if (rows.length === 0) return null
   return (
@@ -207,12 +212,13 @@ function TimeOffPanel({ orgId }: { orgId: string }) {
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} onClick={() => setRejecting(r)}>Recusar</Button>
                 <Button size="sm" icon={<Check className="size-4" aria-hidden />} loading={decide.isPending && decide.variables?.r.id === r.id && decide.variables.action === 'approve'}
-                  onClick={() => decide.mutate({ r, action: 'approve' })}>Aprovar</Button>
+                  onClick={() => void approve(r)}>Aprovar</Button>
               </div>
             </li>
           ))}
         </ul>
       </Card>
+      {confirmElement}
       <Sheet open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)} title="Recusar o pedido" description={rejecting ? `${rejecting.professional?.name} · ${rejecting.period_label}` : undefined}
         footer={<><Button variant="secondary" onClick={() => setRejecting(null)}>Voltar</Button><Button loading={decide.isPending} onClick={() => rejecting && decide.mutate({ r: rejecting, action: 'reject', note })}>Recusar</Button></>}>
         <TextField label="Motivo (opcional)" maxLength={300} hint="A pessoa vê este motivo." value={note} onChange={(e) => setNote(e.target.value)} />

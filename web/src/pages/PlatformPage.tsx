@@ -5,7 +5,7 @@ import { Link, Navigate } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import { useMe } from '../auth/session'
-import { Modal, Sheet } from '../components/overlay'
+import { Modal, Sheet, useConfirm } from '../components/overlay'
 import { Credit } from '../components/shell/Credit'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, Switch, TextField } from '../components/ui'
 import { errorMessage, fieldErrors } from '../lib/errors'
@@ -222,6 +222,11 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
     },
     onError: fail,
   })
+  const [confirm, confirmElement] = useConfirm()
+  const askRestore = async () => {
+    if (await confirm({ title: `Restaurar a demonstração de ${org.name}?`, confirmLabel: 'Restaurar',
+      description: 'Tudo o que foi feito nela (agendamentos, comandas, caixa, cadastros, fotos e promoções) é apagado e volta ao cenário fictício de exemplo. Não dá para desfazer.' })) action.mutate({ path: 'restore-demo' })
+  }
   const limitValue = limit.trim() === '' ? null : Number(limit)
   const dirty = subdomain !== (org.subdomain ?? '') || limitValue !== org.unit_limit
 
@@ -233,6 +238,7 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
           Salvar alterações
         </Button>
       )}>
+      {confirmElement}
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-1">
           <div className="flex items-center gap-2"><Badge tone={org.situation_tone}>{org.situation_label}</Badge></div>
@@ -244,7 +250,7 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
             {can('retry_provision') && <Button size="sm" loading={action.isPending} onClick={() => action.mutate({ path: 'retry' })}>Tentar de novo</Button>}
             {can('reactivate') && <Button size="sm" loading={action.isPending} onClick={() => action.mutate({ path: 'reactivate' })}>Reativar</Button>}
             {can('restore_demo') && <Button size="sm" variant="secondary" loading={action.isPending && action.variables?.path === 'restore-demo'}
-              onClick={() => action.mutate({ path: 'restore-demo' })}>Restaurar demonstração</Button>}
+              onClick={() => void askRestore()}>Restaurar demonstração</Button>}
             {can('suspend') && !suspending && <Button size="sm" variant="secondary" onClick={() => setSuspending(true)}>Suspender</Button>}
           </div>
           {suspending && (

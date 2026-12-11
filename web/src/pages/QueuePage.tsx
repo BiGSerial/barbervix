@@ -7,7 +7,8 @@ import type { Appointment, Option, QueueBoard, QueuePlan, Service, Visit } from 
 import { useCurrentOrg } from '../auth/session'
 import { ClientPicker } from '../components/agenda/ClientPicker'
 import { TabSheet } from '../components/tabs/TabSheet'
-import { ConfirmDialog, Sheet } from '../components/overlay'
+import { ConfirmDialog, Sheet, useConfirm } from '../components/overlay'
+import { VISIT_CONFIRM } from '../components/queue/confirmations'
 import { DayStationPrompt } from '../components/queue/DayStationPrompt'
 import { Avatar, Badge, Button, Card, ErrorAlert, PageHeader, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -36,6 +37,7 @@ export function QueuePage() {
   const [moving, setMoving] = useState<Visit | null>(null)
   // Encerrar fila (1.18): da unidade (professional null) ou de um barbeiro.
   const [closing, setClosing] = useState<{ professional: QueueBoard['professionals'][number] | null } | null>(null)
+  const [confirm, confirmElement] = useConfirm()
   useDocumentTitle('Fila')
 
   const key = ['queue', org.id, unitId]
@@ -88,6 +90,13 @@ export function QueuePage() {
     onError: (e) => toast.error(errorMessage(e)),
   })
 
+  // Ações sem volta pedem confirmação (1.36).
+  const run = async (visit: Visit, action: string) => {
+    const ask = VISIT_CONFIRM[action]?.(visit)
+    if (ask && !(await confirm(ask))) return
+    act.mutate({ visit, action })
+  }
+
   const VisitActions = ({ visit }: { visit: Visit }) => (
     <div className="flex flex-wrap gap-1.5">
       {visit.tab && <Button size="sm" variant="secondary" icon={<ReceiptText className="size-4" aria-hidden />} onClick={() => setTabId(visit.tab!.id)}>Comanda {visit.tab.label}</Button>}
@@ -99,7 +108,7 @@ export function QueuePage() {
       {visit.allowed_actions.map((a) => ACTION_LABEL[a] && (
         <Button key={a} size="sm" variant={ACTION_LABEL[a].tone ?? 'ghost'} icon={ACTION_LABEL[a].icon}
           loading={act.isPending && act.variables?.visit.id === visit.id && act.variables.action === a}
-          onClick={() => act.mutate({ visit, action: a })}>{ACTION_LABEL[a].label}</Button>
+          onClick={() => void run(visit, a)}>{ACTION_LABEL[a].label}</Button>
       ))}
     </div>
   )
@@ -201,7 +210,10 @@ export function QueuePage() {
                     <div className="flex flex-wrap gap-1.5">
                       {a.allowed_actions.includes('check_in') && <Button size="sm" variant="secondary" icon={<LogIn className="size-4" aria-hidden />} onClick={() => checkIn.mutate(a)}>Chegou</Button>}
                       {a.allowed_actions.includes('check_in_link') && <Button size="sm" variant="ghost" aria-label={`Copiar link de check-in de ${a.client.name}`} icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copyCheckInLink(org.id, a)} />}
-                      {a.allowed_actions.includes('no_show') && <Button size="sm" variant="ghost" icon={<UserX className="size-4" aria-hidden />} onClick={() => noShow.mutate(a)}>Não veio</Button>}
+                      {a.allowed_actions.includes('no_show') && <Button size="sm" variant="ghost" icon={<UserX className="size-4" aria-hidden />} onClick={async () => {
+                        if (await confirm({ title: `${a.client.name} não veio?`, confirmLabel: 'Marcar que não veio',
+                          description: `O agendamento das ${a.time} fica como "não compareceu" e o horário é liberado na agenda. Isso não pode ser desfeito.` })) noShow.mutate(a)
+                      }}>Não veio</Button>}
                     </div>
                   </li>
                 ))}
@@ -224,6 +236,7 @@ export function QueuePage() {
       )}
 
       {tabId && <TabSheet orgId={org.id} tabId={tabId} onClose={() => setTabId(null)} />}
+      {confirmElement}
       <ConfirmDialog
         open={!!closing}
         onOpenChange={(o) => !o && setClosing(null)}

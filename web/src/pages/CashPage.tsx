@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Lock, Unlock, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, CreditCard, HandCoins, Lock, ReceiptText, Scissors, Unlock, Wallet } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
@@ -57,14 +57,37 @@ export function CashPage() {
 
       {state.isPending ? <Skeleton className="h-64 w-full rounded-2xl" /> : state.error ? <ErrorAlert error={state.error} /> : data && (
         <div className="flex flex-col gap-6">
-          {!session ? <OpenCashCard orgId={org.id} unitId={data.unit.id} onOpened={refresh} /> : (
-            <Card className="flex flex-wrap items-center gap-4 p-4">
-              <span className="grid size-11 place-items-center rounded-xl bg-success-soft text-success"><Unlock className="size-5" aria-hidden /></span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink">Caixa aberto</p>
-                <p className="text-sm text-muted">por {session.opened_by} em {session.opened_label} · começou com {session.opening_label} de troco</p>
-              </div>
-            </Card>
+          <StatusStrip state={data} />
+          {!session && <OpenCashCard orgId={org.id} unitId={data.unit.id} onOpened={refresh} />}
+          {data.summary && (
+            <section aria-label="Resumo do caixa" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Kpi icon={<HandCoins className="size-5" aria-hidden />} tone={data.summary.pending_count > 0 ? 'warn' : 'neutral'}
+                value={String(data.summary.pending_count)} label={data.summary.pending_count === 1 ? 'comanda para receber' : 'comandas para receber'}
+                hint={data.summary.pending_count > 0 ? `${data.summary.pending_total_label} no total` : 'Nada esperando'} />
+              <Kpi icon={<Scissors className="size-5" aria-hidden />} value={String(data.summary.open_tabs_count)}
+                label="em atendimento" hint="Vão chegar ao caixa ao terminar" />
+              <Kpi icon={<ReceiptText className="size-5" aria-hidden />} tone="success" value={String(data.summary.paid_tabs_count)}
+                label={data.summary.paid_tabs_count === 1 ? 'comanda recebida' : 'comandas recebidas'} hint={session ? 'Neste caixa' : 'Abra o caixa para receber'} />
+              <Kpi icon={<CreditCard className="size-5" aria-hidden />} value={String(data.summary.payments_count)}
+                label={data.summary.payments_count === 1 ? 'pagamento registrado' : 'pagamentos registrados'} hint="Cada forma conta como um" />
+            </section>
+          )}
+          {session?.expected && (
+            <section aria-labelledby="expected-h">
+              <h2 id="expected-h" className="mb-2 text-sm font-semibold text-muted">Esperado agora, por forma <span className="font-normal">(só gerência; quem fecha conta às cegas)</span></h2>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                {session.expected.map((e) => {
+                  const drawer = session.methods_to_count?.find((m) => m.id === e.method_id)?.kind === 'cash'
+                  return (
+                  <li key={e.method_id} className={cx('rounded-2xl border border-line bg-surface p-4 shadow-card', drawer && 'border-brand/40 bg-brand-soft')}>
+                    <p className="text-sm text-muted">{drawer ? `${e.method} na gaveta` : e.method}</p>
+                    <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">{e.expected_label}</p>
+                    <p className="text-xs text-muted">recebido {e.payments_label}</p>
+                  </li>
+                  )
+                })}
+              </ul>
+            </section>
           )}
 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[1.1fr_1fr]">
@@ -91,18 +114,8 @@ export function CashPage() {
 
             {session && (
               <section className="flex flex-col gap-6">
-                {session.expected && (
-                  <div>
-                    <h2 className="mb-2 text-sm font-semibold text-muted">Esperado por forma (só gerência)</h2>
-                    <Card><ul className="divide-y divide-line">
-                      {session.expected.map((e) => (
-                        <li key={e.method_id} className="flex items-center justify-between p-3 sm:px-4"><span className="text-ink">{e.method}</span><span className="font-semibold tabular-nums text-ink">{e.expected_label}</span></li>
-                      ))}
-                    </ul></Card>
-                  </div>
-                )}
                 <div>
-                  <h2 className="mb-2 text-sm font-semibold text-muted">Movimento do caixa</h2>
+                  <h2 className="mb-2 text-sm font-semibold text-muted">Últimos movimentos</h2>
                   <Card><Movements session={session} onOpenTab={(id) => setParams({ comanda: id }, { replace: true })} /></Card>
                 </div>
               </section>
@@ -135,6 +148,54 @@ export function CashPage() {
       {closing && session && <CloseCashWizard orgId={org.id} session={session} onClose={() => setClosing(false)} onClosed={(s) => { setClosing(false); setClosed(s); refresh() }} />}
       {closed && <ClosedReport session={closed} onClose={() => setClosed(null)} onOpenTab={(id) => { setClosed(null); setParams({ comanda: id }, { replace: true }) }} />}
     </>
+  )
+}
+
+/** Faixa no topo: o caixa está aberto ou fechado, desde quando e por quem. */
+function StatusStrip({ state }: { state: CashState }) {
+  const s = state.session
+  if (!s) {
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn-soft p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface text-warn"><Lock className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-semibold text-ink">Caixa fechado · {state.unit.name}</p>
+          <p className="text-sm text-muted">{(state.summary?.pending_count ?? 0) > 0
+            ? `Há ${state.summary!.pending_count} ${state.summary!.pending_count === 1 ? 'comanda esperando' : 'comandas esperando'} pagamento. Abra o caixa para receber.`
+            : 'Abra o caixa contando o troco da gaveta.'}</p>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-success/40 bg-success-soft p-4">
+      <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-surface text-success">
+        <Unlock className="size-5" aria-hidden />
+        <span aria-hidden className="absolute -right-0.5 -top-0.5 size-3 animate-pulse rounded-full bg-success ring-2 ring-surface" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-lg font-semibold text-ink">
+          Caixa aberto{state.summary?.opened_time ? ` desde ${state.summary.opened_time}` : ''} · {state.unit.name}
+        </p>
+        <p className="text-sm text-muted">
+          por {s.opened_by ?? '—'}{state.summary?.open_for_label ? ` · ${state.summary.open_for_label}` : ''} · começou com {s.opening_label} de troco
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function Kpi({ icon, value, label, hint, tone = 'neutral' }: { icon: ReactNode; value: string; label: string; hint: string; tone?: 'neutral' | 'warn' | 'success' }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card">
+      <span className={cx('grid size-10 shrink-0 place-items-center rounded-xl',
+        tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'success' ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand-text')}>{icon}</span>
+      <div className="min-w-0">
+        <p className="font-display text-3xl font-semibold leading-none tabular-nums text-ink">{value}</p>
+        <p className="mt-1 text-sm font-medium text-ink">{label}</p>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+    </div>
   )
 }
 

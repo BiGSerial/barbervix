@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { PublicInvitation } from '../api/types'
 import { useMe, useRefreshMe } from '../auth/session'
+import { useConfirm } from '../components/overlay'
 import { Credit } from '../components/shell/Credit'
 import { BrandMark, Button, ErrorAlert, Loading, TextField } from '../components/ui'
 import { applyPalette } from '../lib/appearance'
@@ -76,9 +77,15 @@ export function InvitePage() {
 
   const closed = data && data.status !== 'pending' ? closedText[data.status] : null
   const busy = accept.isPending || register.isPending || decline.isPending
+  const [confirm, confirmElement] = useConfirm()
+  const askDecline = async () => {
+    if (await confirm({ title: 'Recusar o convite?', confirmLabel: 'Recusar convite',
+      description: `Este link deixa de valer. Para entrar na equipe da ${data?.organization.name ?? 'barbearia'} depois, você vai precisar pedir um novo convite.` })) decline.mutate()
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
+      {confirmElement}
       <header className="barber-stripes h-2" aria-hidden />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
         {me.isPending || info.isPending ? <Loading /> : info.error ? (
@@ -121,7 +128,7 @@ export function InvitePage() {
                     <Button icon={<UserPlus className="size-5" aria-hidden />} loading={accept.isPending} disabled={busy} onClick={() => accept.mutate()}>
                       Aceitar convite
                     </Button>
-                    <Button variant="ghost" disabled={busy} onClick={() => decline.mutate()}>Recusar</Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => void askDecline()}>Recusar</Button>
                   </div>
                 ) : me.data ? (
                   <div className="rounded-2xl border border-line bg-surface p-5">
@@ -134,7 +141,7 @@ export function InvitePage() {
                   <div className="flex flex-col gap-3">
                     <p className="text-muted">Você já tem conta no BarberVix. Entre com ela para aceitar.</p>
                     <Button onClick={() => navigate('/entrar', { state: { from: `/convite/${token}` } })}>Entrar para aceitar</Button>
-                    <Button variant="ghost" disabled={busy} onClick={() => decline.mutate()}>Recusar</Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => void askDecline()}>Recusar</Button>
                   </div>
                 ) : (
                   <form onSubmit={submit} className="flex flex-col gap-[var(--gap)] rounded-2xl border border-line bg-surface p-5">
@@ -148,7 +155,7 @@ export function InvitePage() {
                     <TextField label="Repita a senha" type="password" required autoComplete="new-password" value={form.password_confirmation}
                       onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })} />
                     <Button type="submit" loading={register.isPending} disabled={busy}>Criar conta e entrar</Button>
-                    <Button variant="ghost" disabled={busy} onClick={() => decline.mutate()}>Recusar convite</Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => void askDecline()}>Recusar convite</Button>
                   </form>
                 )}
               </>

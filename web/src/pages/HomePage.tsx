@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { HomeData } from '../api/types'
-import { useCurrentOrg } from '../auth/session'
+import { can, useCurrentOrg } from '../auth/session'
+import { OverviewCharts } from '../components/OverviewCharts'
 import { screenIcon } from '../components/shell/icons'
 import { Button, Card, ErrorAlert, Skeleton } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -79,6 +80,8 @@ export function HomePage() {
           </ul>
         </section>
       )}
+
+      {can(org, 'reports.view') && <OverviewCharts orgId={org.id} />}
 
       {pending && (
         <Card as="section" className="overflow-hidden">

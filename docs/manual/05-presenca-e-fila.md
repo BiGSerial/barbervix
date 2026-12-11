@@ -119,3 +119,8 @@ Na chamada, o profissional pode:
 
 **Desistiu** tira da fila quem foi embora. Depois da tolerância de atraso da unidade (padrão 15 min),
 um agendado que não fez check-in pode ser marcado como **não compareceu**, o que libera o horário.
+
+## Confirmações e a fila do profissional (1.36)
+
+**Finalizar**, **Ausente**, **Desistiu** e **Não veio** pedem confirmação, porque não dá para desfazer
+na hora. O profissional não usa esta tela: ele tem o [Meu dia](21-meu-dia.md), com só os clientes dele.

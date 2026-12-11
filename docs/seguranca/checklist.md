@@ -581,3 +581,18 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Na TV, imagens ficam só em URL de objeto na memória (até 60, descartadas ao desconectar); nada em
   `localStorage`, cache HTTP persistente controlado pelo app ou service worker.
 - Restaurar a demonstração apaga também os arquivos de promoções e fotos de clientes.
+
+## 1.36 — Telas por perfil
+- Separação no servidor: profissional sem `queue.manage` recebe só os próprios clientes na fila; os
+  demais viram um número, sem nomes (testado: o JSON não contém o nome de outro cliente).
+- Perfil Profissional sem `professionals.view` (migração com `down`): `/professionals`, `/time-blocks`
+  e `/reports/overview` = 403 (testado).
+- `/me/day` e `/me/professional` resolvem o profissional pelo vínculo do acesso, sem id na URL (sem IDOR).
+- Apresentação do profissional: limites de tamanho, normalização no servidor; auditoria só com os
+  nomes dos campos (testado: o texto não aparece no histórico).
+- Link do cliente: mostra a foto do profissional só se liberada para a TV; situação na fila só em
+  números; nenhum dado de outros clientes (testado).
+- Resumo do caixa sem totais por forma de pagamento para a recepção (contagem às cegas preservada; testado).
+- Gráficos: dados agregados por unidade acessível; `days` restrito a 7/30/90.
+- Confirmação antes das ações sem volta (encerrar atendimento, ausente, não veio, remover item, baixa de estoque, transmitir NFS-e, entre outras).
+

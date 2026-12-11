@@ -37,3 +37,5 @@ export const FiscalEntitiesPage = lazy(() => import('./FiscalEntitiesPage').then
 export const PublicCheckoutPage = lazy(() => import('./PublicCheckoutPage').then((m) => ({ default: m.PublicCheckoutPage })))
 export const PaymentIntegrationsPage = lazy(() => import('./PaymentIntegrationsPage').then((m) => ({ default: m.PaymentIntegrationsPage })))
 export const PaymentOauthReturnPage = lazy(() => import('./PaymentIntegrationsPage').then((m) => ({ default: m.PaymentOauthReturnPage })))
+export const MyDayPage = lazy(() => import('./MyDayPage').then((m) => ({ default: m.MyDayPage })))
+export const MyProfilePage = lazy(() => import('./MyProfilePage').then((m) => ({ default: m.MyProfilePage })))

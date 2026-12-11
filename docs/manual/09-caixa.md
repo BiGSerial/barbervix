@@ -78,3 +78,10 @@ encontrada.
 
 O caixa não fecha enquanto houver pendência da contingência sem internet para revisar
 ([cap. 11](11-contingencia-offline.md)).
+
+## Resumo do caixa (1.36)
+
+No alto do Caixa, uma faixa mostra se o caixa está aberto, desde quando e por quem. Logo abaixo ficam
+quatro números: comandas para receber (com o total), em atendimento, comandas recebidas e pagamentos
+registrados. O esperado por forma de pagamento aparece só para a gerência; para a recepção, a
+contagem do fechamento continua às cegas.

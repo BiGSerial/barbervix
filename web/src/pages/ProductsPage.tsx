@@ -8,7 +8,7 @@ import type { PriceSuggestion, ProductCategory, ProductDetail, ProductList, Prod
 import { useCurrentOrg } from '../auth/session'
 import { TeamConsumptionSheet } from '../components/commission/StaffAccount'
 import { MoneyField } from '../components/forms'
-import { Modal, Sheet } from '../components/overlay'
+import { Modal, Sheet, useConfirm } from '../components/overlay'
 import { BarcodeScanner } from '../components/products/BarcodeScanner'
 import { CategoriesSheet } from '../components/products/CategoriesSheet'
 import { PricingSheet } from '../components/products/PricingSheet'
@@ -382,9 +382,26 @@ function StockDialog({ orgId, product, kind, onClose, onDone }: {
   })
   const fields = save.error instanceof ApiError ? save.error.fields : {}
   const ready = byPackage ? packages !== '' && perPackage !== '' : quantity !== ''
+  const [confirm, confirmElement] = useConfirm()
+  // Baixa e contagem mudam o saldo sem volta automática: confirma o efeito antes.
+  const submit = async () => {
+    if (kind === 'loss') {
+      const n = Number(quantity || 0)
+      if (!(await confirm({ title: `Dar baixa de ${n} ${n === 1 ? 'unidade' : 'unidades'} de ${product.name}?`,
+        description: `O saldo cai de ${product.stock.quantity} para ${product.stock.quantity - n}. A baixa fica no histórico do estoque; para corrigir depois, só com uma nova entrada ou contagem.`,
+        confirmLabel: 'Dar baixa' }))) return
+    }
+    if (kind === 'count' && Number(quantity || 0) !== product.stock.quantity) {
+      if (!(await confirm({ title: 'Trocar o saldo pela contagem?',
+        description: `O sistema tem ${product.stock.quantity} de ${product.name} e você contou ${Number(quantity || 0)}. O saldo passa a ser o contado e a diferença fica registrada no histórico.`,
+        confirmLabel: 'Usar a contagem', tone: 'primary' }))) return
+    }
+    save.mutate()
+  }
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={text.title} description={`${product.name} · saldo atual ${product.stock.quantity}. ${text.description}`}>
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      {confirmElement}
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
         {save.error instanceof ApiError && Object.keys(fields).length === 0 && <ErrorAlert error={save.error} />}
         {kind === 'entry' && (
           <Segmented label="Como chegou" value={mode} onChange={setMode}
@@ -427,7 +444,7 @@ function ProductForm({ orgId, editing, onClose, onSaved, onOpenOther }: {
   const id = 'id' in editing ? editing.id : null
   const current = useQuery({ queryKey: ['product-edit', orgId, id], enabled: id !== null, queryFn: () => api.get<{ data: ProductDetail }>(`/organizations/${orgId}/products/${id}`) })
   if (id !== null && !current.data) {
-    return <Sheet open onOpenChange={(o) => !o && onClose()} title="Editar produto">{current.error ? <ErrorAlert error={current.error} /> : <Loading />}</Sheet>
+    return <Modal open size="lg" onOpenChange={(o) => !o && onClose()} title="Editar produto">{current.error ? <ErrorAlert error={current.error} /> : <Loading />}</Modal>
   }
   return <ProductFormBody orgId={orgId} product={current.data?.data ?? null} initialBarcode={'barcode' in editing ? editing.barcode : null}
     onClose={onClose} onSaved={onSaved} onOpenOther={onOpenOther} />
@@ -469,11 +486,12 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
   const fields = error?.fields ?? {}
   const other = error?.code === 'barcode_taken' ? (error.details.product as { id: string; name: string } | undefined) : undefined
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={product ? `Editar ${product.name}` : 'Novo produto'}
+    <Modal open size="lg" onOpenChange={(o) => !o && onClose()} title={product ? `Editar ${product.name}` : 'Novo produto'}
       description="O preço vale para novas vendas; o que já foi lançado na comanda não muda."
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={save.isPending} onClick={() => save.mutate()}>{product ? 'Salvar' : 'Cadastrar'}</Button></>}>
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        {error && Object.keys(fields).length === 0 && <ErrorAlert error={error} />}
+      <form className="grid gap-6 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        {error && Object.keys(fields).length === 0 && <div className="md:col-span-2"><ErrorAlert error={error} /></div>}
+        <div className="flex flex-col gap-4">
         <TextField label="Nome" maxLength={80} autoFocus value={name} onChange={(e) => setName(e.target.value)} error={fields.name} placeholder="Ex.: Pomada matte 120 g" />
         <div className="flex items-end gap-2">
           <TextField className="flex-1" label="Código de barras ou QR (opcional)" maxLength={64} autoComplete="off" value={barcode}
@@ -487,6 +505,21 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
           <option value="supply">Insumo (uso nos serviços)</option>
           <option value="both">Venda e insumo</option>
         </SelectField>
+        <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} error={fields.category_id}>
+          <option value="">Sem categoria</option>
+          {(categories.data ?? []).filter((c) => c.status === 'active' || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </SelectField>
+        <Segmented label="Quando o profissional retira" value={withdrawal || (usage === 'supply' ? 'free' : 'charged')} onChange={setWithdrawal}
+          options={[{ value: 'charged', label: 'Cobrar dele' }, { value: 'free', label: 'Material da barbearia' }]} />
+        <p className="-mt-2 text-sm text-muted">
+          {(withdrawal || (usage === 'supply' ? 'free' : 'charged')) === 'charged'
+            ? 'Vira consumo pelo preço da equipe e é descontado no acerto.'
+            : 'Sai do estoque em nome do profissional, sem custo para ele. Serve para conferir o gasto e prever a reposição.'}
+        </p>
+        {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
+        </div>
+        <div className="flex flex-col gap-4 self-start rounded-2xl bg-surface-2/60 p-4">
+          <h3 className="font-semibold text-ink">Preço e custo</h3>
         {usage === 'supply'
           ? <MoneyField label="Custo" cents={cost} onChange={setCost} error={fields.cost_cents} hint="Custo de uma unidade (ex.: uma lâmina, um pote). Só a gerência vê." />
           : (
@@ -527,23 +560,12 @@ function ProductFormBody({ orgId, product, initialBarcode, onClose, onSaved, onO
                 hint={`Quanto o profissional paga quando consome. Vazio: segue a regra da barbearia${product ? ` (hoje: ${product.staff_price_source.toLowerCase()})` : ''}. Zero: sem custo para a equipe.`} />
             </>
           )}
-        <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} error={fields.category_id}>
-          <option value="">Sem categoria</option>
-          {(categories.data ?? []).filter((c) => c.status === 'active' || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </SelectField>
-        <Segmented label="Quando o profissional retira" value={withdrawal || (usage === 'supply' ? 'free' : 'charged')} onChange={setWithdrawal}
-          options={[{ value: 'charged', label: 'Cobrar dele' }, { value: 'free', label: 'Material da barbearia' }]} />
-        <p className="-mt-2 text-sm text-muted">
-          {(withdrawal || (usage === 'supply' ? 'free' : 'charged')) === 'charged'
-            ? 'Vira consumo pelo preço da equipe e é descontado no acerto.'
-            : 'Sai do estoque em nome do profissional, sem custo para ele. Serve para conferir o gasto e prever a reposição.'}
-        </p>
-        {product && <Switch label="Ativo" description="Inativo não aparece para venda; o estoque e o histórico continuam." checked={active} onChange={setActive} />}
+        </div>
         <button type="submit" hidden />
       </form>
       <BarcodeScanner open={scanning} onClose={() => setScanning(false)} title="Ler código do produto"
         onDetected={(code) => { setScanning(false); setBarcode(code) }} />
-    </Sheet>
+    </Modal>
   )
 }
 

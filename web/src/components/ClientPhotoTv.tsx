@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ApiError, api } from '../api/client'
 import type { Client } from '../api/types'
 import { useBlobImage } from '../lib/blobImage'
+import { useConfirm } from './overlay'
 import { Button } from './ui'
 
 /**
@@ -32,10 +33,16 @@ export function ClientPhotoTv({ orgId, client, canEdit, onChanged }: { orgId: st
     mutationFn: () => api.delete<{ data: Client }>(`/organizations/${orgId}/clients/${client.id}/photo`),
     onSuccess: (r) => done(r.data, 'Foto removida e autorização retirada.'),
   })
+  const [confirm, confirmElement] = useConfirm()
+  const askRemove = async () => {
+    if (await confirm({ title: 'Remover a foto do cliente?', confirmLabel: 'Remover foto',
+      description: 'A foto é apagada na hora e a autorização é retirada. O painel volta a mostrar as iniciais. Para usar foto de novo, é preciso enviar outra e marcar a autorização outra vez.' })) remove.mutate()
+  }
   const pick = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = '' }
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+      {confirmElement}
       <div className="flex items-center gap-4">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-2 text-lg font-bold text-muted">
           {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials}
@@ -51,7 +58,7 @@ export function ClientPhotoTv({ orgId, client, canEdit, onChanged }: { orgId: st
             <Camera className="size-4" aria-hidden /> {upload.isPending ? 'Enviando…' : 'Trocar foto'}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={!consent} onChange={pick} />
           </label>
-          <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} loading={remove.isPending} onClick={() => remove.mutate()}>Remover foto</Button>
+          <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} loading={remove.isPending} onClick={() => void askRemove()}>Remover foto</Button>
           {!consent && <p className="w-full text-xs text-muted">Para trocar, confirme a autorização abaixo.</p>}
           <Consent checked={consent} onChange={setConsent} />
         </div>

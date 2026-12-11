@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
+use App\Http\Controllers\Api\V1\ProfessionalSpaceController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\PublicCheckoutController;
 use App\Http\Controllers\Api\V1\PublicInvitationController;
@@ -166,6 +167,7 @@ Route::prefix('v1')->group(function () {
                 Route::put('services/{service}/supplies', [ServiceController::class, 'saveSupplies'])->whereUuid('service');
                 Route::get('reports/service-margins', [ReportController::class, 'serviceMargins']);
                 Route::get('reports/attendance', [ReportController::class, 'attendance']);
+                Route::get('reports/overview', [ReportController::class, 'overview']); // 1.36
                 Route::put('reports/attendance/target', [ReportController::class, 'waitTarget']);
 
                 Route::get('professionals', [ProfessionalController::class, 'index']);
@@ -188,6 +190,9 @@ Route::prefix('v1')->group(function () {
 
                 // 1.19: meus horários (o profissional vem do vínculo do acesso) e decisão dos pedidos de folga.
                 Route::get('me/schedule', [OwnScheduleController::class, 'show']);
+                Route::get('me/day', [ProfessionalSpaceController::class, 'day']); // 1.36
+                Route::get('me/professional', [ProfessionalSpaceController::class, 'profile']);
+                Route::patch('me/professional', [ProfessionalSpaceController::class, 'updateProfile']);
                 Route::post('me/schedule/blocks', [OwnScheduleController::class, 'storeBlock']);
                 Route::delete('me/schedule/blocks/{block}', [OwnScheduleController::class, 'destroyBlock'])->whereUuid('block');
                 Route::post('me/schedule/close-day', [OwnScheduleController::class, 'closeDay']);

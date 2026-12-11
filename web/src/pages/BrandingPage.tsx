@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { BrandingDetails, Palette } from '../api/types'
 import { useCurrentOrg, useMe } from '../auth/session'
 import { applyAppearance, cachedAppearance } from '../lib/appearance'
+import { useConfirm } from '../components/overlay'
 import { BrandMark, Button, Card, ErrorAlert, PageHeader, Segmented, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
@@ -267,9 +268,15 @@ function LogoUploader({ orgId, data, onChanged }: { orgId: string; data: Brandin
   }
 
   const shown = localPreview ?? data.logo_url
+  const [confirm, confirmElement] = useConfirm()
+  const askRemove = async () => {
+    if (await confirm({ title: 'Tirar o logo?', confirmLabel: 'Tirar logo',
+      description: 'O arquivo é apagado. O app, o painel da TV e os recibos passam a mostrar as iniciais da barbearia até você enviar outro logo.' })) remove.mutate()
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-5">
+      {confirmElement}
       <button
         type="button"
         onClick={() => input.current?.click()}
@@ -292,7 +299,7 @@ function LogoUploader({ orgId, data, onChanged }: { orgId: string; data: Brandin
             {data.logo_url ? 'Trocar' : 'Enviar logo'}
           </Button>
           {data.logo_url && (
-            <Button type="button" variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} loading={remove.isPending} onClick={() => remove.mutate()}>
+            <Button type="button" variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} loading={remove.isPending} onClick={() => void askRemove()}>
               Remover
             </Button>
           )}

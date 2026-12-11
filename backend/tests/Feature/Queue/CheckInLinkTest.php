@@ -17,7 +17,11 @@ it('mostra só o necessário e faz check-in dentro do raio', function () {
 
     $this->getJson("/api/v1/public/check-in/{$token}")->assertOk()
         ->assertJsonPath('data.first_name', 'Carlos')->assertJsonPath('data.state', 'open')
-        ->assertJsonMissingPath('data.phone');
+        ->assertJsonMissingPath('data.phone')
+        // 1.36: o cliente vê com quem e o quê; foto do profissional só se liberada para a TV
+        ->assertJsonPath('data.professional.name', 'João S.')->assertJsonPath('data.professional.photo_url', null)
+        ->assertJsonPath('data.services.0.name', 'Corte')->assertJsonPath('data.estimated_total_label', 'R$ 45,00')
+        ->assertJsonPath('data.queue', null);
 
     // ~1 km de distância
     $this->postJson("/api/v1/public/check-in/{$token}", ['latitude' => -20.3104, 'longitude' => -40.3378, 'accuracy' => 20])
@@ -25,7 +29,8 @@ it('mostra só o necessário e faz check-in dentro do raio', function () {
     $this->postJson("/api/v1/public/check-in/{$token}", ['latitude' => -20.3194, 'longitude' => -40.3378, 'accuracy' => 500])
         ->assertStatus(422)->assertJsonPath('error.code', 'low_accuracy');
     $this->postJson("/api/v1/public/check-in/{$token}", ['latitude' => -20.3200, 'longitude' => -40.3380, 'accuracy' => 30])
-        ->assertOk()->assertJsonPath('data.state', 'checked_in');
+        ->assertOk()->assertJsonPath('data.state', 'checked_in')
+        ->assertJsonPath('data.queue.status', 'waiting')->assertJsonPath('data.queue.ahead', 0);
 
     $log = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'visit.checked_in')->firstOrFail());
     expect(json_encode($log->new_values))->not->toContain('-20.')->and($log->new_values['method'])->toBe('Link do cliente');

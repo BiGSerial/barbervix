@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.23 (contas a pagar e gastos fixos) · fotos de 08/12/2026.
+> **Versão do manual:** entrega 1.36 (telas por perfil) · fotos de 10/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -16,7 +16,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | **Proprietário** | dono da barbearia | tudo, inclusive marca, equipe, regras de comissão e relatórios |
 | **Gerente** | quem administra a loja | o mesmo que o proprietário, menos mexer em proprietários |
 | **Recepção/Caixa** | atendimento e caixa | agenda, fila, comandas, caixa, produtos, consumo da equipe |
-| **Profissional** | barbeiro | a própria agenda e fila, chamar clientes, Meus horários, Meus ganhos e recibos |
+| **Profissional** | barbeiro | Meu dia (só os próprios clientes), Meu perfil, a própria agenda, Meus horários, Meus ganhos e recibos |
 | **Consulta** | contador, sócio que só acompanha | vê, sem alterar |
 
 ## Capítulos
@@ -43,6 +43,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 18 | [Fechamento do mês, portal e pacote do contador](18-fechamento-e-contador.md) | 1.29–1.31 |
 | 19 | [NFS-e, cobrança externa e pagamento pelo celular](19-nfse-e-cobranca.md) | 1.32a–d, 1.33a–e |
 | 20 | [Indicadores de atendimento](20-atendimento.md) | 1.26 |
+| 21 | [Meu dia, Meu perfil, gráficos e o que o cliente vê](21-meu-dia.md) | 1.36 |
 
 ## Um dia na barbearia, em resumo
 

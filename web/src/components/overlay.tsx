@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
 
@@ -124,6 +124,41 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
       </div>
     </Modal>
   )
+}
+
+export type ConfirmOptions = {
+  title: string
+  description: ReactNode
+  confirmLabel: string
+  tone?: 'danger' | 'primary'
+}
+
+/**
+ * Confirmação em uma linha, para ações sem volta:
+ * `const [confirm, confirmElement] = useConfirm()`; renderize `confirmElement` e chame
+ * `if (await confirm({ title, description, confirmLabel, tone })) mutate()`.
+ * Cancelar, Esc ou clicar fora resolvem `false`.
+ */
+// oxlint-disable-next-line react/only-export-components -- hook do diálogo de confirmação, junto do componente que ele usa
+export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, ReactNode] {
+  const [state, setState] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null)
+  const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => setState({ ...options, resolve })), [])
+  const close = (ok: boolean) => {
+    state?.resolve(ok)
+    setState(null)
+  }
+  const element = (
+    <ConfirmDialog
+      open={!!state}
+      onOpenChange={(o) => !o && close(false)}
+      title={state?.title ?? ''}
+      description={state?.description ?? ''}
+      confirmLabel={state?.confirmLabel ?? 'Confirmar'}
+      tone={state?.tone ?? 'danger'}
+      onConfirm={() => close(true)}
+    />
+  )
+  return [confirm, element]
 }
 
 /** Menu suspenso simples e acessível (Esc fecha, clique fora fecha, foco volta ao botão). */

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { MySchedule } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { ConfirmDialog, Sheet } from '../components/overlay'
+import { ConfirmDialog, Sheet, useConfirm } from '../components/overlay'
 import { Badge, Button, Card, ErrorAlert, PageHeader, Segmented, SelectField, Skeleton, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/errors'
@@ -55,8 +55,17 @@ export function MySchedulePage() {
     onError: (e) => toast.error(errorMessage(e)),
   })
 
+  const [confirm, confirmElement] = useConfirm()
+  const cancelRequest = async (id: string, label: string) => {
+    if (await confirm({ title: 'Cancelar o pedido de folga?', description: `${label}. Para voltar a ter essa folga, você precisa fazer um novo pedido, que pode precisar de aprovação de novo.`, confirmLabel: 'Cancelar pedido' })) cancel.mutate(id)
+  }
+  const removeExtra = async (id: string, label: string) => {
+    if (await confirm({ title: 'Remover o horário extra?', description: `${label}. Os clientes deixam de poder marcar nesse horário.`, confirmLabel: 'Remover horário' })) remove.mutate({ kind: 'extra-hours', id })
+  }
+
   return (
     <>
+      {confirmElement}
       <PageHeader title="Meus horários" description="Bloqueie horários, encerre o dia, abra horário extra e peça folga." />
       {query.isPending ? <Skeleton className="h-[60vh] w-full rounded-2xl" /> : query.error ? <ErrorAlert error={query.error} /> : !data ? null : (
         <div className="flex max-w-3xl flex-col gap-6">
@@ -99,7 +108,7 @@ export function MySchedulePage() {
                       </div>
                       <Badge tone={r.status === 'approved' ? 'success' : r.status === 'rejected' ? 'danger' : r.status === 'pending' ? 'warn' : 'neutral'}>{r.status_label}</Badge>
                       {r.allowed_actions.includes('cancel') && (
-                        <Button size="sm" variant="ghost" loading={cancel.isPending && cancel.variables === r.id} onClick={() => cancel.mutate(r.id)}>Cancelar</Button>
+                        <Button size="sm" variant="ghost" loading={cancel.isPending && cancel.variables === r.id} onClick={() => void cancelRequest(r.id, `${r.kind_label} · ${r.period_label}`)}>Cancelar</Button>
                       )}
                     </li>
                   ))}
@@ -125,7 +134,7 @@ export function MySchedulePage() {
                       <div className="flex flex-wrap gap-2 sm:pl-27">
                         {d.extras.map((e) => (
                           <Chip key={e.id} tone="success" icon={<Clock className="size-3.5" aria-hidden />} label={`Extra ${e.label}`}
-                            onRemove={() => remove.mutate({ kind: 'extra-hours', id: e.id })} removeLabel={`Remover horário extra ${e.label}`} />
+                            onRemove={() => void removeExtra(e.id, `${d.label} ${e.label}`)} removeLabel={`Remover horário extra ${e.label}`} />
                         ))}
                         {d.blocks.map((b) => (
                           <Chip key={b.id} tone="warn" icon={<CalendarOff className="size-3.5" aria-hidden />} label={`${b.kind_label} ${b.label}${b.note ? ` · ${b.note}` : ''}`}

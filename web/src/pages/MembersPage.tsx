@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Mail, MoreHorizontal, Pencil, Power, RotateCw, Search, Send, UserPlus, Users, X } from 'lucide-react'
+import { Check, Info, Mail, MoreHorizontal, Pencil, Power, RotateCw, Search, Send, UserPlus, Users, X } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
 import type { Invitation, Member, Paginated, Role, Unit } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
-import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, Kbd, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
+import { ConfirmDialog, Menu, MenuItem, Modal } from '../components/overlay'
+import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, Kbd, ListSkeleton, PageHeader, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDebounced, useDocumentTitle, useShortcut } from '../lib/hooks'
@@ -294,54 +294,102 @@ function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
   }
 
   return (
-    <Sheet
+    <Modal
       open
+      size="xl"
       onOpenChange={(o) => !o && onClose()}
-      title={member ? `Acesso de ${member.user.name}` : 'Convidar pessoa'}
-      description={member ? undefined : 'Ela recebe um convite por e-mail, aceita e cria a própria senha. Só entra na equipe depois de aceitar.'}
+      title={member ? `Acesso de ${member.user.name}` : 'Convidar pessoa para a equipe'}
+      description={member ? 'Mude a função ou as unidades. Vale a partir do próximo clique da pessoa no sistema.'
+        : 'Ela recebe um convite por e-mail, aceita e cria a própria senha. Só entra na equipe depois de aceitar.'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button type="submit" form="member-form" loading={save.isPending} icon={member ? undefined : <Send className="size-4" aria-hidden />}>
-            {member ? 'Salvar' : 'Enviar convite'}
+            {member ? 'Salvar alterações' : 'Enviar convite'}
           </Button>
         </>
       }
     >
-      <form id="member-form" onSubmit={submit} className="flex flex-col gap-[calc(var(--gap)*1.5)]">
-        <ErrorAlert error={save.error} />
-        {!member && (
-          <section className="flex flex-col gap-[var(--gap)]">
-            <TextField label="Nome" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-            <TextField label="E-mail de acesso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint="O convite vai para este e-mail, que passa a ser o de acesso." />
-          </section>
-        )}
-
-        <section className="flex flex-col gap-2">
-          <SelectField label="Função" required value={form.role_id} onChange={(e) => setForm({ ...form, role_id: e.target.value })} error={errors.role_id}>
-            <option value="" disabled>Escolha…</option>
-            {assignable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </SelectField>
-          {selectedRole && (
-            <ul className="flex flex-wrap gap-1.5" aria-label={`O que ${selectedRole.name} pode fazer`}>
-              {selectedRole.permissions.map((p) => <li key={p.key}><Badge tone="brand">{p.label}</Badge></li>)}
-            </ul>
+      <form id="member-form" onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col gap-[calc(var(--gap)*1.5)]">
+          <ErrorAlert error={save.error} />
+          {member ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-4">
+              <Avatar name={member.user.name} src={member.user.photo_url} size="lg" />
+              <div className="min-w-0">
+                <p className="truncate font-display text-lg font-semibold text-ink">{member.user.name}</p>
+                {member.user.email && <p className="truncate text-sm text-muted">{member.user.email}</p>}
+                <p className="text-sm text-muted">Hoje: {member.role.name}</p>
+              </div>
+            </div>
+          ) : (
+            <section aria-labelledby="who-h" className="flex flex-col gap-[var(--gap)]">
+              <h3 id="who-h" className="font-semibold text-ink">Quem é</h3>
+              <TextField label="Nome" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
+              <TextField label="E-mail de acesso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint="O convite vai para este e-mail, que passa a ser o de acesso." />
+            </section>
           )}
-        </section>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold text-ink">Onde trabalha</legend>
+            {canGrantAllUnits && (
+              <ChoiceRow checked={form.all_units} onChange={() => setForm({ ...form, all_units: !form.all_units })} label="Todas as unidades" description="Inclui as que forem abertas depois." />
+            )}
+            {!form.all_units && activeUnits.map((u) => (
+              <ChoiceRow key={u.id} checked={unitIds.includes(u.id)} onChange={() => toggleUnit(u.id)} label={u.name} />
+            ))}
+            {errors.unit_ids && <p className="text-sm text-danger">{errors.unit_ids.join(' ')}</p>}
+          </fieldset>
+
+          {selectedRole?.key === 'professional' && (
+            <p className="flex items-start gap-2 rounded-2xl bg-brand-soft p-3 text-sm text-ink">
+              <Info className="mt-0.5 size-4 shrink-0 text-brand-text" aria-hidden />
+              <span>Quem atende também precisa do cadastro em <strong>Profissionais</strong>. Lá, em “Acesso ao sistema”, ligue o cadastro a esta pessoa depois que ela aceitar o convite: assim ela vê a própria agenda, fila e ganhos.</span>
+            </p>
+          )}
+        </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium text-ink">Onde trabalha</legend>
-          {canGrantAllUnits && (
-            <ChoiceRow checked={form.all_units} onChange={() => setForm({ ...form, all_units: !form.all_units })} label="Todas as unidades" description="Inclui as que forem abertas depois." />
+          <legend className="mb-2 font-semibold text-ink">Função</legend>
+          {roles.isPending ? <p className="text-sm text-muted">Carregando funções…</p> : (
+            <div role="radiogroup" aria-label="Função" className="flex flex-col gap-2">
+              {assignable.map((r) => {
+                const checked = form.role_id === r.id
+                return (
+                  <label key={r.id} className={cx('flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition',
+                    checked ? 'border-brand-text bg-brand-soft' : 'border-line hover:bg-surface-2')}>
+                    <input type="radio" name="role_id" className="mt-1 size-4 accent-[var(--brand)]" checked={checked} onChange={() => setForm({ ...form, role_id: r.id })} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink">{r.name}</span>
+                      <span className="block text-sm text-muted">{ROLE_HINTS[r.key] ?? `${r.permissions.length} permissões`}</span>
+                      {checked && r.permissions.length > 0 && (
+                        <ul className="mt-3 grid gap-1 text-sm text-ink sm:grid-cols-2" aria-label={`O que ${r.name} pode fazer`}>
+                          {r.permissions.map((p) => (
+                            <li key={p.key} className="flex items-start gap-1.5"><Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />{p.label}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
           )}
-          {!form.all_units && activeUnits.map((u) => (
-            <ChoiceRow key={u.id} checked={unitIds.includes(u.id)} onChange={() => toggleUnit(u.id)} label={u.name} />
-          ))}
-          {errors.unit_ids && <p className="text-sm text-danger">{errors.unit_ids.join(' ')}</p>}
+          {errors.role_id && <p className="text-sm text-danger">{errors.role_id.join(' ')}</p>}
         </fieldset>
       </form>
-    </Sheet>
+    </Modal>
   )
+}
+
+/** O que cada função padrão vê, em uma frase. As permissões detalhadas vêm do servidor. */
+const ROLE_HINTS: Record<string, string> = {
+  owner: 'Tudo: dinheiro, equipe, configurações e relatórios.',
+  manager: 'Cuida do dia a dia e da equipe: agenda, fila, caixa, comissões e cadastros.',
+  cashier: 'Recepção: agenda, chegada dos clientes, fila, comandas e caixa. Não vê relatórios nem comissões.',
+  professional: 'Só o que é dele: a própria agenda, a própria fila, as próprias comandas e os ganhos.',
+  viewer: 'Só consulta: vê agenda, fila e cadastros, sem alterar nada.',
+  accountant: 'Contabilidade: relatórios, documentos e o fechamento do mês. Não opera o caixa.',
 }
 
 function ChoiceRow({ checked, onChange, label, description }: { checked: boolean; onChange: () => void; label: string; description?: string }) {

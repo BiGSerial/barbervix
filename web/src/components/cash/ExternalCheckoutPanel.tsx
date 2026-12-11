@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../../api/client'
 import type { TabDetail } from '../../api/types'
+import { useConfirm } from '../overlay'
 import { Badge, Button, ErrorAlert, SelectField, TextField } from '../ui'
 
 type Attempt = {
@@ -60,12 +61,18 @@ export function ExternalCheckoutPanel({ orgId, tab, onPaid }: { orgId: string; t
     if (approved) void api.get<{ data: TabDetail }>(`/organizations/${orgId}/tabs/${tab.id}`).then((r) => onPaid(r.data))
   }, [approved, orgId, tab.id, onPaid])
 
+  const [confirm, confirmElement] = useConfirm()
   if (!d?.available) return null
   const a = d.attempt
+  const askCancel = async (id: string) => {
+    if (await confirm({ title: 'Cancelar a cobrança?', confirmLabel: 'Cancelar cobrança',
+      description: 'A cobrança aberta na maquininha ou no QR deixa de valer. Se o cliente já tiver pago, confira no aplicativo do provedor antes. A comanda continua aguardando pagamento.' })) act.mutate({ id, action: 'cancel' })
+  }
   const simulated = d.provider === 'simulator'
   const copy = (text: string) => void navigator.clipboard?.writeText(text).then(() => toast.success('Copiado.'))
   return (
     <section className={`flex flex-col gap-3 rounded-2xl border p-4 ${simulated ? 'border-dashed border-warn' : 'border-border'}`}>
+      {confirmElement}
       <div className="flex items-center gap-2">
         {simulated ? <FlaskConical className="size-4 text-warn" aria-hidden /> : <CreditCard className="size-4 text-brand-text" aria-hidden />}
         <h3 className="flex-1 font-semibold text-ink">Cobrança externa</h3>
@@ -89,7 +96,7 @@ export function ExternalCheckoutPanel({ orgId, tab, onPaid }: { orgId: string; t
               <Button variant="secondary" loading={act.isPending && act.variables?.outcome === 'reject'} onClick={() => act.mutate({ id: a.id, action: 'simulate', outcome: 'reject' })}>Simular: recusado</Button>
             </>}
             {a.allowed_actions.includes('refresh') && <Button variant="secondary" loading={act.isPending && act.variables?.action === 'refresh'} onClick={() => act.mutate({ id: a.id, action: 'refresh' })}>Consultar agora</Button>}
-            {a.allowed_actions.includes('cancel') && <Button variant="secondary" onClick={() => act.mutate({ id: a.id, action: 'cancel' })}>Cancelar cobrança</Button>}
+            {a.allowed_actions.includes('cancel') && <Button variant="secondary" onClick={() => void askCancel(a.id)}>Cancelar cobrança</Button>}
           </div>
         </div>
       ) : (

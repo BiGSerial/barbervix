@@ -9,7 +9,7 @@ import { CounterpartyPicker } from '../erp/common'
 import { ProductPicker } from '../products/ProductPicker'
 import { errorMessage } from '../../lib/errors'
 import { MoneyField } from '../forms'
-import { Modal, Sheet } from '../overlay'
+import { Modal, Sheet, useConfirm } from '../overlay'
 import { Badge, Button, ErrorAlert, Loading, Segmented, SelectField, Switch, TextField } from '../ui'
 
 /**
@@ -52,6 +52,15 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
     onError: fail,
   })
   const can = (a: string) => tab?.allowed_actions.includes(a) ?? false
+  const [confirm, confirmElement] = useConfirm()
+  const removeItem = async (i: TabItem) => {
+    const ok = await confirm({
+      title: `Remover ${i.name} da comanda?`,
+      description: 'O item sai da comanda e do total. Se precisar, ele terá de ser lançado de novo.',
+      confirmLabel: 'Remover item',
+    })
+    if (ok) send.mutate({ path: `/items/${i.id}/remove`, message: `${i.name} removido.` })
+  }
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title={tab ? `Comanda ${tab.label}` : 'Comanda'}
@@ -117,7 +126,7 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
                         {i.allowed_actions.includes('adjust') && <Button size="sm" variant="ghost" icon={<Percent className="size-4" aria-hidden />} onClick={() => setDialog({ item: i })}>Desconto ou cortesia</Button>}
                         {i.allowed_actions.includes('remove') && <Button size="sm" variant="ghost" aria-label={`Remover ${i.name}`} icon={<Trash2 className="size-4" aria-hidden />}
                           loading={send.isPending && send.variables?.path === `/items/${i.id}/remove`}
-                          onClick={() => send.mutate({ path: `/items/${i.id}/remove`, message: `${i.name} removido.` })} />}
+                          onClick={() => void removeItem(i)} />}
                       </div>
                     )}
                   </li>
@@ -195,6 +204,7 @@ export function TabSheet({ orgId, tabId, onClose }: { orgId: string; tabId: stri
         <CancelDialog loading={send.isPending} onClose={() => setDialog(null)}
           onConfirm={(reason) => send.mutate({ path: '/cancel', body: { reason }, message: 'Comanda cancelada.' }, { onSuccess: () => setDialog(null) })} />
       )}
+      {confirmElement}
     </Sheet>
   )
 }

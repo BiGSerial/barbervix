@@ -1,4 +1,4 @@
-import { CreditCard, Building, BookUser, Building2, CalendarCheck, CalendarDays, CalendarClock, CalendarOff, Contact, Palmtree, History, Home, ListOrdered, MonitorPlay, ReceiptText, Wallet, Landmark, HandCoins, PiggyBank, Percent, CloudOff, Timer, Calculator, TrendingUp, Package, Palette, Scissors, Settings2, UserRound, Users } from 'lucide-react'
+import { CircleUserRound, Sun, CreditCard, Building, BookUser, Building2, CalendarCheck, CalendarDays, CalendarClock, CalendarOff, Contact, Palmtree, History, Home, ListOrdered, MonitorPlay, ReceiptText, Wallet, Landmark, HandCoins, PiggyBank, Percent, CloudOff, Timer, Calculator, TrendingUp, Package, Palette, Scissors, Settings2, UserRound, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** Ícone de cada tela (a lista de telas vem do servidor). */
@@ -6,6 +6,8 @@ export function screenIcon(key: string, className = 'size-5'): ReactNode {
   const props = { className, 'aria-hidden': true }
   switch (key) {
     case 'home': return <Home {...props} />
+    case 'my_day': return <Sun {...props} />
+    case 'my_profile': return <CircleUserRound {...props} />
     case 'agenda': return <CalendarDays {...props} />
     case 'appointments_today': return <CalendarCheck {...props} />
     case 'clients': return <UserRound {...props} />

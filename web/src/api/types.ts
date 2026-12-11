@@ -382,6 +382,47 @@ export type QueueBoard = {
   queue_closed: QueueClosure | null
   unassigned: number
   allowed_actions: string[]
+  /** 1.36: 'own' = visão do profissional, só com os clientes dele. */
+  scope: 'own' | 'unit'
+  others_waiting: number | null
+}
+
+/** Meu dia (1.36): números do próprio profissional. */
+export type MyDay = {
+  unit: Option
+  today: { done: number; service_minutes: number; average_minutes: number | null; services_cents: number }
+  week: { date: string; label: string; done: number; services_cents: number }[]
+  week_total: { done: number; services_cents: number }
+  top_services: { name: string; count: number }[]
+}
+
+/** Meu perfil (1.36). */
+export type ProfessionalProfile = {
+  id: string
+  display_name: string
+  name: string
+  photo_url: string | null
+  photo_visibility: string
+  headline: string | null
+  bio: string | null
+  since_label: string
+  units: Option[]
+  services: { id: string; name: string; price_cents: number; duration_min: number }[]
+  numbers: { total_done: number; month_done: number; clients: number; returning_clients: number }
+  top_services: { name: string; count: number }[]
+}
+
+/** Visão geral com gráficos (1.36). */
+export type ReportOverview = {
+  unit: Option
+  period: { days: number; from: string; to: string; label: string }
+  totals: { revenue_cents: number; visits: number; average_ticket_cents: number | null; paid_tabs: number; revenue_change_pct: number | null; visits_change_pct: number | null }
+  daily: { date: string; label: string; weekday: string; revenue_cents: number; visits: number }[]
+  by_weekday: { label: string; average_cents: number }[]
+  by_professional: { id: string; name: string; visits: number; services_cents: number }[]
+  top_services: { name: string; count: number; cents: number }[]
+  payment_methods: { name: string; cents: number }[]
+  by_hour: { hour: number; label: string; arrivals: number }[]
 }
 
 export type PublicCheckIn = {
@@ -394,6 +435,11 @@ export type PublicCheckIn = {
   presence_label: string | null
   deadline_label: string
   opens_at: string
+  /** 1.36: o que o cliente vê do próprio horário. */
+  professional: { name: string; photo_url: string | null }
+  services: { name: string; duration_min: number }[]
+  estimated_total_label: string
+  queue: { status: 'waiting' | 'called' | 'in_service' | 'done' | 'missed' | 'left'; label: string; ahead: number | null; eta: string | null; station: string | null } | null
   radius_m: number
 }
 
@@ -531,8 +577,19 @@ export type CashSessionView = {
 
 export type PaymentMethodOption = { id: string; name: string; kind: string }
 
+export type CashSummary = {
+  pending_count: number
+  pending_total_label: string
+  open_tabs_count: number
+  payments_count: number
+  paid_tabs_count: number
+  open_for_label: string | null
+  opened_time: string | null
+}
+
 export type CashState = {
   unit: Option
+  summary?: CashSummary
   session: CashSessionView | null
   pending_tabs: TabSummary[]
   payment_methods: PaymentMethodOption[]

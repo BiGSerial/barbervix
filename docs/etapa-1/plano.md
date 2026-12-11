@@ -56,6 +56,7 @@ Cada entrega é pequena, demonstrável, integrada e testada. Nenhuma avança sem
 | 1.33e | Conciliação da operadora — consulta periódica e exceções implementadas; taxas/liquidação reais **pendentes** | Aprovação, taxas e liquidação diferenciadas |
 | 1.34 | **[Experiência simples](1.34-experiencia-simples.md)** — financeiro em linguagem de dono, menu em grupos, telas ajustadas ao dispositivo, fluxos guiados (caixa, receber mercadoria, pagar profissional, contador) (testado) | Dono leigo opera a rotina sem ajuda |
 | 1.35 | **[Painel da TV animado](1.35-painel-tv-animado.md)**: chamada em tela cheia com foto do profissional, promoções alternadas, carrossel de cards, avatares sobrepostos, foto do cliente só com consentimento (testado) | Recepção divulga promoções e chama com destaque |
+| 1.36 | **[Telas por perfil](1.36-telas-por-perfil.md)**: Meu dia e Meu perfil do profissional (só o que é dele, filtrado no servidor), confirmação nas ações sem volta, caixa direto, cadastros em janela central, gráficos de análise e o que o cliente vê no link (testado) | Pedro abre o celular e vê só a fila dele; o dono vê o mês em gráficos |
 | 1.33f | Homologação e piloto — **bloqueado** (credenciais, conta, maquininha, contrato) | Integração opcional liberada após validações |
 
 Fundação e critérios: [BarberVix Contábil](contabil.md). As entregas 1.24a/b/c antecedem a finalização de 1.24 e 1.25; numeração proposta, sem alterar o status das entregas concluídas.

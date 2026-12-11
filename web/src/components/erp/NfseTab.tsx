@@ -3,7 +3,7 @@ import { Download, FileText, KeyRound, RefreshCw, Send } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { Badge, Button, Card, ErrorAlert, ListSkeleton, SelectField, TextField } from '../ui'
-import { Modal } from '../overlay'
+import { Modal, useConfirm } from '../overlay'
 import { cx } from '../../lib/cx'
 import { fieldErrors } from '../../lib/errors'
 import { Notice, ReasonModal } from './common'
@@ -68,11 +68,20 @@ export function NfseTab({ orgId }: { orgId: string }) {
   const [eventFor, setEventFor] = useState<{ doc: Doc; kind: 'cancel' | 'replace' } | null>(null)
   const [editing, setEditing] = useState(false)
   const [allCandidates, setAllCandidates] = useState(false)
+  const [confirm, confirmElement] = useConfirm()
+  const transmit = async (d: Doc) => {
+    const ok = await confirm({
+      title: `Transmitir a DPS nº ${d.number}?`, tone: 'primary', confirmLabel: 'Transmitir',
+      description: `A DPS da comanda #${d.tab_number}, de ${brl(d.service_cents - d.discount_cents)}, vai para o emissor configurado. Se for autorizada, vira NFS-e: depois disso só dá para cancelar ou substituir, dentro das regras do município.`,
+    })
+    if (ok) act.mutate({ doc: d, action: 'transmit' })
+  }
   const v = view.data
   const candidates = v ? (allCandidates ? v.data.candidates : v.data.candidates.slice(0, 6)) : []
 
   return (
     <div className="flex flex-col gap-4">
+      {confirmElement}
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-44"><TextField label="Competência" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></div>
         {(entities.data?.data ?? []).length > 1 && (
@@ -149,7 +158,7 @@ export function NfseTab({ orgId }: { orgId: string }) {
                     <span className="font-medium text-ink">{brl(d.service_cents - d.discount_cents)}</span>
                     {d.replaces_document_id && <Badge tone="brand">Substituta</Badge>}
                     <div className="ml-auto flex flex-wrap gap-2">
-                      {d.allowed_actions.includes('transmit') && <Button loading={act.isPending && act.variables?.doc.id === d.id} onClick={() => act.mutate({ doc: d, action: 'transmit' })}><Send className="size-4" aria-hidden />Transmitir</Button>}
+                      {d.allowed_actions.includes('transmit') && <Button loading={act.isPending && act.variables?.doc.id === d.id} onClick={() => void transmit(d)}><Send className="size-4" aria-hidden />Transmitir</Button>}
                       {d.allowed_actions.includes('refresh') && <Button variant="secondary" loading={act.isPending && act.variables?.doc.id === d.id} onClick={() => act.mutate({ doc: d, action: 'refresh' })}><RefreshCw className="size-4" aria-hidden />Consultar</Button>}
                       {d.allowed_actions.includes('danfse') && <a href={d.danfse_url} download className={linkClass}><Download className="size-4" aria-hidden />DANFSe</a>}
                       {d.allowed_actions.includes('authorized_xml') && <a href={d.authorized_xml_url} download className={linkClass}><Download className="size-4" aria-hidden />XML da NFS-e</a>}

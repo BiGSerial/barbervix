@@ -8,7 +8,7 @@ import type { CollectionMeta, Option, Service } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { MoneyField } from '../components/forms'
 import { SupplySheet } from '../components/services/SupplySheet'
-import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
+import { ConfirmDialog, Menu, MenuItem, Modal } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
@@ -182,9 +182,10 @@ function ServiceSheet({ orgId, service, units, onClose, onSaved }: {
   })
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={service ? `Editar ${service.name}` : 'Novo serviço'}
+    <Modal open size="lg" onOpenChange={(o) => !o && onClose()} title={service ? `Editar ${service.name}` : 'Novo serviço'}
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button type="submit" form="service-form" loading={save.isPending}>{service ? 'Salvar' : 'Cadastrar'}</Button></>}>
-      <form id="service-form" onSubmit={submit} className="flex flex-col gap-[calc(var(--gap)*1.5)]">
+      <form id="service-form" onSubmit={submit} className="grid gap-[calc(var(--gap)*1.5)] md:grid-cols-2 md:gap-x-6">
+        <div className="flex flex-col gap-[calc(var(--gap)*1.5)]">
         <ErrorAlert error={save.error} />
         <TextField label="Nome" placeholder="Ex.: Corte masculino" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
         <TextField label="Descrição (opcional)" placeholder="Aparece para o cliente ao agendar" maxLength={300} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} error={errors.description} />
@@ -198,8 +199,9 @@ function ServiceSheet({ orgId, service, units, onClose, onSaved }: {
           onChange={(e) => setForm({ ...form, buffer_min: Number(e.target.value) })} error={errors.buffer_min}>
           {[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m === 0 ? 'Sem intervalo' : `${m} min`}</option>)}
         </SelectField>
+        </div>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-4">
+        <section className="flex flex-col gap-3 self-start rounded-2xl bg-surface-2 p-4">
           <h3 className="font-semibold text-ink">Onde é oferecido</h3>
           <div className="flex flex-wrap gap-2">
             {units.map((u) => (
@@ -223,6 +225,6 @@ function ServiceSheet({ orgId, service, units, onClose, onSaved }: {
           {errors.units && <p className="text-sm text-danger">{errors.units.join(' ')}</p>}
         </section>
       </form>
-    </Sheet>
+    </Modal>
   )
 }

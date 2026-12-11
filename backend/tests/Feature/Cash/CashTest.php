@@ -148,3 +148,21 @@ it('cada pagamento do movimento do caixa aponta para a comanda com o que foi com
     $items = $this->getJson(api($s['org'], "/tabs/{$payment['tab']['id']}"))->assertOk()->json('data.items');
     expect(collect($items)->pluck('name')->all())->toContain('Corte', 'Barba');
 });
+
+it('resumo do caixa: comandas a receber, pagamentos do turno e sem valores por forma (1.36)', function () {
+    $s = agendaScenario();
+    $tab = payableTab($s);
+    $m = methods($s);
+
+    $closed = $this->getJson(api($s['org'], '/cash'))->assertOk()->json('data.summary');
+    expect($closed)->toMatchArray(['pending_count' => 1, 'pending_total_label' => 'R$ 80,00', 'payments_count' => 0, 'open_for_label' => null, 'opened_time' => null]);
+
+    openCash($s);
+    pay($s, $tab, [['method_id' => $m['cash'], 'amount_cents' => 3000], ['method_id' => $m['pix'], 'amount_cents' => 5000]])->assertOk();
+
+    $open = $this->getJson(api($s['org'], '/cash'))->assertOk()->json('data.summary');
+    expect($open)->toMatchArray(['pending_count' => 0, 'pending_total_label' => 'R$ 0,00', 'payments_count' => 2, 'paid_tabs_count' => 1])
+        ->and($open['open_for_label'])->toStartWith('há ')
+        ->and($open['opened_time'])->toMatch('/^\d{2}:\d{2}$/')
+        ->and(array_keys($open))->not->toContain('received_by_method');
+});

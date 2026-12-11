@@ -7,6 +7,7 @@ import { cx } from '../../lib/cx'
 import { stepStates } from '../../lib/steps'
 import { Steps } from '../steps'
 import { Notice, ReasonModal } from './common'
+import { type ConfirmOptions, useConfirm } from '../overlay'
 import { MonthPicker } from './ReportTabs'
 
 type Item = { code: string; level: 'block' | 'warn' | 'info'; message: string; count: number }
@@ -42,6 +43,21 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
     mutationFn: ({ action, note }: { action: Action; note?: string }) => api.post(`/organizations/${orgId}/finance/closings/${action}`, { fiscal_entity_id: entity, month, note }),
     onSuccess: () => void refresh(),
   })
+  const [confirm, confirmElement] = useConfirm()
+  // Ações que congelam ou entregam o mês pedem confirmação; as demais vão direto.
+  const run = async (action: Action) => {
+    const ask: Partial<Record<Action, ConfirmOptions>> = {
+      close: { title: `Encerrar ${detail.data?.data.month_label ?? 'o mês'}?`, tone: 'primary', confirmLabel: 'Encerrar o mês',
+        description: 'O mês fica congelado: vendas, contas e caixas dele não mudam mais. Se precisar corrigir algo depois, só reabrindo com motivo, o que fica no histórico.' },
+      deliver: { title: 'Disponibilizar ao contador?', tone: 'primary', confirmLabel: 'Disponibilizar',
+        description: 'O contador recebe o aviso e passa a baixar o pacote deste mês pelo portal dele.' },
+      validate: { title: 'Validar o mês?', tone: 'primary', confirmLabel: 'Validar',
+        description: 'Você confirma que conferiu o pacote deste mês. Ele fica marcado como validado por você, com data e hora no histórico.' },
+    }
+    const options = ask[action]
+    if (options && !(await confirm(options))) return
+    act.mutate({ action })
+  }
   const d = detail.data?.data
   const frozen = !!d && ['closed', 'delivered', 'validated'].includes(d.status)
   const exportsQ = useQuery({
@@ -62,6 +78,7 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
 
   return (
     <div className="flex flex-col gap-4">
+      {confirmElement}
       <div className="flex flex-wrap items-end gap-3">
         <MonthPicker month={month} onChange={setMonth} />
         <div className="flex flex-wrap gap-2">
@@ -91,14 +108,14 @@ export function ClosingTab({ orgId, initialMonth, initialEntity }: { orgId: stri
               {stepIndex === 4 && <CheckCircle2 className="size-5 text-success" aria-hidden />}
               <p className="min-w-0 flex-1 text-ink">{next.text}</p>
               {next.action && d.allowed_actions.includes(next.action) && (
-                <Button loading={act.isPending && act.variables?.action === next.action} onClick={() => act.mutate({ action: next.action! })}>{LABELS[next.action]}</Button>
+                <Button loading={act.isPending && act.variables?.action === next.action} onClick={() => void run(next.action!)}>{LABELS[next.action]}</Button>
               )}
             </div>
             {d.allowed_actions.some((a) => a !== next.action) && (
               <div className="flex flex-wrap gap-2">
                 {d.allowed_actions.filter((a) => a !== next.action).map((a) => (
                   <Button key={a} size="sm" variant={a === 'validate' ? 'primary' : 'secondary'} loading={act.isPending && act.variables?.action === a}
-                    onClick={() => (a === 'reopen' || a === 'return' ? setAsking(a) : act.mutate({ action: a }))}>{LABELS[a]}</Button>
+                    onClick={() => (a === 'reopen' || a === 'return' ? setAsking(a) : void run(a))}>{LABELS[a]}</Button>
                 ))}
               </div>
             )}

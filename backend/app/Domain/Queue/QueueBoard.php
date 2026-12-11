@@ -33,29 +33,44 @@ final class QueueBoard
         foreach (Availability::professionalsOf($unit) as $p) {
             $names[$p->id] = $p->display_name;
         }
+        $own = $this->access->ownProfessionalId();
+        $manage = $this->access->canManage($unit);
+        // 1.36, S1: quem só atende (sem controle da fila) vê apenas o que é dele: a própria fila,
+        // os próprios chamados e agendados. Os outros clientes nem saem do servidor.
+        $ownOnly = ! $manage && $own !== null;
+        $mine = fn (Visit $v): bool => $v->professional_id === $own || $v->preferred_professional_id === $own
+            || ($plan->entries[$v->id]['professional_id'] ?? null) === $own;
+
         $position = 0;
-        $waitingOut = $waiting->map(function (Visit $v) use (&$position, $request, $plan, $names) {
+        $othersWaiting = 0;
+        $waitingOut = [];
+        foreach ($waiting as $v) {
+            $position++;
+            if ($ownOnly && ! $mine($v)) {
+                $othersWaiting++;
+
+                continue;
+            }
             $resource = new VisitResource($v);
-            $resource->position = ++$position;
+            $resource->position = $ownOnly ? count($waitingOut) + 1 : $position;
             $resource->plan = self::describePlan($plan, $plan->entries[$v->id] ?? null, $names);
+            $waitingOut[] = $resource->toArray($request);
+        }
 
-            return $resource->toArray($request);
-        })->values()->all();
-
-        $today = Visit::query()->with(self::WITH)->where('unit_id', $unit->id)->where('checked_in_at', '>=', $dayStart);
+        $today = Visit::query()->with(self::WITH)->where('unit_id', $unit->id)->where('checked_in_at', '>=', $dayStart)
+            ->when($ownOnly, fn ($q) => $q->where('professional_id', $own));
         $active = (clone $today)->whereIn('status', [Visit::CALLED, Visit::IN_SERVICE])->orderBy('called_at')->get();
         $finished = (clone $today)->whereIn('status', [Visit::DONE, Visit::MISSED, Visit::LEFT])->orderByDesc('updated_at')->limit(15)->get();
 
         // Agendados de hoje que ainda não chegaram (não entram na fila; P7).
         $expected = Appointment::query()->with(['unit', 'professional', 'client', 'items', 'visit'])
             ->where('unit_id', $unit->id)->where('status', Appointment::SCHEDULED)->whereDoesntHave('visit')
+            ->when($ownOnly, fn ($q) => $q->where('professional_id', $own))
             ->where('ends_at', '>', $now)->where('starts_at', '<', $dayStart->addDay())
             ->orderBy('starts_at')->limit(50)->get();
 
-        $own = $this->access->ownProfessionalId();
         $professionals = [];
-        $manage = $this->access->canManage($unit);
-        $pros = Availability::professionalsOf($unit);
+        $pros = array_values(array_filter(Availability::professionalsOf($unit), fn ($p) => ! $ownOnly || $p->id === $own));
         $photos = UserPhoto::forProfessionals(array_map(fn ($p) => $p->id, $pros)); // 1.19b
         foreach ($pros as $p) {
             $current = $active->first(fn (Visit $v) => $v->professional_id === $p->id);
@@ -81,6 +96,9 @@ final class QueueBoard
 
         return [
             'unit' => ['id' => $unit->id, 'name' => $unit->name],
+            // 1.36: 'own' = visão do profissional, só com os clientes dele; os demais viram só um número.
+            'scope' => $ownOnly ? 'own' : 'unit',
+            'others_waiting' => $ownOnly ? $othersWaiting : null,
             'waiting' => $waitingOut,
             'active' => VisitResource::collection($active)->toArray($request),
             'finished' => VisitResource::collection($finished)->toArray($request),
@@ -88,7 +106,7 @@ final class QueueBoard
             'professionals' => $professionals,
             'stations' => Station::query()->where('unit_id', $unit->id)->where('status', 'active')->orderBy('name')->get(['id', 'name'])->toArray(),
             'queue_closed' => QueueClosures::describe($closures->unit, $unit),
-            'unassigned' => count(array_filter($plan->entries, fn ($e) => $e['kind'] === 'unassigned')),
+            'unassigned' => $ownOnly ? 0 : count(array_filter($plan->entries, fn ($e) => $e['kind'] === 'unassigned')),
             'allowed_actions' => $manage
                 ? [...($closures->unitClosed() ? [] : ['walk_in']), $closures->unitClosed() ? 'reopen_queue' : 'close_queue']
                 : [],

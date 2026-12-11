@@ -14,6 +14,7 @@ enum Screen: string
 {
     // A ordem dos casos é a ordem do menu, agrupada por section().
     // Dia a dia
+    case MyDay = 'my_day';
     case Home = 'home';
     case Agenda = 'agenda';
     case Queue = 'queue';
@@ -21,6 +22,7 @@ enum Screen: string
     case Cash = 'cash';
     case Earnings = 'earnings';
     case MySchedule = 'my_schedule';
+    case MyProfile = 'my_profile';
     // Cadastros
     case Clients = 'clients';
     case Services = 'services';
@@ -48,6 +50,8 @@ enum Screen: string
     public function label(): string
     {
         return match ($this) {
+            self::MyDay => 'Meu dia',
+            self::MyProfile => 'Meu perfil',
             self::Home => 'Início',
             self::Agenda => 'Agenda',
             self::Queue => 'Fila',
@@ -81,6 +85,8 @@ enum Screen: string
     public function path(): string
     {
         return match ($this) {
+            self::MyDay => 'meu-dia',
+            self::MyProfile => 'meu-perfil',
             self::Home => 'inicio',
             self::Agenda => 'agenda',
             self::Queue => 'fila',
@@ -123,7 +129,7 @@ enum Screen: string
     public function section(): string
     {
         return match ($this) {
-            self::Home, self::Agenda, self::Queue, self::Tabs, self::Cash, self::Earnings, self::MySchedule => 'main',
+            self::MyDay, self::Home, self::Agenda, self::Queue, self::Tabs, self::Cash, self::Earnings, self::MySchedule, self::MyProfile => 'main',
             self::Clients, self::Services, self::Products, self::Professionals, self::TimeBlocks, self::Counterparties => 'records',
             self::Finance, self::Commissions, self::Accounting, self::Margins, self::Attendance => 'management',
             self::Units, self::Members, self::CommissionRules, self::FiscalEntities, self::PaymentIntegrations,
@@ -141,6 +147,8 @@ enum Screen: string
     {
         return match ($this) {
             self::Home => null,
+            self::MyDay => Permission::QueueCall, // e o vínculo com o cadastro de profissional (1.36)
+            self::MyProfile => null, // vale o vínculo com o cadastro de profissional (1.36)
             self::Agenda => Permission::AgendaOwn,
             self::Queue => Permission::QueueView,
             self::Tabs => Permission::TabsOwn,
@@ -170,6 +178,18 @@ enum Screen: string
         };
     }
 
+    /** Telas que só existem para quem tem cadastro de profissional. */
+    private const PERSONAL = [self::MyDay, self::Earnings, self::MySchedule, self::MyProfile];
+
+    /** Telas da unidade inteira que o profissional sem gestão não vê (o espaço dele substitui). */
+    private const UNIT_WIDE = [self::Home, self::Queue, self::Services, self::Professionals, self::TimeBlocks, self::Units];
+
+    /** Atende, mas não gerencia a unidade: vê só o que é dele (1.36). */
+    public static function isOwnOnly(Membership $membership): bool
+    {
+        return ! $membership->hasPermission(Permission::AgendaView) && ! $membership->hasPermission(Permission::QueueManage);
+    }
+
     /** Pode ser escolhida como tela inicial? */
     public function canBeStartPage(): bool
     {
@@ -179,14 +199,18 @@ enum Screen: string
     /** @return list<self> */
     public static function availableTo(Membership $membership): array
     {
-        // "Meus ganhos" e "Meus horários" só para quem tem profissional vinculado (1.14, 1.19).
-        $linked = Professional::query()->withoutGlobalScope('organization')->where('membership_id', $membership->id)->exists();
+        // "Meus ganhos", "Meus horários", "Meu dia" e "Meu perfil" só para quem tem profissional vinculado (1.14, 1.19, 1.36).
+        $linked = Professional::query()->withoutGlobalScope('organization')->where('membership_id', $membership->id)
+            ->where('status', Professional::STATUS_ACTIVE)->exists();
+        // 1.36, S2: quem só atende tem o próprio espaço; telas da unidade inteira saem do menu.
+        $ownOnly = $linked && self::isOwnOnly($membership);
 
         return array_values(array_filter(
             self::cases(),
             fn (self $s) => $membership->isActive()
                 && ($s->permission() === null || $membership->hasPermission($s->permission()))
-                && (! in_array($s, [self::Earnings, self::MySchedule], true) || $linked),
+                && (! in_array($s, self::PERSONAL, true) || $linked)
+                && (! $ownOnly || ! in_array($s, self::UNIT_WIDE, true)),
         ));
     }
 

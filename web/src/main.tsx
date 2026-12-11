@@ -10,7 +10,7 @@ import { applyAppearance, cachedAppearance } from './lib/appearance'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
-import { CounterpartiesPage, FiscalEntitiesPage, FinancePage, PlatformPage, AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, AttendancePage, AccountingPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, PublicCheckoutPage, PaymentIntegrationsPage, PaymentOauthReturnPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
+import { CounterpartiesPage, FiscalEntitiesPage, FinancePage, PlatformPage, AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, AttendancePage, AccountingPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, PublicCheckoutPage, PaymentIntegrationsPage, MyDayPage, MyProfilePage, PaymentOauthReturnPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { OrgPicker } from './pages/OrgPicker'
 
 const cached = cachedAppearance()
@@ -49,6 +49,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <OrgIndex /> },
           { path: 'inicio', element: <HomePage /> },
+          { path: 'meu-dia', element: <MyDayPage /> },
+          { path: 'meu-perfil', element: <MyProfilePage /> },
           { path: 'agenda', element: <AgendaPage /> },
           { path: 'fila', element: <QueuePage /> },
           { path: 'comandas', element: <TabsPage /> },

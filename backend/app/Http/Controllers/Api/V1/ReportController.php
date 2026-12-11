@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Audit\AuditLogger;
 use App\Domain\Access\Permission;
 use App\Domain\Reports\AttendanceReport;
+use App\Domain\Reports\Overview;
 use App\Domain\Reports\ServiceMargins;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
@@ -14,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Relatórios da gerência (1.16). */
@@ -75,6 +77,23 @@ final class ReportController extends Controller
             'data' => AttendanceReport::run($unit, $from->toDateString(), $to->toDateString()),
             'meta' => ['units' => $units, 'unit_id' => $unit->id, 'from' => $from->toDateString(), 'to' => $to->toDateString(),
                 'can_set_target' => $this->context->can(Permission::UnitsManage)],
+        ]);
+    }
+
+    /** Visão geral com gráficos (1.36): faturamento, atendimentos, profissionais, serviços e horários. */
+    public function overview(Request $request): JsonResponse
+    {
+        $this->authorizePermission(Permission::ReportsView);
+        $data = $request->validate(['unit_id' => ['nullable', 'uuid'], 'days' => ['nullable', 'integer', Rule::in(Overview::PERIODS)]], [], ['days' => 'período']);
+        $units = $this->units();
+        if ($units === []) {
+            throw new NotFoundHttpException;
+        }
+        $unit = isset($data['unit_id']) ? ($this->context->accessibleUnit($data['unit_id']) ?? throw new NotFoundHttpException) : Unit::query()->findOrFail($units[0]['id']);
+
+        return response()->json([
+            'data' => Overview::run($unit, (int) ($data['days'] ?? 30)),
+            'meta' => ['units' => $units, 'unit_id' => $unit->id, 'periods' => Overview::PERIODS],
         ]);
     }
 

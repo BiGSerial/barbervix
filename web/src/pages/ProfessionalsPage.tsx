@@ -8,7 +8,7 @@ import type { CollectionMeta, Professional, ProfessionalFormOptions, TimeBlock, 
 import { can, useCurrentOrg } from '../auth/session'
 import { ContractsPanel } from '../components/erp/ContractsPanel'
 import { ChipSelect, Tabs, WeekEditor, type WeekDayValue } from '../components/forms'
-import { ConfirmDialog, Menu, MenuItem, Sheet } from '../components/overlay'
+import { ConfirmDialog, Menu, MenuItem, Modal } from '../components/overlay'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, SelectField, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
@@ -116,7 +116,7 @@ function ProfessionalSheet({ orgId, pro, initialTab, options, onClose, onSaved }
   const canContracts = can(useCurrentOrg(), 'contracts.manage')
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={current ? current.display_name : 'Novo profissional'}
+    <Modal open size="xl" onOpenChange={(o) => !o && onClose()} title={current ? current.display_name : 'Novo profissional'}
       description={current ? undefined : 'Depois de salvar, você define o expediente.'}>
       {current && (
         <Tabs value={tab} onChange={setTab} tabs={[
@@ -137,7 +137,7 @@ function ProfessionalSheet({ orgId, pro, initialTab, options, onClose, onSaved }
       {tab === 'schedule' && current && <ScheduleEditor orgId={orgId} pro={current} onSaved={onSaved} />}
       {tab === 'off' && current && <ProfessionalTimeOff orgId={orgId} pro={current} />}
       {tab === 'contract' && current && canContracts && <ContractsPanel orgId={orgId} professionalId={current.id} />}
-    </Sheet>
+    </Modal>
   )
 }
 
@@ -167,7 +167,8 @@ function ProfessionalForm({ orgId, pro, options, onSaved }: {
   const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-[calc(var(--gap)*1.5)]">
+    <form onSubmit={submit} className="grid gap-[calc(var(--gap)*1.5)] lg:grid-cols-2 lg:gap-x-8">
+      <div className="flex flex-col gap-[calc(var(--gap)*1.5)]">
       <ErrorAlert error={save.error} />
       <TextField label="Nome de exibição" placeholder='Ex.: "João S."' required autoFocus={!pro} value={name}
         onChange={(e) => setName(e.target.value)} error={errors.display_name} hint="É o que aparece na agenda, para o cliente e no painel da TV." />
@@ -177,6 +178,7 @@ function ProfessionalForm({ orgId, pro, options, onSaved }: {
         {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </SelectField>
       <ChipSelect legend="Atende em" options={options.units} selected={unitIds} onToggle={(id) => setUnitIds((l) => toggle(l, id))} error={errors.unit_ids} />
+      </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium text-ink">Serviços que faz</legend>
         {options.services.length === 0 && <p className="text-sm text-muted">Cadastre os serviços primeiro, em Serviços.</p>}
@@ -201,7 +203,9 @@ function ProfessionalForm({ orgId, pro, options, onSaved }: {
           )
         })}
       </fieldset>
-      <Button type="submit" loading={save.isPending}>{pro ? 'Salvar' : 'Cadastrar e definir expediente'}</Button>
+      <div className="flex justify-end lg:col-span-2">
+        <Button type="submit" loading={save.isPending}>{pro ? 'Salvar' : 'Cadastrar e definir expediente'}</Button>
+      </div>
     </form>
   )
 }

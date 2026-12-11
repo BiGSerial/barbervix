@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $membership_id
  * @property string $display_name
  * @property string $status
+ * @property string|null $headline frase curta escrita pelo profissional (1.36)
+ * @property string|null $bio apresentação escrita pelo profissional (1.36)
+ * @property Carbon $created_at
  */
 class Professional extends Model
 {

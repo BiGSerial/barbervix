@@ -33,7 +33,8 @@ it('menu e tela inicial respeitam as permissões de cada perfil', function () {
     $res = $this->actingAs($pro)->withHeaders(SPA)->getJson('/api/v1/me')->assertOk();
 
     // Sem profissional vinculado: nem "Comissões" (gerência) nem "Meus ganhos" (1.14).
-    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'agenda', 'queue', 'tabs', 'services', 'professionals', 'time_blocks', 'units'])
+    // 1.36: o perfil Profissional não lista mais os colegas (cadastro, folgas e bloqueios).
+    expect(collect($res->json('data.organizations.0.navigation'))->pluck('key')->all())->toBe(['home', 'agenda', 'queue', 'tabs', 'services', 'units'])
         // Preferiu uma tela que não pode ver: cai na primeira disponível.
         ->and($res->json('data.organizations.0.start_path'))->toBe('inicio');
 });

@@ -6,7 +6,7 @@ import { api, ApiError } from '../../api/client'
 import type { Appointment, Availability, Option, Service } from '../../api/types'
 import { cx } from '../../lib/cx'
 import { errorMessage } from '../../lib/errors'
-import { Modal, Sheet } from '../overlay'
+import { Modal, Sheet, useConfirm } from '../overlay'
 import { Badge, Button, ErrorAlert, Loading, Segmented, SelectField, TextField } from '../ui'
 import { ClientPicker } from './ClientPicker'
 import { copyCheckInLink } from './presence'
@@ -171,6 +171,15 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
     },
     onError: (e) => toast.error(errorMessage(e)),
   })
+  const [confirm, confirmElement] = useConfirm()
+  const markNoShow = async () => {
+    const ok = await confirm({
+      title: `${a.client.name} não compareceu?`,
+      description: `O agendamento de ${a.when_label} fica registrado como falta e o horário volta a ficar livre na agenda. Se ele aparecer depois, dá para colocá-lo na fila como encaixe.`,
+      confirmLabel: 'Marcar falta',
+    })
+    if (ok) presenceAct.mutate('no-show')
+  }
   const updated = (next: Appointment, message: string) => {
     client.setQueryData(['appointment', orgId, a.id], { data: next })
     onChanged()
@@ -224,7 +233,7 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
               <Button variant="secondary" icon={<Link2 className="size-4" aria-hidden />} onClick={() => void copyCheckInLink(orgId, a)}>Copiar link de check-in</Button>
             )}
             {a.allowed_actions.includes('no_show') && (
-              <Button variant="ghost" icon={<UserX className="size-4" aria-hidden />} loading={presenceAct.isPending && presenceAct.variables === 'no-show'} onClick={() => presenceAct.mutate('no-show')}>Não compareceu</Button>
+              <Button variant="ghost" icon={<UserX className="size-4" aria-hidden />} loading={presenceAct.isPending && presenceAct.variables === 'no-show'} onClick={() => void markNoShow()}>Não compareceu</Button>
             )}
             {a.allowed_actions.includes('reschedule') && (
               <Button variant="secondary" icon={<CalendarClock className="size-4" aria-hidden />} onClick={() => setMode('reschedule')}>Remarcar</Button>
@@ -237,6 +246,7 @@ export function AppointmentSheet({ orgId, appointment: initial, professionals, o
       )}
       {cancelling && <CancelDialog orgId={orgId} appointment={a} onClose={() => setCancelling(false)}
         onDone={(n) => { setCancelling(false); updated(n, 'Agendamento cancelado. O horário ficou livre.') }} />}
+      {confirmElement}
     </Sheet>
   )
 }

@@ -76,7 +76,7 @@ export function PreferencesPage() {
 }
 
 /** Foto de perfil (1.19b): a pessoa escolhe a foto e onde ela aparece. Tratamento da imagem no servidor. */
-function PhotoCard() {
+export function PhotoCard() {
   const me = useMe()
   const client = useQueryClient()
   const input = useRef<HTMLInputElement>(null)

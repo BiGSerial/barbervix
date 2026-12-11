@@ -56,16 +56,21 @@ final class CashController extends Controller
             ? CashSession::query()->with(['unit', 'opener', 'closer', 'counts'])->where('unit_id', $unit->id)->where('status', CashSession::CLOSED)->orderByDesc('closed_at')->limit(10)->get()
             : collect();
 
+        $pendingOut = $pending->map(function (Tab $t) use ($request) {
+            $r = new TabResource($t);
+            $r->summary = true;
+
+            return $r->toArray($request);
+        })->values();
+        $pendingCents = (int) $pendingOut->sum('total_cents');
+
         return response()->json([
             'data' => [
                 'unit' => ['id' => $unit->id, 'name' => $unit->name],
+                // 1.36: resumo para quem opera o caixa. Sem valores recebidos por forma: a contagem do fechamento é às cegas.
+                'summary' => $this->summary($unit, $session, $pendingOut->count(), $pendingCents),
                 'session' => $session ? (new CashSessionResource($session))->toArray($request) : null,
-                'pending_tabs' => $pending->map(function (Tab $t) use ($request) {
-                    $r = new TabResource($t);
-                    $r->summary = true;
-
-                    return $r->toArray($request);
-                })->values(),
+                'pending_tabs' => $pendingOut,
                 'payment_methods' => PaymentMethod::query()->where('unit_id', $unit->id)->where('active', true)->orderBy('position')->get(['id', 'name', 'kind']),
                 'history' => $history->map(function (CashSession $s) use ($request) {
                     $r = new CashSessionResource($s);
@@ -78,6 +83,25 @@ final class CashController extends Controller
             ],
             'meta' => ['units' => array_map(fn (Unit $u) => ['id' => $u->id, 'name' => $u->name], $units)],
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(Unit $unit, ?CashSession $session, int $pendingCount, int $pendingCents): array
+    {
+        $now = CarbonImmutable::now();
+        $inService = Tab::query()->where('unit_id', $unit->id)->where('status', Tab::OPEN)->count();
+        $payments = $session?->payments->where('kind', 'payment') ?? collect();
+        $minutes = $session ? (int) CarbonImmutable::instance($session->opened_at)->diffInMinutes($now) : 0;
+
+        return [
+            'pending_count' => $pendingCount,
+            'pending_total_label' => Money::format($pendingCents),
+            'open_tabs_count' => $inService,
+            'payments_count' => $payments->count(),
+            'paid_tabs_count' => $payments->pluck('tab_id')->unique()->count(),
+            'open_for_label' => $session ? ($minutes < 60 ? "há {$minutes} min" : 'há '.intdiv($minutes, 60).' h'.($minutes % 60 ? ' '.($minutes % 60).' min' : '')) : null,
+            'opened_time' => $session ? CarbonImmutable::instance($session->opened_at)->setTimezone($unit->timezone)->format('H:i') : null,
+        ];
     }
 
     public function open(Request $request, ManageCash $cash): JsonResponse

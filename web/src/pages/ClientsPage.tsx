@@ -7,8 +7,9 @@ import { api, ApiError } from '../api/client'
 import type { Appointment, Client, CollectionMeta } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ClientPhotoTv } from '../components/ClientPhotoTv'
-import { Sheet } from '../components/overlay'
+import { Modal } from '../components/overlay'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, TextField } from '../components/ui'
+import { cx } from '../lib/cx'
 import { fieldErrors } from '../lib/errors'
 import { useDebounced, useDocumentTitle } from '../lib/hooks'
 
@@ -98,9 +99,10 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate() }
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={client ? client.name : 'Novo cliente'}
+    <Modal open size={client ? 'xl' : 'md'} onOpenChange={(o) => !o && onClose()} title={client ? client.name : 'Novo cliente'}
+      description={client ? undefined : 'Só o nome é obrigatório. O resto ajuda a avisar e a chamar no painel.'}
       footer={canEdit ? <><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button type="submit" form="client-form" loading={save.isPending}>{client ? 'Salvar' : 'Cadastrar'}</Button></> : undefined}>
-      <div className="flex flex-col gap-6">
+      <div className={cx('grid gap-6', client && 'lg:grid-cols-2')}>
         <form id="client-form" onSubmit={submit} className="flex flex-col gap-[calc(var(--gap)*1.5)]">
           <ErrorAlert error={save.error} />
           {existing && <p className="text-sm text-muted">Cadastro existente: <strong className="text-ink">{existing.name}</strong>.</p>}
@@ -112,6 +114,7 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
           <TextField label="E-mail (opcional)" type="email" disabled={!canEdit} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email}
             hint="Telefone e e-mail ficam guardados cifrados e só aparecem para quem atende a recepção." />
         </form>
+        {client && <div className="flex flex-col gap-6">
         {client && <ClientPhotoTv orgId={orgId} client={history.data?.data ?? client} canEdit={canEdit}
           onChanged={() => void qc.invalidateQueries({ queryKey: ['client', orgId, client.id] })} />}
         {client && (
@@ -130,7 +133,8 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
             )}
           </section>
         )}
+        </div>}
       </div>
-    </Sheet>
+    </Modal>
   )
 }
