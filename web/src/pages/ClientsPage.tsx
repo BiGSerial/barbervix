@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { api, ApiError } from '../api/client'
 import type { Appointment, Client, CollectionMeta } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
+import { ClientPhotoTv } from '../components/ClientPhotoTv'
 import { Sheet } from '../components/overlay'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, Loading, PageHeader, TextField } from '../components/ui'
 import { fieldErrors } from '../lib/errors'
@@ -111,6 +112,8 @@ function ClientSheet({ orgId, client, onClose }: { orgId: string; client: Client
           <TextField label="E-mail (opcional)" type="email" disabled={!canEdit} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email}
             hint="Telefone e e-mail ficam guardados cifrados e só aparecem para quem atende a recepção." />
         </form>
+        {client && <ClientPhotoTv orgId={orgId} client={history.data?.data ?? client} canEdit={canEdit}
+          onChanged={() => void qc.invalidateQueries({ queryKey: ['client', orgId, client.id] })} />}
         {client && (
           <section className="flex flex-col gap-2">
             <h3 className="font-semibold text-ink">Últimos agendamentos</h3>

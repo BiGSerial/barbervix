@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Cliente da barbearia. Telefone e e-mail cifrados; busca exata pelo índice cego.
@@ -22,6 +23,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $email_hash
  * @property string $status
  * @property string|null $created_by
+ * @property string|null $photo_path
+ * @property Carbon|null $photo_updated_at
+ * @property Carbon|null $photo_consent_at
+ * @property string|null $photo_consent_by
  */
 class Client extends Model
 {
@@ -29,13 +34,13 @@ class Client extends Model
 
     protected $fillable = ['name', 'display_name', 'phone', 'email', 'status', 'created_by'];
 
-    protected $hidden = ['phone_hash', 'email_hash'];
+    protected $hidden = ['phone_hash', 'email_hash', 'photo_path'];
 
     protected $attributes = ['status' => 'active'];
 
     protected function casts(): array
     {
-        return ['phone' => 'encrypted', 'email' => 'encrypted'];
+        return ['phone' => 'encrypted', 'email' => 'encrypted', 'photo_updated_at' => 'datetime', 'photo_consent_at' => 'datetime'];
     }
 
     /**

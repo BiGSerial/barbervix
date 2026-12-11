@@ -248,6 +248,7 @@ export type Client = {
   id: string
   name: string
   display_name: string | null
+  photo?: { version: number | null; consent_label: string } | null
   phone: string | null
   phone_label: string | null
   email: string | null
@@ -416,7 +417,12 @@ export type DisplayScreen = {
 export type TvCall = {
   call_key: string; name: string; station: string | null; professional: string | null; professional_id?: string | null; time: string
   location: string | null; second_call: boolean; status: 'called' | 'in_service' | 'done'; status_label: string
+  /** 1.35: avatares. Foto do cliente só com consentimento (caminho da API da TV). */
+  professional_initials?: string | null; professional_photo_url?: string | null
+  client_initials: string; client_photo: string | null
 }
+
+export type TvPromotion = { id: string; title: string; body: string | null; highlight: string | null; image: string | null }
 
 export type TvCard = { id: string; name: string; initials: string; photo_url: string | null; status: 'calling' | 'in_service' | 'break' | 'away' | 'available'; status_label: string; detail: string | null; queue: number }
 
@@ -428,6 +434,8 @@ export type TvState = {
   queue_closed: boolean
   current: TvCall | null
   history: TvCall[]
+  promotions: TvPromotion[]
+  promotion_seconds: number
   server_time: string
   organization: { name: string; palette: Palette; has_logo: boolean; tv_theme: 'dark' | 'light' }
   realtime: { key: string; host: string; port: number; scheme: string; channel: string } | null
@@ -870,5 +878,23 @@ export type MySchedule = {
     extras: { id: string; label: string }[]
   }[]
   requests: TimeOffRequest[]
+  allowed_actions: string[]
+}
+
+export type DisplayPromotionItem = {
+  id: string
+  unit: Option | null
+  title: string
+  body: string | null
+  highlight: string | null
+  starts_on: string | null
+  ends_on: string | null
+  period_label: string
+  position: number
+  status: 'active' | 'inactive'
+  situation: 'showing' | 'scheduled' | 'ended' | 'paused'
+  situation_label: string
+  has_image: boolean
+  image_version: number | null
   allowed_actions: string[]
 }

@@ -9,9 +9,12 @@ use App\Domain\Display\DisplayToken;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Display;
+use App\Models\DisplayPromotion;
 use App\Models\Organization;
+use App\Models\Visit;
 use App\Support\RealtimeAuth;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -61,6 +64,28 @@ final class TvController extends Controller
         return Storage::disk(SaveLogo::DISK)->response($path, 'logo.png', [
             'Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** PR5: só promoção que esta TV mostraria agora. */
+    public function promotionImage(Request $request, string $promotion): Response
+    {
+        $display = $this->display($request);
+        $promo = DisplayPromotion::query()->showingOn($display->unit, CarbonImmutable::now())->whereKey($promotion)->first()
+            ?? throw new NotFoundHttpException;
+
+        return DisplayPromotionController::serve($promo);
+    }
+
+    /** CF4: só a foto de quem foi chamado hoje nesta unidade e consentiu. */
+    public function clientPhoto(Request $request, string $visit): Response
+    {
+        $display = $this->display($request);
+        $dayStart = CarbonImmutable::now()->setTimezone($display->unit->timezone)->startOfDay();
+        $model = Visit::query()->with(['client', 'appointment.client'])->where('unit_id', $display->unit_id)
+            ->whereNotNull('called_at')->where('called_at', '>=', $dayStart)->whereKey($visit)->first();
+        $client = $model?->photoClient() ?? throw new NotFoundHttpException;
+
+        return ClientController::servePhoto($client);
     }
 
     public function realtimeAuth(Request $request): JsonResponse

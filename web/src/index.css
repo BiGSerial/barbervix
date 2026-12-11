@@ -187,3 +187,33 @@ h1, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 @keyframes tv-idle { 50% { transform: rotate(-12deg) scale(1.06); } }
 .tv-idle { animation: tv-idle 3.2s ease-in-out infinite; }
 [data-motion='reduce'] .tv-blink, [data-motion='reduce'] .tv-idle { animation: none; }
+
+/* Painel da TV animado (1.35): carrossel dos cards, palco da chamada e vitrine de promoções. */
+@keyframes tv-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.tv-marquee { animation: tv-marquee var(--tv-marquee, 40s) linear infinite; }
+.tv-strip-mask { mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+@keyframes tv-spotlight-in { from { opacity: 0; transform: translateY(3vh) scale(0.96); } to { opacity: 1; transform: none; } }
+.tv-spotlight { animation: tv-spotlight-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes tv-portrait-in { from { opacity: 0; transform: translateX(-6vw) scale(0.88) rotate(-4deg); } to { opacity: 1; transform: none; } }
+.tv-portrait { animation: tv-portrait-in 1s cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+@keyframes tv-rise { from { opacity: 0; transform: translateY(3.5vh); } to { opacity: 1; transform: none; } }
+.tv-rise { animation: tv-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes tv-kenburns { from { transform: scale(1); } to { transform: scale(1.12) translate(-1.5%, -1%); } }
+.tv-kenburns { animation: tv-kenburns var(--tv-slide, 10s) ease-out both; }
+@keyframes tv-halo { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.06); } }
+.tv-halo { animation: tv-halo 2.4s ease-in-out infinite; }
+@keyframes tv-sweep { from { transform: translateX(-30vw) skewX(-20deg); } to { transform: translateX(110vw) skewX(-20deg); } }
+.tv-sweep { animation: tv-sweep 3.6s ease-in-out 0.8s infinite; }
+@keyframes tv-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tv-progress { transform-origin: left; animation: tv-progress var(--tv-slide, 10s) linear both; }
+@keyframes tv-slide-in { from { opacity: 0; transform: translateX(5%) scale(1.03); } to { opacity: 1; transform: none; } }
+.tv-slide { animation: tv-slide-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes tv-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2.5vw, -3vh); } }
+.tv-float { animation: tv-float 9s ease-in-out infinite; }
+@keyframes tv-badge { 0% { transform: scale(0.4) rotate(-8deg); opacity: 0; } 70% { transform: scale(1.12) rotate(2deg); opacity: 1; } 100% { transform: rotate(-2deg); } }
+.tv-pop-badge { animation: tv-badge 800ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both; }
+.tv-promo-bg { background: radial-gradient(120% 120% at 15% 0%, color-mix(in oklab, var(--color-brand) 80%, white), var(--color-brand) 50%, color-mix(in oklab, var(--color-brand) 55%, black)); }
+[data-motion='reduce'] :is(.tv-marquee, .tv-spotlight, .tv-portrait, .tv-rise, .tv-kenburns, .tv-halo, .tv-sweep, .tv-progress, .tv-slide, .tv-float, .tv-pop-badge) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.tv-marquee, .tv-spotlight, .tv-portrait, .tv-rise, .tv-kenburns, .tv-halo, .tv-sweep, .tv-slide, .tv-float, .tv-pop-badge) { animation: none; }
+}

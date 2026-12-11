@@ -4,10 +4,12 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { TvState } from '../api/types'
 import { BarberVixIcon } from '../components/shell/BarberVixLogo'
-import { ProfessionalsBoard } from '../components/tv/ProfessionalsBoard'
+import { ProfessionalsBoard, Showcase } from '../components/tv/ProfessionalsBoard'
 import { applyPalette } from '../lib/appearance'
 import { cx } from '../lib/cx'
+import { forgetBlobImages } from '../lib/blobImage'
 import { connectRealtime } from '../lib/realtime'
+import { TvTokenContext } from '../lib/tvToken'
 
 /**
  * Painel da TV (regras T3–T7 da 1.5). Só exibe o que o servidor manda; o token do aparelho fica
@@ -50,11 +52,12 @@ export function TvPage() {
 
   const unpair = useCallback(() => {
     try { localStorage.removeItem(TOKEN_KEY) } catch { /* sem armazenamento */ }
+    forgetBlobImages()
     setToken(null)
   }, [])
 
   if (!token) return <Pairing onPaired={(t) => { try { localStorage.setItem(TOKEN_KEY, t) } catch { /* idem */ } setToken(t) }} />
-  return <Board token={token} onUnpaired={unpair} />
+  return <TvTokenContext.Provider value={token}><Board token={token} onUnpaired={unpair} /></TvTokenContext.Provider>
 }
 
 function Pairing({ onPaired }: { onPaired: (token: string) => void }) {
@@ -220,6 +223,7 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
 
       {state.display.layout === 'professionals' ? <ProfessionalsBoard state={state} /> : (
       <main className="grid flex-1 gap-[3vw] p-[3vw] lg:grid-cols-[1.6fr_1fr]">
+          {!state.current && (state.promotions ?? []).length > 0 ? <Showcase promotions={state.promotions} seconds={state.promotion_seconds} waiting={null} /> : (
           <section aria-live="assertive" className={cx('flex flex-col items-center justify-center rounded-[3vh] p-[4vh] text-center transition-colors',
             state.current ? 'bg-brand text-on-brand' : 'bg-surface')}>
             {state.current ? (
@@ -236,6 +240,7 @@ function Board({ token, onUnpaired }: { token: string; onUnpaired: () => void })
               </div>
             )}
           </section>
+          )}
   
           <section className="flex flex-col gap-[1.5vh]">
             <h2 className="text-[2.6vh] font-semibold uppercase tracking-wider text-muted">Últimas chamadas</h2>

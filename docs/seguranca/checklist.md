@@ -567,3 +567,17 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Dependências: `laravel/framework` 13.45 → 13.46 (avisos de segurança de 09/12/2026: injeção de
   operador em `whereRelation`/`wherePivot`/`whereNot`, `X-Forwarded-Prefix` no TrustProxies e outros);
   `composer audit` e `npm audit` sem pendências.
+
+## 1.35 — Painel da TV animado
+- Promoções: só `displays.manage`; unidade fora do acesso = 404; "todas as unidades" só com acesso a todas;
+  limite de 12 ativas com trava contra corrida (testado).
+- Imagens (promoção e foto do cliente) regravadas em JPEG pelo GD: sem EXIF/GPS, sem SVG, tipo fixo
+  `image/jpeg` + `nosniff` na entrega (testado: começa com o marcador JPEG).
+- Rotas da TV para imagens: token do aparelho + regra de alcance (promoção que ela mostraria; cliente
+  chamado hoje na unidade dela); outra organização ou visita fora da regra = 404 (testado). Limite próprio
+  `tv-media`.
+- Foto do cliente exige consentimento no pedido e no banco (`CHECK`); remover apaga arquivo e consentimento
+  (testado). Auditoria sem nome nem caminho do arquivo (testado).
+- Na TV, imagens ficam só em URL de objeto na memória (até 60, descartadas ao desconectar); nada em
+  `localStorage`, cache HTTP persistente controlado pelo app ou service worker.
+- Restaurar a demonstração apaga também os arquivos de promoções e fotos de clientes.

@@ -6,6 +6,7 @@ import { ApiError, api } from '../api/client'
 import type { DisplayScreen, Option } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
 import { ChipSelect } from '../components/forms'
+import { PromotionsPanel } from '../components/tv/PromotionsPanel'
 import { ConfirmDialog, Menu, MenuItem, Modal, Sheet } from '../components/overlay'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, SelectField, Switch, TextField, Segmented } from '../components/ui'
 import { useDocumentTitle } from '../lib/hooks'
@@ -86,6 +87,8 @@ export function DisplaysPage() {
           ))}
         </ul></Card>
       )}
+
+      {units.data && <PromotionsPanel orgId={org.id} units={units.data.data.filter((u) => u.status === 'active')} />}
 
       {editing && list.data && units.data && (
         <DisplaySheet orgId={org.id} display={editing === 'new' ? null : editing} units={units.data.data.filter((u) => u.status === 'active')}
@@ -171,7 +174,7 @@ function DisplaySheet({ orgId, display, units, sectorsByUnit, onClose, onSaved }
           <Segmented label="Modelo da tela" value={form.layout} onChange={(v) => setForm({ ...form, layout: v })}
             options={[{ value: 'professionals', label: 'Profissionais' }, { value: 'calls', label: 'Chamadas' }]} />
           <p className="mt-1 text-sm text-muted">{form.layout === 'professionals'
-            ? 'Um card por profissional com a situação (disponível, em atendimento, pausa) e quantos esperam por ele. Ao chamar, o card se expande com o nome do cliente.'
+            ? 'Cards dos profissionais no alto (passam em carrossel se não couberem). Na chamada, a tela mostra a foto grande do profissional e o cliente; fora dela, as promoções.'
             : 'Chamada atual em destaque e lista das últimas chamadas.'}</p>
         </div>
         {form.layout === 'calls' && <Switch label="Mostrar o profissional" checked={form.show_professional} onChange={(v) => setForm({ ...form, show_professional: v })} />}

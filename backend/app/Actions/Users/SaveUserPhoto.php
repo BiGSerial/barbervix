@@ -2,9 +2,8 @@
 
 namespace App\Actions\Users;
 
-use App\Exceptions\BusinessRuleException;
 use App\Models\User;
-use GdImage;
+use App\Support\Images\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -69,48 +68,6 @@ final class SaveUserPhoto
 
     private function sanitize(UploadedFile $file): string
     {
-        $contents = (string) file_get_contents($file->getRealPath());
-        $source = @imagecreatefromstring($contents);
-        if (! $source instanceof GdImage) {
-            throw new BusinessRuleException('invalid_image', 'Não conseguimos ler esta imagem. Envie uma foto PNG, JPG ou WebP.', 422);
-        }
-        $source = $this->applyOrientation($source, $contents);
-
-        $width = imagesx($source);
-        $height = imagesy($source);
-        $side = min($width, $height);
-        $x = intdiv($width - $side, 2);
-        $y = intdiv($height - $side, 2);
-        $out = min(self::SIDE, $side);
-
-        $canvas = imagecreatetruecolor($out, $out);
-        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255)); // fundo para PNG transparente
-        imagecopyresampled($canvas, $source, 0, 0, $x, $y, $out, $out, $side, $side);
-
-        ob_start();
-        imagejpeg($canvas, null, 85);
-
-        return (string) ob_get_clean();
-    }
-
-    /** Foto de celular "deitada": gira conforme o EXIF antes de descartá-lo (P2). */
-    private function applyOrientation(GdImage $image, string $contents): GdImage
-    {
-        if (! function_exists('exif_read_data') || ! str_starts_with($contents, "\xFF\xD8")) {
-            return $image;
-        }
-        $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($contents));
-        $angle = match ((int) ($exif['Orientation'] ?? 1)) {
-            3 => 180,
-            6 => -90,
-            8 => 90,
-            default => 0,
-        };
-        if ($angle === 0) {
-            return $image;
-        }
-        $rotated = imagerotate($image, $angle, 0);
-
-        return $rotated instanceof GdImage ? $rotated : $image;
+        return ImageSanitizer::square($file, self::SIDE);
     }
 }

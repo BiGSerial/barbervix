@@ -25,6 +25,11 @@ final class ClientResource extends JsonResource
             'phone_label' => $this->phone ? Phone::format($this->phone) : null,
             'email' => $this->email,
             'status' => $this->status,
+            // 1.35: foto só existe com consentimento (CF1); o arquivo vem por rota própria.
+            'photo' => $this->photo_path === null ? null : [
+                'version' => $this->photo_updated_at?->getTimestamp(),
+                'consent_label' => 'Autorizada em '.$this->photo_consent_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y'),
+            ],
             'allowed_actions' => $context->can(Permission::ClientsManage) ? ['update'] : [],
         ];
     }

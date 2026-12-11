@@ -137,7 +137,8 @@ it('pede folga, a gerência aprova e a agenda fecha o dia; observação fora da 
     expect(joaoSlots($s, '2027-03-08'))->toBe([]);
 
     $logs = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'like', 'time_off.%')->get());
-    expect($logs->pluck('action')->all())->toBe(['time_off.requested', 'time_off.approved'])
+    // mesmo instante congelado: a ordem entre os dois registros não é garantida
+    expect($logs->pluck('action')->all())->toEqualCanonicalizing(['time_off.requested', 'time_off.approved'])
         ->and(json_encode($logs->pluck('new_values')))->not->toContain('Exame');
 });
 

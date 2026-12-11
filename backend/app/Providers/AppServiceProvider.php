@@ -82,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(600)->by('webhook:'.$request->ip()));
         RateLimiter::for('tv-pair', fn (Request $request) => Limit::perMinute(5)->by('tv-pair:'.$request->ip()));
         RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(60)->by('tv:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));
+        // Imagens do painel (1.35): a TV guarda em memória; o limite só segura abuso do token.
+        RateLimiter::for('tv-media', fn (Request $request) => Limit::perMinute(240)->by('tvm:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by(
             $request->user()?->getAuthIdentifier() ?? $request->ip(),

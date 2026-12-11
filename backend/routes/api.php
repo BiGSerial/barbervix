@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ContractController;
 use App\Http\Controllers\Api\V1\CounterpartyController;
 use App\Http\Controllers\Api\V1\DemoController;
 use App\Http\Controllers\Api\V1\DisplayController;
+use App\Http\Controllers\Api\V1\DisplayPromotionController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\FinanceBillController;
 use App\Http\Controllers\Api\V1\FinanceRecurringController;
@@ -97,6 +98,10 @@ Route::prefix('v1')->group(function () {
             Route::get('tv/state', [TvController::class, 'state']);
             Route::get('tv/logo', [TvController::class, 'logo']);
             Route::post('tv/realtime/auth', [TvController::class, 'realtimeAuth']);
+        });
+        Route::middleware('throttle:tv-media')->group(function () {
+            Route::get('tv/promotions/{promotion}/image', [TvController::class, 'promotionImage'])->whereUuid('promotion');
+            Route::get('tv/calls/{visit}/client-photo', [TvController::class, 'clientPhoto'])->whereUuid('visit');
         });
     });
     Route::get('realtime/config', [RealtimeController::class, 'config']);
@@ -213,6 +218,13 @@ Route::prefix('v1')->group(function () {
                 Route::patch('displays/{display}', [DisplayController::class, 'update'])->whereUuid('display');
                 Route::post('displays/{display}/pairing', [DisplayController::class, 'pairing'])->whereUuid('display')->middleware('throttle:sensitive');
                 Route::post('displays/{display}/disconnect', [DisplayController::class, 'disconnect'])->whereUuid('display');
+                Route::get('display-promotions', [DisplayPromotionController::class, 'index']);
+                Route::post('display-promotions', [DisplayPromotionController::class, 'store']);
+                Route::patch('display-promotions/{promotion}', [DisplayPromotionController::class, 'update'])->whereUuid('promotion');
+                Route::delete('display-promotions/{promotion}', [DisplayPromotionController::class, 'destroy'])->whereUuid('promotion');
+                Route::get('display-promotions/{promotion}/image', [DisplayPromotionController::class, 'image'])->whereUuid('promotion');
+                Route::post('display-promotions/{promotion}/image', [DisplayPromotionController::class, 'storeImage'])->whereUuid('promotion')->middleware('throttle:sensitive');
+                Route::delete('display-promotions/{promotion}/image', [DisplayPromotionController::class, 'destroyImage'])->whereUuid('promotion');
 
                 Route::get('tabs', [TabController::class, 'index']);
                 Route::post('tabs', [TabController::class, 'store']);
@@ -402,6 +414,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('clients', [ClientController::class, 'store']);
                 Route::get('clients/{client}', [ClientController::class, 'show'])->whereUuid('client');
                 Route::patch('clients/{client}', [ClientController::class, 'update'])->whereUuid('client');
+                Route::get('clients/{client}/photo', [ClientController::class, 'photo'])->whereUuid('client');
+                Route::post('clients/{client}/photo', [ClientController::class, 'storePhoto'])->whereUuid('client')->middleware('throttle:sensitive');
+                Route::delete('clients/{client}/photo', [ClientController::class, 'destroyPhoto'])->whereUuid('client');
 
                 // Cadastro fiscal e contrapartes (1.24a)
                 Route::get('counterparties', [CounterpartyController::class, 'index']);

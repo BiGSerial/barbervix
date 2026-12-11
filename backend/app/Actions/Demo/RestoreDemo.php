@@ -53,6 +53,11 @@ final class RestoreDemo
         try {
             $owners = $this->owners($org);
             $logo = $org->logo_path;
+            // 1.35: imagens das promoções e fotos de clientes somem com a operação apagada.
+            $files = Tenancy::run($org, fn () => array_merge(
+                DB::table('display_promotions')->where('organization_id', $org->id)->whereNotNull('image_path')->pluck('image_path')->all(),
+                DB::table('clients')->where('organization_id', $org->id)->whereNotNull('photo_path')->pluck('photo_path')->all(),
+            ));
             Tenancy::centralDb()->transaction(fn () => Tenancy::run($org, fn () => DB::transaction(function () use ($org, $owners, $actor, $now) {
                 $this->wiper->wipe($org->id);
                 $org->forceFill([
@@ -78,6 +83,9 @@ final class RestoreDemo
             PlatformAdmin::audit($actor, 'platform.demo_restored', $org->id);
             if ($logo !== null) {
                 Storage::disk('local')->delete($logo);
+            }
+            if ($files !== []) {
+                Storage::disk('local')->delete($files);
             }
         } finally {
             config(['broadcasting.default' => $broadcast]);

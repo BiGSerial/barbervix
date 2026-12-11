@@ -98,6 +98,24 @@ class Visit extends Model
      * Nome chamado no painel: o nome de exibição escolhido (passagem, depois cadastro — 1.12, N3) ou o
      * formato da unidade: "João S.", "João" ou "J. S." (regra T2 da 1.5).
      */
+    /** Cliente com foto autorizada para o painel (1.35, CF1), ou nulo. */
+    public function photoClient(): ?Client
+    {
+        $client = $this->client_id !== null ? $this->client : ($this->appointment_id !== null ? $this->appointment?->client : null);
+
+        return $client !== null && $client->photo_path !== null && $client->photo_consent_at !== null ? $client : null;
+    }
+
+    /** Iniciais do nome mostrado no painel (até duas letras). */
+    public function publicInitials(string $format = 'first_initial'): string
+    {
+        $parts = array_values(array_filter(preg_split('/\s+/', trim((string) preg_replace('/[^\p{L}\s]/u', ' ', $this->publicName($format)))) ?: []));
+        $first = mb_substr($parts[0] ?? '?', 0, 1);
+        $last = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1) : '';
+
+        return mb_strtoupper($first.$last);
+    }
+
     public function publicName(string $format = 'first_initial'): string
     {
         $client = $this->client_id !== null ? $this->client : ($this->appointment_id !== null ? $this->appointment?->client : null);

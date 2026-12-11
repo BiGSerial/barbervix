@@ -5,6 +5,7 @@ namespace App\Domain\Demo;
 use App\Actions\Accounting\ManageClosing;
 use App\Actions\Agenda\BookAppointment;
 use App\Actions\Cash\ManageCash;
+use App\Actions\Displays\ManagePromotions;
 use App\Actions\Finance\ManageBills;
 use App\Actions\Finance\ManageRecurring;
 use App\Actions\Fiscal\ManageNfse;
@@ -139,6 +140,7 @@ final class DemoScenario
             $this->tomorrow();
             $this->finance($owner);
             $this->erp($owner);
+            $this->promotions($owner);
         } finally {
             Carbon::setTestNow($previousMutable); // devolve o relógio como estava (testes congelam o tempo)
             CarbonImmutable::setTestNow($previousImmutable);
@@ -203,6 +205,19 @@ final class DemoScenario
                     // comanda sem serviço cobrado: sem rascunho
                 }
             }
+        }
+    }
+
+    /** Promoções do painel da TV (1.35): só texto, sem imagem nem dado pessoal. */
+    private function promotions(User $owner): void
+    {
+        $manage = app(ManagePromotions::class);
+        foreach ([
+            ['title' => 'Corte + barba', 'body' => 'De segunda a quinta, o combo completo sai mais em conta.', 'highlight' => 'R$ 70,00'],
+            ['title' => 'Pomada matte 120 g', 'body' => 'Fixação média e acabamento seco. Peça na recepção.', 'highlight' => '10% off'],
+            ['title' => 'Indique um amigo', 'body' => 'Trouxe alguém novo? O próximo acabamento é por nossa conta.', 'highlight' => null],
+        ] as $i => $promo) {
+            $manage->save(null, $promo + ['unit_id' => null, 'position' => $i, 'ends_on' => $this->now->addDays(30)->toDateString()], $owner);
         }
     }
 

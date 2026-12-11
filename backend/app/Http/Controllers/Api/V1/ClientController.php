@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Agenda\SaveClient;
+use App\Actions\Clients\SaveClientPhoto;
 use App\Domain\Access\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClientRequest;
@@ -17,6 +18,11 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\File;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class ClientController extends Controller
 {
@@ -78,6 +84,53 @@ final class ClientController extends Controller
         $this->authorizePermission(Permission::ClientsManage);
 
         return new ClientResource($this->save->handle($request->validated(), Client::query()->findOrFail($client), $this->actor($request)));
+    }
+
+    /** Foto do cliente para o painel (1.35, CF1–CF6): exige o consentimento marcado no pedido. */
+    public function storePhoto(Request $request, string $client, SaveClientPhoto $photos): ClientResource
+    {
+        $this->authorizePermission(Permission::ClientsManage);
+        $request->validate([
+            'consent' => ['accepted'],
+            'photo' => ['required', File::types(['png', 'jpg', 'jpeg', 'webp'])->max(5 * 1024),
+                'dimensions:min_width=128,min_height=128,max_width=6000,max_height=6000'],
+        ], [
+            'consent.accepted' => 'Marque que o cliente autorizou mostrar a foto no painel.',
+            'photo.dimensions' => 'A foto precisa ter entre 128 e 6000 pixels de lado.',
+        ]);
+        /** @var UploadedFile $file */
+        $file = $request->file('photo');
+        /** @var User $user */
+        $user = $request->user();
+
+        return new ClientResource($photos->store(Client::query()->findOrFail($client), $file, $user));
+    }
+
+    public function destroyPhoto(Request $request, string $client, SaveClientPhoto $photos): ClientResource
+    {
+        $this->authorizePermission(Permission::ClientsManage);
+        /** @var User $user */
+        $user = $request->user();
+
+        return new ClientResource($photos->remove(Client::query()->findOrFail($client), $user));
+    }
+
+    public function photo(string $client): Response
+    {
+        $this->authorizePermission(Permission::ClientsView);
+
+        return self::servePhoto(Client::query()->findOrFail($client));
+    }
+
+    public static function servePhoto(Client $client): Response
+    {
+        if ($client->photo_path === null || $client->photo_consent_at === null || ! Storage::disk(SaveClientPhoto::DISK)->exists($client->photo_path)) {
+            throw new NotFoundHttpException;
+        }
+
+        return Storage::disk(SaveClientPhoto::DISK)->response($client->photo_path, 'foto.jpg', [
+            'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function actor(Request $request): string

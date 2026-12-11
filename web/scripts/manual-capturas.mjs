@@ -74,6 +74,25 @@ const dismiss = async (p) => {
     await p.getByRole('button', { name, exact: true }).first().click({ timeout: 800 }).catch(() => {})
   }
 }
+/** Envia um desenho (gerado no navegador, sem foto real) como imagem: avatares fictícios do manual. */
+const uploadDrawing = (p) => async (url, field, extra = {}) => {
+  const r = await p.evaluate(async ([url, field, extra]) => {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 1000; const g = c.getContext('2d')
+    const sky = g.createLinearGradient(0, 0, 800, 1000); sky.addColorStop(0, '#57534e'); sky.addColorStop(1, '#1c1917'); g.fillStyle = sky; g.fillRect(0, 0, 800, 1000)
+    g.fillStyle = '#c99a72'; g.beginPath(); g.arc(400, 420, 170, 0, 7); g.fill()
+    g.fillStyle = '#1c1917'; g.beginPath(); g.arc(400, 350, 178, Math.PI, 0); g.fill()
+    g.fillStyle = '#3f2a1d'; g.beginPath(); g.ellipse(400, 540, 125, 75, 0, 0, Math.PI); g.fill()
+    g.fillStyle = '#0f172a'; g.beginPath(); g.ellipse(400, 1010, 340, 270, 0, 0, 7); g.fill()
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
+    const form = new FormData(); form.append(field, blob, 'desenho.png')
+    for (const [k, v] of Object.entries(extra)) form.append(k, v)
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((x) => x.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '')
+    const res = await fetch('/api/v1' + url, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf }, body: form })
+    return { status: res.status, body: await res.json().catch(() => null) }
+  }, [url, field, extra])
+  if (r.status >= 300) throw new Error(`POST ${url} → ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`)
+  return r.body?.data
+}
 const api = (p) => async (method, url, body) => {
   const r = await p.evaluate(async ([method, url, body]) => {
     const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '')
@@ -241,13 +260,33 @@ const tv = await newPage({ viewport: { width: 1920, height: 1080 }, locale: 'pt-
 await step('painel da TV', async () => {
   const display = await call('POST', `${O}/displays`, { unit_id: unit, name: 'TV da recepção', highlight_sec: 8 })
   await owner.goto(`${base}/configuracoes/painel`); await shot(owner, '06-painel-config')
+  // 1.35: promoções que a TV alterna fora das chamadas (a demonstração já traz três)
+  await owner.getByRole('heading', { name: 'Promoções na TV' }).scrollIntoViewIfNeeded(); await owner.waitForTimeout(800)
+  await shot(owner, '06-promocoes')
+  await owner.getByRole('button', { name: 'Nova promoção' }).click(); await owner.waitForTimeout(500)
+  await owner.getByLabel('Título').fill('Hidratação de barba'); await owner.getByLabel('Destaque (opcional)').fill('R$ 25,00')
+  await owner.getByLabel('Texto (opcional)').fill('Toalha quente e óleo. Peça ao seu barbeiro.')
+  await shot(owner, '06-promocao-nova')
+  await owner.keyboard.press('Escape')
+  // 1.35: foto (desenho fictício) do João no painel e de um cliente que autorizou
+  await uploadDrawing(pro)('/me/photo', 'photo'); await api(pro)('PATCH', '/me/photo', { visibility: 'team_and_tv' })
+  const rafael = await call('POST', `${O}/clients`, { name: 'Rafael Moreira', phone: '27981234567' })
+  await uploadDrawing(owner)(`${O}/clients/${rafael.id}/photo`, 'photo', { consent: '1' })
+  await owner.goto(`${base}/clientes`); await settle(owner)
+  await owner.getByRole('searchbox', { name: 'Buscar cliente' }).fill('Rafael Moreira'); await settle(owner, 1000)
+  await owner.getByRole('button', { name: /Rafael Moreira/ }).first().click(); await settle(owner, 1000)
+  await shot(owner, '03-cliente-foto-tv')
+  await owner.keyboard.press('Escape')
+  const rafaelVisit = await call('POST', `${O}/visits`, { unit_id: unit, client_id: rafael.id, professional_id: pros['João S.'] })
+  await call('POST', `${O}/visits/${rafaelVisit.id}/reassign`, { professional_id: pros['João S.'], priority: true })
   const { code } = await call('POST', `${O}/displays/${display.id}/pairing`)
   await tv.goto(`${WEB}/tv`); await shot(tv, '06-tv-codigo')
   await tv.fill('#tv-code', code); await tv.click('button[type=submit]'); await settle(tv, 2000)
   await tv.mouse.click(5, 5)
   await shot(tv, '06-tv-cards')
   called = await call('POST', `${O}/queue/call-next`, { unit_id: unit, professional_id: pros['João S.'], request_id: crypto.randomUUID() })
-  await tv.waitForTimeout(1500)
+  // sem tempo real a TV consulta a cada 5 s: espera o palco da chamada e as animações de entrada
+  await tv.locator('section[aria-live="assertive"]').waitFor({ timeout: 12000 }); await tv.waitForTimeout(2500)
   await shot(tv, '06-tv-chamada')
 })
 

@@ -46,3 +46,12 @@ Nome é obrigatório. Telefone e e-mail são opcionais e ficam cifrados.
 - Se o telefone já for de outro cliente, o sistema avisa e oferece usar o cadastro existente, em vez
   de criar um repetido.
 - O profissional vê só o nome do cliente, sem telefone.
+
+### Foto do cliente no painel
+
+No cadastro do cliente, a parte **Foto no painel da TV** permite colocar a foto dele, que aparece na
+TV quando ele for chamado. Ela só pode ser enviada depois de marcar que **o cliente autorizou**. O
+sistema guarda quem marcou e quando. **Remover foto** apaga a imagem na hora e retira a autorização.
+Sem foto, a TV mostra as iniciais.
+
+![Foto do cliente no painel](img/03-cliente-foto-tv.png)
