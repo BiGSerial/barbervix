@@ -60,6 +60,12 @@ export function ClientsPage() {
                     <span className="block truncate font-semibold text-ink">{c.name}</span>
                     <span className="block truncate text-sm text-muted">{[c.phone_label, c.email].filter(Boolean).join(' · ') || 'Sem contato'}</span>
                   </span>
+                  {c.site_signup && <Badge tone="brand">Veio pela página</Badge>}
+                  {c.deletion_requested && (
+                    <span title="O cliente pediu pela área dele que os dados sejam excluídos. Trate o pedido: dados fiscais podem precisar ser guardados pelo prazo legal.">
+                      <Badge tone="danger">Pediu exclusão</Badge>
+                    </span>
+                  )}
                   {c.status === 'inactive' && <Badge>Inativo</Badge>}
                 </button>
               </li>

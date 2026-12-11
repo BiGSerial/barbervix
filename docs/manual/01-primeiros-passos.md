@@ -11,7 +11,8 @@ trocar a senha provisória antes de qualquer outra coisa.
 
 - Se errar a senha, a mensagem é sempre a mesma: o sistema não diz se o e-mail existe.
 - Depois de várias tentativas erradas, o acesso fica bloqueado por alguns minutos.
-- Esqueceu a senha? Fale com o responsável pela barbearia. Ele gera uma senha provisória nova.
+- Esqueceu a senha? Toque em **Esqueci minha senha** e informe o seu e-mail: chega um link para criar
+  uma senha nova, que vale por 60 minutos (1.37). Sem acesso ao e-mail, fale com o responsável pela barbearia.
 
 ## Início
 

@@ -181,6 +181,7 @@ export type BrandingDetails = Branding & {
   saved_tv_theme: 'dark' | 'light'
   customization: boolean
   theme_options: { value: string; label: string; swatch: string[] }[]
+  site: SiteSettings
 }
 
 export type CollectionMeta = { allowed_actions: string[] }
@@ -253,6 +254,8 @@ export type Client = {
   phone_label: string | null
   email: string | null
   status: 'active' | 'inactive'
+  site_signup?: boolean
+  deletion_requested?: boolean
   allowed_actions: string[]
 }
 
@@ -955,3 +958,36 @@ export type DisplayPromotionItem = {
   image_version: number | null
   allowed_actions: string[]
 }
+
+/* 1.37: páginas públicas, cadastros e área do cliente */
+
+export type PublicSite = {
+  subdomain: string
+  name: string
+  palette: Palette
+  theme: string
+  logo_url: string | null
+  client_signup: boolean
+  units: { id: string; name: string; address: string | null; phone: string | null; whatsapp: string | null; hours: { label: string; text: string }[] }[]
+  services: { name: string; description: string | null; duration_min: number; price_label: string | null }[]
+  team: { name: string; photo_url: string | null }[]
+}
+
+export type ClientAreaData = {
+  site: Pick<PublicSite, 'subdomain' | 'name' | 'palette' | 'theme' | 'logo_url' | 'units'>
+  client: { name: string; first_name: string; email: string | null; phone: string | null; since: string | null; contact_consent: boolean; deletion_requested: boolean }
+  upcoming: { id: string; date_label: string; time: string; unit: string; professional: string; services: string[]; estimated_total_label: string; check_in_path: string }[]
+  history: { date_label: string; unit: string; professional: string | null; services: string[] }[]
+}
+
+export type MyRequests = {
+  join_requests: { id: string; organization: { name: string; logo_url: string | null }; status: string; status_label: string; created_at: string; allowed_actions: string[] }[]
+  organization_requests: { id: string; name: string; address: string; city: string | null; status: string; status_label: string; reason: string | null; created_at: string; allowed_actions: string[] }[]
+  domain: string
+}
+
+export type JoinRequestRow = { id: string; name: string; email: string; message: string | null; created_at: string; allowed_actions: string[] }
+
+export type OrganizationRequestRow = { id: string; name: string; subdomain: string; address: string; city: string | null; owner_name: string; owner_email: string; created_at: string; allowed_actions: string[] }
+
+export type SiteSettings = { enabled: boolean; show_prices: boolean; client_signup: boolean; subdomain: string | null; url: string | null; path: string | null }

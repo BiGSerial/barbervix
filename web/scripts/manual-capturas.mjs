@@ -620,6 +620,71 @@ await step('gráficos do início (1.36)', async () => {
   await shot(owner, '21-graficos')
   await owner.setViewportSize(DESKTOP.viewport)
 })
+await step('páginas, cadastros e área do cliente (1.37)', async () => {
+  // E-mails de teste caem no Mailpit local (docker compose); nada sai para a internet.
+  const MAILPIT = process.env.MANUAL_MAILPIT_URL ?? 'http://localhost:8025'
+  const lastLink = async (to, pattern) => {
+    for (let i = 0; i < 20; i++) {
+      const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent('to:' + to)}`)).json()
+      for (const m of list.messages ?? []) {
+        const full = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()
+        const found = full.Text.match(pattern)
+        if (found) return { link: found[0], id: m.ID }
+      }
+      await new Promise((r) => setTimeout(r, 1000))
+    }
+    throw new Error('e-mail não chegou ao Mailpit')
+  }
+  const sub = 'barbearia-demo'
+  const visitor = await newPage(DESKTOP)
+  await visitor.goto(`${WEB}/`); await settle(visitor, 800)
+  await shot(visitor, '22-pagina-barbervix')
+  await visitor.goto(`${WEB}/b/${sub}`); await settle(visitor, 900)
+  await shot(visitor, '22-pagina-barbearia', { fullPage: true })
+  const email = `cliente.manual.${Date.now()}@exemplo.com`
+  await visitor.getByRole('button', { name: 'Quero me cadastrar' }).click()
+  await visitor.getByLabel('Nome', { exact: true }).fill('Marina Rocha')
+  await visitor.getByLabel('E-mail', { exact: true }).fill(email)
+  await visitor.getByRole('checkbox').check()
+  await shot(visitor, '22-cadastro-cliente')
+  await visitor.getByRole('button', { name: 'Cadastrar' }).click()
+  await visitor.getByText('Enviamos um link').waitFor()
+  const mail = await lastLink(email, /http\S+\/cliente\/confirmar\/\S+/)
+  await visitor.goto(`${MAILPIT}/view/${mail.id}.html`); await visitor.setViewportSize({ width: 700, height: 640 }); await settle(visitor, 400)
+  await shot(visitor, '22-email-cliente')
+  await visitor.setViewportSize(DESKTOP.viewport)
+  await visitor.context().close()
+  const phone = await newPage(PHONE)
+  await phone.goto(mail.link.replace(/^http:\/\/[^/]+/, WEB)); await phone.getByRole('heading', { name: /Olá, Marina/ }).waitFor(); await settle(phone, 600)
+  await shot(phone, '22-minha-area')
+  await phone.goto(`${WEB}/b/${sub}`); await settle(phone, 800)
+  await shot(phone, '22-pagina-barbearia-celular')
+  await phone.context().close()
+
+  const proPage = await newPage(DESKTOP)
+  const proEmail = `pro.manual.${Date.now()}@exemplo.com`
+  await proPage.goto(`${WEB}/cadastro?perfil=profissional&barbearia=${sub}`); await settle(proPage)
+  await proPage.getByLabel('Seu nome').fill('Téo Navalha')
+  await proPage.getByLabel('E-mail', { exact: true }).fill(proEmail)
+  await proPage.getByLabel('Senha', { exact: true }).fill('Navalha2026x')
+  await proPage.getByRole('checkbox').check()
+  await shot(proPage, '22-criar-conta')
+  await proPage.getByRole('button', { name: 'Criar conta' }).click(); await proPage.getByText('Confira seu e-mail').waitFor()
+  const confirmLink = (await lastLink(proEmail, /http\S+\/confirmar-conta\/\S+/)).link
+  await proPage.goto(confirmLink.replace(/^http:\/\/[^/]+/, WEB)); await proPage.waitForURL(/barbearia=/); await settle(proPage, 900)
+  await proPage.getByRole('button', { name: 'Enviar pedido' }).click(); await settle(proPage, 1200)
+  await shot(proPage, '22-pedido-entrada')
+  await proPage.context().close()
+
+  await owner.goto(`${base}/equipe`); await owner.getByText('Téo Navalha').first().waitFor(); await settle(owner, 600)
+  await shot(owner, '22-pedidos-equipe')
+  await owner.getByRole('button', { name: 'Aceitar' }).first().click(); await settle(owner, 600)
+  await shot(owner, '22-aceitar-pedido')
+  await owner.keyboard.press('Escape')
+  await owner.goto(`${base}/configuracoes/marca`); await settle(owner, 900)
+  await owner.getByText('Página da barbearia').first().scrollIntoViewIfNeeded(); await settle(owner, 300)
+  await shot(owner, '22-marca-pagina')
+})
 await step('início no celular', async () => {
   const m = await newPage(PHONE)
   const mbase = await login(m, 'dono@demo.barbervix.local')

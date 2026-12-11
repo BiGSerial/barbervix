@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Info, Mail, MoreHorizontal, Pencil, Power, RotateCw, Search, Send, UserPlus, Users, X } from 'lucide-react'
+import { Check, Hand, Info, Mail, MoreHorizontal, Pencil, Power, RotateCw, Search, Send, UserPlus, Users, X } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { Invitation, Member, Paginated, Role, Unit } from '../api/types'
+import type { Invitation, JoinRequestRow, Member, Paginated, Role, Unit } from '../api/types'
 import { useCurrentOrg } from '../auth/session'
-import { ConfirmDialog, Menu, MenuItem, Modal } from '../components/overlay'
-import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, Kbd, ListSkeleton, PageHeader, TextField } from '../components/ui'
+import { ConfirmDialog, Menu, MenuItem, Modal, useConfirm } from '../components/overlay'
+import { Avatar, Badge, Button, Card, EmptyState, ErrorAlert, Kbd, ListSkeleton, PageHeader, Switch, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDebounced, useDocumentTitle, useShortcut } from '../lib/hooks'
@@ -47,6 +47,28 @@ export function MembersPage() {
     queryFn: () => api.get<{ data: Invitation[] }>(`/organizations/${org.id}/invitations`),
     enabled: !!canCreate,
   })
+  // Pedidos de quem tem conta própria (1.37). Sem permissão, o servidor recusa e a seção some.
+  const joinRequests = useQuery({
+    queryKey: ['join-requests', org.id],
+    queryFn: () => api.get<{ data: JoinRequestRow[] }>(`/organizations/${org.id}/join-requests`),
+    enabled: !!canCreate,
+    retry: false,
+  })
+  const [accepting, setAccepting] = useState<JoinRequestRow | null>(null)
+  const [confirm, confirmElement] = useConfirm()
+  const rejectJoin = useMutation({
+    mutationFn: (j: JoinRequestRow) => api.post(`/organizations/${org.id}/join-requests/${j.id}/reject`),
+    onSuccess: (_r, j) => {
+      void client.invalidateQueries({ queryKey: ['join-requests', org.id] })
+      toast.success(`Pedido de ${j.name} recusado.`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const askReject = async (j: JoinRequestRow) => {
+    if (await confirm({ title: `Recusar o pedido de ${j.name}?`, confirmLabel: 'Recusar pedido',
+      description: 'A pessoa recebe um e-mail avisando. Ela pode pedir de novo depois, ou você pode convidar.' })) rejectJoin.mutate(j)
+  }
+
   const resend = useMutation({
     mutationFn: (i: Invitation) => api.post(`/organizations/${org.id}/invitations/${i.id}/resend`),
     onSuccess: (_r, i) => {
@@ -115,6 +137,48 @@ export function MembersPage() {
         />
         <span className="absolute right-3 top-1/2 hidden -translate-y-1/2 sm:block"><Kbd>/</Kbd></span>
       </div>
+
+      {confirmElement}
+      {(joinRequests.data?.data.length ?? 0) > 0 && (
+        <section aria-labelledby="pedidos" className="mb-6">
+          <h2 id="pedidos" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Pedidos para entrar</h2>
+          <Card>
+            <ul className="divide-y divide-line">
+              {joinRequests.data!.data.map((j) => (
+                <li key={j.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-5">
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text"><Hand className="size-5" aria-hidden /></span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-ink">{j.name}</span>
+                      <span className="block truncate text-sm text-muted">{j.email} · pediu em {new Date(j.created_at).toLocaleDateString('pt-BR')}</span>
+                      {j.message && <span className="mt-0.5 block text-sm text-ink">“{j.message}”</span>}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => setAccepting(j)}>Aceitar</Button>
+                    <Button size="sm" variant="secondary" disabled={rejectJoin.isPending} onClick={() => void askReject(j)}>Recusar</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      )}
+
+      {first && accepting && (
+        <AcceptJoinModal
+          orgId={org.id}
+          request={accepting}
+          canGrantAllUnits={first.meta.can_grant_all_units}
+          onClose={() => setAccepting(null)}
+          onDone={() => {
+            setAccepting(null)
+            void client.invalidateQueries({ queryKey: ['join-requests', org.id] })
+            void client.invalidateQueries({ queryKey: ['professionals', org.id] })
+            refresh()
+          }}
+        />
+      )}
 
       {(invitations.data?.data.length ?? 0) > 0 && (
         <section aria-labelledby="convites" className="mb-6">
@@ -352,29 +416,123 @@ function MemberSheet({ orgId, member, canGrantAllUnits, onClose, onSaved }: {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold text-ink">Função</legend>
           {roles.isPending ? <p className="text-sm text-muted">Carregando funções…</p> : (
-            <div role="radiogroup" aria-label="Função" className="flex flex-col gap-2">
-              {assignable.map((r) => {
-                const checked = form.role_id === r.id
-                return (
-                  <label key={r.id} className={cx('flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition',
-                    checked ? 'border-brand-text bg-brand-soft' : 'border-line hover:bg-surface-2')}>
-                    <input type="radio" name="role_id" className="mt-1 size-4 accent-[var(--brand)]" checked={checked} onChange={() => setForm({ ...form, role_id: r.id })} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-ink">{r.name}</span>
-                      <span className="block text-sm text-muted">{ROLE_HINTS[r.key] ?? `${r.permissions.length} permissões`}</span>
-                      {checked && r.permissions.length > 0 && (
-                        <ul className="mt-3 grid gap-1 text-sm text-ink sm:grid-cols-2" aria-label={`O que ${r.name} pode fazer`}>
-                          {r.permissions.map((p) => (
-                            <li key={p.key} className="flex items-start gap-1.5"><Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />{p.label}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
+            <RolePicker roles={assignable} value={form.role_id} onChange={(id) => setForm({ ...form, role_id: id })} />
           )}
+          {errors.role_id && <p className="text-sm text-danger">{errors.role_id.join(' ')}</p>}
+        </fieldset>
+      </form>
+    </Modal>
+  )
+}
+
+function RolePicker({ roles, value, onChange }: { roles: Role[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Função" className="flex flex-col gap-2">
+      {roles.map((r) => {
+        const checked = value === r.id
+        return (
+          <label key={r.id} className={cx('flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition',
+            checked ? 'border-brand-text bg-brand-soft' : 'border-line hover:bg-surface-2')}>
+            <input type="radio" name="role_id" className="mt-1 size-4 accent-[var(--brand)]" checked={checked} onChange={() => onChange(r.id)} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">{r.name}</span>
+              <span className="block text-sm text-muted">{ROLE_HINTS[r.key] ?? `${r.permissions.length} permissões`}</span>
+              {checked && r.permissions.length > 0 && (
+                <ul className="mt-3 grid gap-1 text-sm text-ink sm:grid-cols-2" aria-label={`O que ${r.name} pode fazer`}>
+                  {r.permissions.map((p) => (
+                    <li key={p.key} className="flex items-start gap-1.5"><Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />{p.label}</li>
+                  ))}
+                </ul>
+              )}
+            </span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Pedido de quem tem conta própria para entrar na equipe (1.37): a gerência escolhe função e unidades. */
+function AcceptJoinModal({ orgId, request, canGrantAllUnits, onClose, onDone }: {
+  orgId: string
+  request: JoinRequestRow
+  canGrantAllUnits: boolean
+  onClose: () => void
+  onDone: () => void
+}) {
+  const roles = useQuery({ queryKey: ['roles', orgId], queryFn: () => api.get<{ data: Role[] }>(`/organizations/${orgId}/roles`) })
+  const units = useQuery({ queryKey: ['units', orgId], queryFn: () => api.get<{ data: Unit[] }>(`/organizations/${orgId}/units`) })
+  const assignable = roles.data?.data.filter((r) => r.assignable) ?? []
+  const professional = assignable.find((r) => r.key === 'professional')
+  const [roleId, setRoleId] = useState<string | null>(null)
+  const effectiveRole = roleId ?? professional?.id ?? ''
+  const role = assignable.find((r) => r.id === effectiveRole)
+  const [allUnits, setAllUnits] = useState(false)
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const activeUnits = units.data?.data.filter((u) => u.status === 'active') ?? []
+  const unitIds = picked ?? (activeUnits.length === 1 ? [activeUnits[0].id] : [])
+  const [createPro, setCreatePro] = useState<boolean | null>(null)
+  const withProfile = createPro ?? role?.key === 'professional'
+  const [proName, setProName] = useState(request.name)
+
+  const accept = useMutation({
+    mutationFn: () => api.post(`/organizations/${orgId}/join-requests/${request.id}/accept`, {
+      role_id: effectiveRole, all_units: allUnits, unit_ids: allUnits ? [] : unitIds, professional_name: withProfile ? proName.trim() : null,
+    }),
+    onSuccess: () => {
+      toast.success(`${request.name} agora faz parte da equipe.`)
+      onDone()
+    },
+  })
+  const errors = fieldErrors(accept.error)
+  const toggle = (id: string) => setPicked(unitIds.includes(id) ? unitIds.filter((u) => u !== id) : [...unitIds, id])
+
+  return (
+    <Modal
+      open
+      size="xl"
+      onOpenChange={(o) => !o && onClose()}
+      title={`Aceitar ${request.name} na equipe`}
+      description="Escolha a função e onde a pessoa trabalha. Ela recebe um e-mail e já vê a barbearia ao entrar."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="accept-join-form" loading={accept.isPending} icon={<Check className="size-4" aria-hidden />}>Aceitar na equipe</Button>
+        </>
+      }
+    >
+      <form id="accept-join-form" onSubmit={(e) => { e.preventDefault(); accept.mutate() }} className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col gap-[calc(var(--gap)*1.5)]">
+          <ErrorAlert error={accept.error} />
+          <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-4">
+            <Avatar name={request.name} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-semibold text-ink">{request.name}</p>
+              <p className="truncate text-sm text-muted">{request.email}</p>
+              {request.message && <p className="mt-1 text-sm text-ink">“{request.message}”</p>}
+            </div>
+          </div>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-semibold text-ink">Onde trabalha</legend>
+            {canGrantAllUnits && (
+              <ChoiceRow checked={allUnits} onChange={() => setAllUnits(!allUnits)} label="Todas as unidades" description="Inclui as que forem abertas depois." />
+            )}
+            {!allUnits && activeUnits.map((u) => (
+              <ChoiceRow key={u.id} checked={unitIds.includes(u.id)} onChange={() => toggle(u.id)} label={u.name} />
+            ))}
+            {errors.unit_ids && <p className="text-sm text-danger">{errors.unit_ids.join(' ')}</p>}
+          </fieldset>
+          <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+            <Switch label="Criar o perfil de profissional" description="Assim a pessoa já aparece na agenda e na fila, com a própria agenda e ganhos." checked={withProfile} onChange={setCreatePro} />
+            {withProfile && (
+              <TextField label="Nome que aparece para os clientes" value={proName} maxLength={60} onChange={(e) => setProName(e.target.value)} error={errors.professional_name}
+                hint="Depois, em Profissionais, escolha os serviços que ela faz." />
+            )}
+          </div>
+        </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 font-semibold text-ink">Função</legend>
+          {roles.isPending ? <p className="text-sm text-muted">Carregando funções…</p> : <RolePicker roles={assignable} value={effectiveRole} onChange={setRoleId} />}
           {errors.role_id && <p className="text-sm text-danger">{errors.role_id.join(' ')}</p>}
         </fieldset>
       </form>

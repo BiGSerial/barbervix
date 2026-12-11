@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Copy, Plus, Search, Store } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Inbox, Plus, Search, Store, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
+import type { OrganizationRequestRow } from '../api/types'
 import { useMe } from '../auth/session'
 import { Modal, Sheet, useConfirm } from '../components/overlay'
 import { Credit } from '../components/shell/Credit'
@@ -78,6 +79,8 @@ export function PlatformPage() {
         description="Barbearias que usam o BarberVix. Aqui aparece só o cadastro de cada uma, nunca os dados de clientes, agenda ou caixa."
         action={<Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Nova barbearia</Button>}
       />
+
+      {me.data?.user.platform_admin && <OrganizationRequests onApproved={refresh} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative min-w-60 flex-1">
@@ -284,5 +287,99 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
         </section>
       </div>
     </Sheet>
+  )
+}
+
+/** Pedidos de cadastro feitos pela página do BarberVix (1.37): aprovar cria a barbearia com a conta de quem pediu como dona. */
+function OrganizationRequests({ onApproved }: { onApproved: () => void }) {
+  const client = useQueryClient()
+  const list = useQuery({
+    queryKey: ['platform', 'organization-requests'],
+    queryFn: () => api.get<{ data: OrganizationRequestRow[] }>('/platform/organization-requests'),
+  })
+  const [approving, setApproving] = useState<OrganizationRequestRow | null>(null)
+  const [rejecting, setRejecting] = useState<OrganizationRequestRow | null>(null)
+  const refresh = () => void client.invalidateQueries({ queryKey: ['platform', 'organization-requests'] })
+
+  if (!list.data || list.data.data.length === 0) return null
+  return (
+    <section aria-labelledby="pedidos-cadastro" className="mb-8">
+      <h2 id="pedidos-cadastro" className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
+        <Inbox className="size-4" aria-hidden /> Pedidos de cadastro ({list.data.data.length})
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {list.data.data.map((r) => (
+          <li key={r.id}>
+            <Card className="flex flex-col gap-3 border-brand-text/40 p-4 sm:flex-row sm:items-center">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-ink">{r.name}</span>
+                <span className="block truncate text-sm text-muted">{r.address}{r.city ? ` · ${r.city}` : ''}</span>
+                <span className="block truncate text-sm text-muted">
+                  {r.owner_name} · {r.owner_email} · pedido em {new Date(r.created_at).toLocaleDateString('pt-BR')}
+                </span>
+              </span>
+              <div className="flex gap-2">
+                <Button size="sm" icon={<Check className="size-4" aria-hidden />} onClick={() => setApproving(r)}>Aprovar</Button>
+                <Button size="sm" variant="secondary" icon={<X className="size-4" aria-hidden />} onClick={() => setRejecting(r)}>Recusar</Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      {approving && <ApproveDialog request={approving} onClose={() => setApproving(null)} onDone={() => { setApproving(null); refresh(); onApproved() }} />}
+      {rejecting && <RejectDialog request={rejecting} onClose={() => setRejecting(null)} onDone={() => { setRejecting(null); refresh() }} />}
+    </section>
+  )
+}
+
+function ApproveDialog({ request, onClose, onDone }: { request: OrganizationRequestRow; onClose: () => void; onDone: () => void }) {
+  const [subdomain, setSubdomain] = useState(request.subdomain)
+  const approve = useMutation({
+    mutationFn: () => api.post(`/platform/organization-requests/${request.id}/approve`, subdomain.trim() === request.subdomain ? {} : { subdomain: subdomain.trim() }),
+    onSuccess: () => {
+      toast.success(`${request.name} aprovada. ${request.owner_name} recebeu um e-mail para entrar.`)
+      onDone()
+    },
+  })
+  const errors = fieldErrors(approve.error)
+  return (
+    <Modal open onOpenChange={(o) => !o && onClose()} title={`Aprovar ${request.name}?`}
+      description={`A barbearia é criada agora, com ${request.owner_name} como dona, usando a conta que já existe. Sem senha provisória.`}
+      footer={<>
+        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+        <Button type="submit" form="approve-form" loading={approve.isPending}>Aprovar e criar</Button>
+      </>}>
+      <form id="approve-form" onSubmit={(e) => { e.preventDefault(); approve.mutate() }} className="flex flex-col gap-4">
+        <ErrorAlert error={approve.error} />
+        <TextField label="Endereço" value={subdomain} onChange={(e) => setSubdomain(e.target.value)} error={errors.subdomain}
+          hint="Pode ajustar antes de aprovar, se o pedido tiver algum problema." />
+      </form>
+    </Modal>
+  )
+}
+
+function RejectDialog({ request, onClose, onDone }: { request: OrganizationRequestRow; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('')
+  const reject = useMutation({
+    mutationFn: () => api.post(`/platform/organization-requests/${request.id}/reject`, { reason: reason.trim() }),
+    onSuccess: () => {
+      toast.success('Pedido recusado. A pessoa recebeu o motivo por e-mail.')
+      onDone()
+    },
+  })
+  const errors = fieldErrors(reject.error)
+  return (
+    <Modal open onOpenChange={(o) => !o && onClose()} title={`Recusar o pedido da ${request.name}?`}
+      description="O motivo vai por e-mail para quem pediu. A pessoa pode fazer um novo pedido depois."
+      footer={<>
+        <Button variant="secondary" onClick={onClose}>Voltar</Button>
+        <Button type="submit" form="reject-form" variant="danger" loading={reject.isPending} disabled={reason.trim().length < 3}>Recusar pedido</Button>
+      </>}>
+      <form id="reject-form" onSubmit={(e) => { e.preventDefault(); reject.mutate() }} className="flex flex-col gap-4">
+        <ErrorAlert error={reject.error} />
+        <TextField label="Motivo" required minLength={3} maxLength={200} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} error={errors.reason}
+          hint="Ex.: endereço inadequado, dados incompletos." />
+      </form>
+    </Modal>
   )
 }

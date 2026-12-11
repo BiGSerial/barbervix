@@ -39,3 +39,12 @@ export const PaymentIntegrationsPage = lazy(() => import('./PaymentIntegrationsP
 export const PaymentOauthReturnPage = lazy(() => import('./PaymentIntegrationsPage').then((m) => ({ default: m.PaymentOauthReturnPage })))
 export const MyDayPage = lazy(() => import('./MyDayPage').then((m) => ({ default: m.MyDayPage })))
 export const MyProfilePage = lazy(() => import('./MyProfilePage').then((m) => ({ default: m.MyProfilePage })))
+
+// 1.37: páginas públicas e de conta
+export const SignupPage = lazy(() => import('./public/AccountPages').then((m) => ({ default: m.SignupPage })))
+export const ConfirmAccountPage = lazy(() => import('./public/AccountPages').then((m) => ({ default: m.ConfirmAccountPage })))
+export const ForgotPasswordPage = lazy(() => import('./public/AccountPages').then((m) => ({ default: m.ForgotPasswordPage })))
+export const ResetPasswordPage = lazy(() => import('./public/AccountPages').then((m) => ({ default: m.ResetPasswordPage })))
+export const ClientConfirmPage = lazy(() => import('./public/ClientPages').then((m) => ({ default: m.ClientConfirmPage })))
+export const ClientLoginLinkPage = lazy(() => import('./public/ClientPages').then((m) => ({ default: m.ClientLoginLinkPage })))
+export const ClientAreaPage = lazy(() => import('./public/ClientPages').then((m) => ({ default: m.ClientAreaPage })))

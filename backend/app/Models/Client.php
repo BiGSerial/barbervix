@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $photo_updated_at
  * @property Carbon|null $photo_consent_at
  * @property string|null $photo_consent_by
+ * @property Carbon|null $site_signup_at
+ * @property Carbon|null $contact_consent_at
+ * @property Carbon|null $deletion_requested_at
  */
 class Client extends Model
 {
@@ -40,7 +43,7 @@ class Client extends Model
 
     protected function casts(): array
     {
-        return ['phone' => 'encrypted', 'email' => 'encrypted', 'photo_updated_at' => 'datetime', 'photo_consent_at' => 'datetime'];
+        return ['phone' => 'encrypted', 'email' => 'encrypted', 'photo_updated_at' => 'datetime', 'photo_consent_at' => 'datetime', 'site_signup_at' => 'datetime', 'contact_consent_at' => 'datetime', 'deletion_requested_at' => 'datetime'];
     }
 
     /**

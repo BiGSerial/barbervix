@@ -11,7 +11,9 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
 import { CounterpartiesPage, FiscalEntitiesPage, FinancePage, PlatformPage, AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, AttendancePage, AccountingPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, PublicCheckoutPage, PaymentIntegrationsPage, MyDayPage, MyProfilePage, PaymentOauthReturnPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
-import { OrgPicker } from './pages/OrgPicker'
+import { HomeGate } from './pages/public/HomeGate'
+import { BarbershopSiteRoute } from './pages/public/BarbershopSite'
+import { SignupPage, ConfirmAccountPage, ForgotPasswordPage, ResetPasswordPage, ClientConfirmPage, ClientLoginLinkPage, ClientAreaPage } from './pages/lazy'
 
 const cached = cachedAppearance()
 if (cached) applyAppearance(cached)
@@ -34,11 +36,19 @@ const router = createBrowserRouter([
   { path: '/c/:token', element: <Suspense fallback={null}><PublicCheckInPage /></Suspense> },
   { path: '/pagar/:token', element: <Suspense fallback={null}><PublicCheckoutPage /></Suspense> },
   { path: '/convite/:token', element: <Suspense fallback={null}><InvitePage /></Suspense> },
+  { path: '/', element: <HomeGate />, errorElement: <ErrorPage /> },
+  { path: '/b/:subdomain', element: <BarbershopSiteRoute /> },
+  { path: '/cadastro', element: <Suspense fallback={null}><SignupPage /></Suspense> },
+  { path: '/confirmar-conta/:token', element: <Suspense fallback={null}><ConfirmAccountPage /></Suspense> },
+  { path: '/esqueci-senha', element: <Suspense fallback={null}><ForgotPasswordPage /></Suspense> },
+  { path: '/nova-senha/:token', element: <Suspense fallback={null}><ResetPasswordPage /></Suspense> },
+  { path: '/cliente/confirmar/:token', element: <Suspense fallback={null}><ClientConfirmPage /></Suspense> },
+  { path: '/cliente/entrar/:token', element: <Suspense fallback={null}><ClientLoginLinkPage /></Suspense> },
+  { path: '/minha-area', element: <Suspense fallback={null}><ClientAreaPage /></Suspense> },
   {
     element: <RequireAuth />,
     errorElement: <ErrorPage />,
     children: [
-      { path: '/', element: <OrgPicker /> },
       { path: '/integracoes/mercadopago/retorno', element: <Suspense fallback={null}><PaymentOauthReturnPage /></Suspense> },
       { path: '/vixforge', element: <Suspense fallback={null}><PlatformPage /></Suspense> },
       { path: '/o/:orgId/recibo/:tabId', element: <Suspense fallback={null}><ReceiptPage /></Suspense> },

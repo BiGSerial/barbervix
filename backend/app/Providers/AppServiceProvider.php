@@ -79,6 +79,14 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('invite-ip:'.$request->ip()),
         ]);
 
+        // 1.37: cadastros, nova senha e link de entrada do cliente: cada envio manda e-mail.
+        RateLimiter::for('signup', fn (Request $request) => [
+            Limit::perMinute(5)->by('signup-ip:'.$request->ip()),
+            Limit::perHour(5)->by('signup-mail:'.sha1(mb_strtolower(trim($request->string('email')->toString())))),
+        ]);
+        RateLimiter::for('site', fn (Request $request) => Limit::perMinute(60)->by('site:'.$request->ip()));
+        RateLimiter::for('client-area', fn (Request $request) => Limit::perMinute(60)->by('client:'.sha1(is_string($request->cookie('bvx_cliente')) ? $request->cookie('bvx_cliente') : '').'|'.$request->ip()));
+
         RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(600)->by('webhook:'.$request->ip()));
         RateLimiter::for('tv-pair', fn (Request $request) => Limit::perMinute(5)->by('tv-pair:'.$request->ip()));
         RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(60)->by('tv:'.sha1((string) $request->bearerToken()).'|'.$request->ip()));

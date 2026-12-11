@@ -3,7 +3,7 @@
 Guia para quem usa o BarberVix no dia a dia: proprietário, gerência, recepção e profissionais.
 Cada capítulo corresponde a uma entrega da Etapa 1 e mostra as telas como estão hoje.
 
-> **Versão do manual:** entrega 1.36 (telas por perfil) · fotos de 10/12/2026.
+> **Versão do manual:** entrega 1.37 (e-mail, páginas e cadastros) · fotos de 11/12/2026.
 > As fotos usam só a **barbearia de demonstração**, com pessoas e números fictícios.
 
 ## Quem faz o quê
@@ -44,6 +44,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 19 | [NFS-e, cobrança externa e pagamento pelo celular](19-nfse-e-cobranca.md) | 1.32a–d, 1.33a–e |
 | 20 | [Indicadores de atendimento](20-atendimento.md) | 1.26 |
 | 21 | [Meu dia, Meu perfil, gráficos e o que o cliente vê](21-meu-dia.md) | 1.36 |
+| 22 | [Páginas, cadastros, área do cliente e e-mails](22-paginas-e-cadastros.md) | 1.37 |
 
 ## Um dia na barbearia, em resumo
 

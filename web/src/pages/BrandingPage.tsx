@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ImageUp, RotateCcw, Trash2 } from 'lucide-react'
+import { Check, ExternalLink, Globe, ImageUp, RotateCcw, Trash2 } from 'lucide-react'
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../api/client'
@@ -7,7 +7,7 @@ import type { BrandingDetails, Palette } from '../api/types'
 import { useCurrentOrg, useMe } from '../auth/session'
 import { applyAppearance, cachedAppearance } from '../lib/appearance'
 import { useConfirm } from '../components/overlay'
-import { BrandMark, Button, Card, ErrorAlert, PageHeader, Segmented, Skeleton, TextField } from '../components/ui'
+import { BrandMark, Button, Card, ErrorAlert, PageHeader, Segmented, Skeleton, Switch, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { errorMessage, fieldErrors } from '../lib/errors'
 import { useDebounced, useDocumentTitle } from '../lib/hooks'
@@ -37,8 +37,9 @@ export function BrandingPage() {
     <>
       <PageHeader
         title="Marca da barbearia"
-        description="O jeito que sua barbearia aparece para a equipe e, nas próximas etapas, para os clientes e no painel da TV."
+        description="O jeito que sua barbearia aparece para a equipe, para os clientes na página dela e no painel da TV."
       />
+      <SiteCard orgId={org.id} data={branding.data.data} onSaved={(d) => client.setQueryData(['branding', org.id], { data: d })} />
       <BrandingForm key={branding.dataUpdatedAt} orgId={org.id} data={branding.data.data} onSaved={(d) => {
         client.setQueryData(['branding', org.id], { data: d })
         done()
@@ -307,5 +308,53 @@ function LogoUploader({ orgId, data, onChanged }: { orgId: string; data: Brandin
       </div>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
     </div>
+  )
+}
+
+type SiteKey = 'site_enabled' | 'site_show_prices' | 'site_client_signup'
+
+/** Página pública da barbearia (1.37): o modelo é o mesmo para todas; muda só cor, logo e tema. */
+function SiteCard({ orgId, data, onSaved }: { orgId: string; data: BrandingDetails; onSaved: (d: BrandingDetails) => void }) {
+  const canEdit = data.allowed_actions.includes('update')
+  const site = data.site
+  const save = useMutation({
+    mutationFn: (change: Partial<Record<SiteKey, boolean>>) => api.patch<{ data: BrandingDetails }>(`/organizations/${orgId}/branding`, change),
+    onSuccess: (res) => {
+      onSaved(res.data)
+      toast.success('Página atualizada.')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const sameOrigin = !site.url || new URL(site.url).origin === window.location.origin
+  const href = sameOrigin ? site.path : site.url
+  const set = (key: SiteKey) => (checked: boolean) => canEdit && save.mutate({ [key]: checked })
+
+  return (
+    <Card as="section" className="mb-6 flex flex-col gap-5 p-5 sm:p-6">
+      <div className="flex flex-wrap items-start gap-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text"><Globe className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xl font-semibold text-ink">Página da barbearia</h2>
+          <p className="mt-1 text-sm text-muted">
+            Uma página para os clientes conhecerem a barbearia: endereço, horários, serviços e equipe. O modelo é o mesmo para todas;
+            o que muda é a cor, o logo e o tema que você escolhe aqui embaixo.
+          </p>
+          {site.url && <p className="mt-2 truncate text-sm font-medium text-ink">{site.url}</p>}
+        </div>
+        {href && site.enabled && (
+          <a href={href} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 font-medium text-ink hover:bg-surface-2">
+            <ExternalLink className="size-4" aria-hidden /> Abrir página
+          </a>
+        )}
+      </div>
+      {!site.subdomain && <p className="rounded-xl bg-surface-2 p-3 text-sm text-muted">A barbearia ainda não tem endereço. Peça à Vixforge para definir.</p>}
+      <div className="grid gap-3 md:grid-cols-3">
+        <Switch label="Página no ar" description="Desligada, o endereço mostra que a página não está disponível." checked={site.enabled} onChange={set('site_enabled')} />
+        <Switch label="Mostrar preços" description="Os serviços aparecem com o valor. Desligado, só nome e tempo." checked={site.show_prices} onChange={set('site_show_prices')} />
+        <Switch label="Cadastro de clientes" description="O cliente se cadastra pela página e confirma pelo e-mail." checked={site.client_signup} onChange={set('site_client_signup')} />
+      </div>
+      {!canEdit && <p className="text-sm text-muted">Só quem cuida da barbearia muda estas opções.</p>}
+    </Card>
   )
 }

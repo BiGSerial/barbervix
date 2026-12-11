@@ -14,3 +14,9 @@
 | Tokens de dispositivo | Expiram em 30 dias | Já ativo |
 | Logs de aplicação | Rotação curta; não contêm dados pessoais por desenho | Definir no ambiente de produção |
 | Comprovantes e documentos (`documents`, 1.27) | 5 anos após o fim do ano da competência; descartado: 30 dias de carência e remoção do arquivo | **Ativo** (`barbervix:documents-purge`, diário 04:10); o registro fica com `purged_at` para a trilha de auditoria. Prazo a confirmar com o contador |
+
+## 1.37 — Cadastros e área do cliente
+- Fichas de e-mail (confirmação, nova senha, entrada do cliente): o conteúdo digitado é apagado no uso ou ao vencer; a ficha é apagada em até 7 dias (`barbervix:prune-email-tokens`, de hora em hora).
+- Sessões da área do cliente: 30 dias; apagadas em até 7 dias após vencer ou o cliente sair.
+- Pedido de exclusão do cliente: registrado para a barbearia tratar. A anonimização automática depende da guarda dos dados fiscais (a confirmar com o contador). Até lá, a barbearia apaga ou mantém conforme a obrigação legal, e o consentimento de avisos é retirado na hora.
+- O cadastro pela página **não coleta CPF**. O CPF do cliente continua só na contraparte (T32), informado pela recepção quando a nota fiscal precisar: cifrado, com índice cego e exibido mascarado.

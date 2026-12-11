@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { Palette, Preferences } from '../api/types'
 
 /**
@@ -69,4 +70,22 @@ export function cachedAppearance(): Appearance | null {
   } catch {
     return null
   }
+}
+
+/** Tema da barbearia nas páginas públicas: claro ou escuro conforme o aparelho, sem guardar nada. */
+export function applySystemTheme() {
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+}
+
+/** Troca o manifesto do app instalável (área do cliente com o nome e a cor da barbearia). */
+export function useSiteManifest(href: string | null) {
+  useEffect(() => {
+    if (!href) return
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (!link) return
+    const previous = link.href
+    link.href = href
+    return () => { link.href = previous }
+  }, [href])
 }

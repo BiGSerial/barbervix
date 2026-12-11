@@ -33,6 +33,11 @@ final class UpdateBranding
                 $org->theme = $data['theme'] ?? $org->theme;
                 $org->tv_theme = $data['tv_theme'] ?? $org->tv_theme;
             }
+            foreach (['site_enabled', 'site_show_prices', 'site_client_signup'] as $key) { // 1.37: página pública
+                if (array_key_exists($key, $data)) {
+                    $org->{$key} = (bool) $data[$key];
+                }
+            }
             if (isset($data['brand_color'])) {
                 $org->brand_color = BrandPalette::normalize($data['brand_color']);
             }

@@ -29,7 +29,7 @@ function invite(object $test, string $email, array $extra = []): string
 function lastInviteToken(): string
 {
     $token = null;
-    Mail::assertSent(MemberInvitationMail::class, function (MemberInvitationMail $mail) use (&$token) {
+    Mail::assertQueued(MemberInvitationMail::class, function (MemberInvitationMail $mail) use (&$token) {
         $token = substr($mail->link, strrpos($mail->link, '/') + 1);
 
         return true;
@@ -49,7 +49,7 @@ it('convida sem criar vínculo nem conta, e o e-mail leva o link', function () {
         ->assertJsonMissingPath('meta.temporary_password');
 
     expect(User::findByEmail('ana@exemplo.com'))->toBeNull();
-    Mail::assertSent(MemberInvitationMail::class, fn (MemberInvitationMail $m) => $m->hasTo('ana@exemplo.com')
+    Mail::assertQueued(MemberInvitationMail::class, fn (MemberInvitationMail $m) => $m->hasTo('ana@exemplo.com')
         && str_contains($m->link, '/convite/') && $m->organizationName === 'Barbearia Centro');
 
     // Só o hash do código fica no banco; o e-mail fica cifrado.

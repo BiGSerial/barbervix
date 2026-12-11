@@ -596,3 +596,39 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Gráficos: dados agregados por unidade acessível; `days` restrito a 7/30/90.
 - Confirmação antes das ações sem volta (encerrar atendimento, ausente, não veio, remover item, baixa de estoque, transmitir NFS-e, entre outras).
 
+
+## 1.37 — E-mail, páginas e cadastros
+- Nenhuma enumeração de contas ou clientes:
+  - criar conta, esqueci a senha, cadastro de cliente e entrada do cliente respondem igual para e-mail existente ou não (testado);
+  - só o dono do e-mail recebe o aviso.
+- Fichas de e-mail com código de 48 caracteres, só o hash no banco, uso único e validade curta:
+  - nova senha 60 min, entrada do cliente 15 min;
+  - o conteúdo digitado fica cifrado e é apagado no uso ou ao vencer (testado).
+- Conta criada só depois da confirmação do e-mail; senha com política mínima (10+, letras e números).
+- Nova senha revoga os tokens de API e os outros links. As sessões web de outros aparelhos expiram pelo tempo normal (limitação registrada).
+- Cadastro de cliente:
+  - só o e-mail confirmado identifica um cliente existente;
+  - o telefone digitado não dá acesso a cadastro alheio (testado).
+- Área do cliente:
+  - sessão própria, separada da equipe, em cookie `HttpOnly`, `SameSite=Strict`, path `/api/v1/client`, 30 dias, revogável;
+  - nada no `localStorage` nem no service worker (que nunca guarda `/api/`).
+- Pedido para entrar na equipe:
+  - aceito só por quem tem `members.manage`, com as mesmas travas de concessão do convite (perfil e unidades);
+  - criar o perfil de profissional exige `professionals.manage` (testado).
+- Pedido de barbearia:
+  - aprovação só por administrador da plataforma (404 para os demais);
+  - o pedido é reservado antes de criar, para não haver duas barbearias com dois cliques;
+  - falha volta o pedido.
+- Página pública:
+  - só dados públicos (unidades, horários, serviços, nome de quem atende; foto só com autorização para a TV);
+  - nenhum cliente, número ou CPF (testado);
+  - a barbearia pode tirar a página do ar.
+- E-mails:
+  - pela fila, cifrados (`ShouldBeEncrypted`), depois do commit;
+  - sem anexos, CPF ou valores;
+  - logo embutido, sem imagem externa rastreável.
+- Limites de tentativas:
+  - `signup`: 5/min por IP e 5/h por e-mail;
+  - `site`: 60/min;
+  - `client-area`: 60/min;
+  - confirmações pelo limite `invite`.

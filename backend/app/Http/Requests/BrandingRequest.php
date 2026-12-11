@@ -23,6 +23,9 @@ final class BrandingRequest extends FormRequest
             'brand_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'theme' => ['sometimes', Rule::in(ThemePresets::keys())],
             'tv_theme' => ['sometimes', Rule::in(['dark', 'light'])],
+            'site_enabled' => ['sometimes', 'boolean'], // 1.37
+            'site_show_prices' => ['sometimes', 'boolean'],
+            'site_client_signup' => ['sometimes', 'boolean'],
         ];
     }
 

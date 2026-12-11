@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Eye, EyeOff } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import { useMe, useRefreshMe } from '../auth/session'
 import { BarberVixLogo } from '../components/shell/BarberVixLogo'
@@ -68,7 +68,7 @@ export function LoginPage() {
         <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-ink">Bem-vindo de volta</h1>
-            <p className="mt-1 text-muted">Entre com seu e-mail de acesso da equipe.</p>
+            <p className="mt-1 text-muted">Entre com seu e-mail e senha.</p>
           </div>
           <ErrorAlert error={login.error} />
           <TextField label="E-mail" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -92,7 +92,10 @@ export function LoginPage() {
             </button>
           </div>
           <Button type="submit" loading={login.isPending} className="mt-1">Entrar</Button>
-          <p className="text-sm text-muted">Esqueceu a senha? Fale com o responsável pela barbearia.</p>
+          <Link to="/esqueci-senha" className="text-sm font-medium text-brand-text hover:underline">Esqueci minha senha</Link>
+          <p className="border-t border-line pt-4 text-sm text-muted">
+            Ainda não tem conta? <Link to="/cadastro" className="font-medium text-brand-text hover:underline">Criar conta</Link>
+          </p>
         </form>
         <Credit className="mt-12 lg:hidden" />
         </div>

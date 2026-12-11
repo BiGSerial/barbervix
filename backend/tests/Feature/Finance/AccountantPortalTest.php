@@ -21,8 +21,8 @@ it('contador recebe aviso sem anexo, valida ou devolve, exporta e não opera nem
 
     $mk('close')->assertOk();
     $mk('deliver')->assertOk();
-    Mail::assertSent(ClosingAvailableMail::class, fn (ClosingAvailableMail $m) => $m->monthLabel === '02/2027' && $m->rawAttachments === [] && $m->attachments === []);
-    Mail::assertSentCount(1);
+    Mail::assertQueued(ClosingAvailableMail::class, fn (ClosingAvailableMail $m) => $m->monthLabel === '02/2027' && $m->rawAttachments === [] && $m->attachments === []);
+    Mail::assertQueuedCount(1);
 
     $this->actingAs($accountant);
     $over = $this->getJson(api($s['org'], '/accounting/overview'))->assertOk()->json();

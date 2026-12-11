@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $pricing regras de preço (1.20)
  * @property string $theme tema de fundo (1.21)
  * @property string $tv_theme dark|light
+ * @property bool $site_enabled página pública da barbearia (1.37)
+ * @property bool $site_show_prices
+ * @property bool $site_client_signup
  * @property array<string, bool>|null $features chaves de recurso (1.21)
  * @property string|null $subdomain endereço <subdomain>.vixforge.com.br (ADR-0008)
  * @property string $db_status shared|provisioning|ready|failed|suspended|closing|closed
@@ -51,11 +54,14 @@ class Organization extends Model
         'theme' => ThemePresets::DEFAULT,
         'tv_theme' => 'dark',
         'db_status' => 'shared',
+        'site_enabled' => true, // 1.37
+        'site_show_prices' => true,
+        'site_client_signup' => true,
     ];
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'demo' => 'boolean', 'demo_restored_at' => 'datetime', 'unit_limit' => 'integer'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'demo' => 'boolean', 'demo_restored_at' => 'datetime', 'unit_limit' => 'integer', 'site_enabled' => 'boolean', 'site_show_prices' => 'boolean', 'site_client_signup' => 'boolean'];
     }
 
     public function isActive(): bool

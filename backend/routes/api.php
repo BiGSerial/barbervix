@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AccountingExportController;
 use App\Http\Controllers\Api\V1\AdjustmentController;
 use App\Http\Controllers\Api\V1\AgendaController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\CashController;
 use App\Http\Controllers\Api\V1\CheckoutController;
+use App\Http\Controllers\Api\V1\ClientAreaController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClosingController;
 use App\Http\Controllers\Api\V1\CommissionController;
@@ -26,10 +28,12 @@ use App\Http\Controllers\Api\V1\FiscalEntityController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvitationResponseController;
+use App\Http\Controllers\Api\V1\JoinRequestController;
 use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\MercadoPagoWebhookController;
+use App\Http\Controllers\Api\V1\MyRequestsController;
 use App\Http\Controllers\Api\V1\NfseController;
 use App\Http\Controllers\Api\V1\OfflineController;
 use App\Http\Controllers\Api\V1\OwnScheduleController;
@@ -38,6 +42,7 @@ use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\PlatformOrganizationController;
+use App\Http\Controllers\Api\V1\PlatformRequestController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -45,6 +50,7 @@ use App\Http\Controllers\Api\V1\ProfessionalSpaceController;
 use App\Http\Controllers\Api\V1\PublicCheckInController;
 use App\Http\Controllers\Api\V1\PublicCheckoutController;
 use App\Http\Controllers\Api\V1\PublicInvitationController;
+use App\Http\Controllers\Api\V1\PublicSiteController;
 use App\Http\Controllers\Api\V1\QueueController;
 use App\Http\Controllers\Api\V1\RealtimeController;
 use App\Http\Controllers\Api\V1\ReceivableController;
@@ -68,6 +74,32 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    // 1.37: conta própria, nova senha, página pública da barbearia e área do cliente.
+    Route::middleware('throttle:signup')->group(function () {
+        Route::post('auth/signup', [AccountController::class, 'signup']);
+        Route::post('auth/forgot-password', [AccountController::class, 'forgot']);
+        Route::post('public/sites/{subdomain}/clients', [PublicSiteController::class, 'signup']);
+        Route::post('public/sites/{subdomain}/client-login', [PublicSiteController::class, 'requestLogin']);
+    });
+    Route::middleware('throttle:invite')->group(function () {
+        Route::post('auth/signup/confirm', [AccountController::class, 'confirm']);
+        Route::post('auth/reset-password', [AccountController::class, 'reset']);
+        Route::post('public/client/confirm', [PublicSiteController::class, 'confirmSignup']);
+        Route::post('public/client/session', [PublicSiteController::class, 'openSession']);
+    });
+    Route::middleware('throttle:site')->group(function () {
+        Route::get('public/site-host', [PublicSiteController::class, 'host']);
+        Route::get('public/sites/{subdomain}', [PublicSiteController::class, 'show']);
+        Route::get('public/sites/{subdomain}/logo', [PublicSiteController::class, 'logo']);
+        Route::get('public/sites/{subdomain}/manifest.webmanifest', [PublicSiteController::class, 'manifest']);
+    });
+    Route::prefix('client')->middleware('throttle:client-area')->group(function () {
+        Route::get('me', [ClientAreaController::class, 'me']);
+        Route::patch('me', [ClientAreaController::class, 'update']);
+        Route::post('deletion', [ClientAreaController::class, 'deletion']);
+        Route::post('logout', [ClientAreaController::class, 'logout']);
+    });
 
     // Qual barbearia o endereço mostra (ADR-0008): marca pública da tela de entrada.
     Route::get('site', SiteController::class)->middleware('throttle:checkin');
@@ -126,7 +158,19 @@ Route::prefix('v1')->group(function () {
             Route::post('organizations/{organization}/reactivate', [PlatformOrganizationController::class, 'reactivate'])->whereUuid('organization');
             Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
             Route::post('organizations/{organization}/restore-demo', [PlatformOrganizationController::class, 'restoreDemo'])->whereUuid('organization');
+            Route::get('organization-requests', [PlatformRequestController::class, 'index']);
+            Route::post('organization-requests/{organizationRequest}/approve', [PlatformRequestController::class, 'approve'])->whereUuid('organizationRequest');
+            Route::post('organization-requests/{organizationRequest}/reject', [PlatformRequestController::class, 'reject'])->whereUuid('organizationRequest');
         });
+        // 1.37: pedidos da própria pessoa (entrar numa equipe, cadastrar barbearia).
+        Route::get('me/requests', [MyRequestsController::class, 'index']);
+        Route::get('me/subdomain-check', [MyRequestsController::class, 'checkSubdomain']);
+        Route::middleware('throttle:sensitive')->group(function () {
+            Route::post('me/join-requests', [MyRequestsController::class, 'join']);
+            Route::post('me/organization-requests', [MyRequestsController::class, 'organization']);
+        });
+        Route::post('me/join-requests/{joinRequest}/cancel', [MyRequestsController::class, 'cancelJoin'])->whereUuid('joinRequest');
+        Route::post('me/organization-requests/{organizationRequest}/cancel', [MyRequestsController::class, 'cancelOrganization'])->whereUuid('organizationRequest');
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
         Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
         Route::patch('me/photo', [PhotoController::class, 'update']);
@@ -437,6 +481,9 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('members', [MemberController::class, 'index']);
                 Route::get('invitations', [InvitationController::class, 'index']);
+                Route::get('join-requests', [JoinRequestController::class, 'index']);
+                Route::post('join-requests/{joinRequest}/accept', [JoinRequestController::class, 'accept'])->whereUuid('joinRequest');
+                Route::post('join-requests/{joinRequest}/reject', [JoinRequestController::class, 'reject'])->whereUuid('joinRequest');
                 Route::post('invitations', [InvitationController::class, 'store'])->middleware('throttle:sensitive');
                 Route::post('invitations/{invitation}/resend', [InvitationController::class, 'resend'])->whereUuid('invitation')->middleware('throttle:sensitive');
                 Route::post('invitations/{invitation}/revoke', [InvitationController::class, 'revoke'])->whereUuid('invitation');

@@ -4,6 +4,7 @@ namespace App\Actions\Members;
 
 use App\Audit\AuditLogger;
 use App\Exceptions\BusinessRuleException;
+use App\Mail\MailBrand;
 use App\Mail\MemberInvitationMail;
 use App\Models\MemberInvitation;
 use App\Models\Membership;
@@ -203,6 +204,7 @@ final class InviteMember
                 inviteeName: $invitation->name,
                 link: self::link($token),
                 expiresAt: $invitation->expires_at,
+                brand: MailBrand::forOrganization($this->context->organization()),
             ));
         } catch (Throwable $e) {
             // Sem o e-mail nem a mensagem da exceção no log (podem conter o endereço).

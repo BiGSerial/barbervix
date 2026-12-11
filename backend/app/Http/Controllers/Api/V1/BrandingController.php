@@ -11,6 +11,7 @@ use App\Domain\Organizations\Features;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BrandingRequest;
 use App\Http\Requests\LogoRequest;
+use App\Support\Links;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class BrandingController extends Controller
 
     public function update(BrandingRequest $request, UpdateBranding $update, TenantContext $context): JsonResponse
     {
-        /** @var array{display_name?: string|null, brand_color?: string, theme?: string, tv_theme?: string} $data */
+        /** @var array{display_name?: string|null, brand_color?: string, theme?: string, tv_theme?: string, site_enabled?: bool, site_show_prices?: bool, site_client_signup?: bool} $data */
         $data = $request->validated();
         $update($context->organization(), $data);
 
@@ -90,6 +91,12 @@ final class BrandingController extends Controller
             'saved_theme' => $org->theme, 'saved_tv_theme' => $org->tv_theme,
             'customization' => Features::enabled($org, Features::CUSTOMIZATION),
             'theme_options' => ThemePresets::options(),
+            // 1.37: página pública da barbearia
+            'site' => [
+                'enabled' => $org->site_enabled, 'show_prices' => $org->site_show_prices, 'client_signup' => $org->site_client_signup,
+                'subdomain' => $org->subdomain, 'url' => $org->subdomain === null ? null : Links::site($org, '/'),
+                'path' => $org->subdomain === null ? null : '/b/'.$org->subdomain,
+            ],
             'allowed_actions' => $context->can(Permission::OrganizationManage) ? ['update'] : [],
         ]]);
     }

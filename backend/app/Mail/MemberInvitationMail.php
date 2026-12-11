@@ -2,36 +2,39 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Carbon;
 
 /** E-mail do convite de equipe (C6): barbearia, perfil, validade e link. Nada além disso. */
-final class MemberInvitationMail extends Mailable
+final class MemberInvitationMail extends TransactionalMail
 {
-    use Queueable;
-
     public function __construct(
         public readonly string $organizationName,
         public readonly string $roleName,
         public readonly string $inviteeName,
         public readonly string $link,
         public readonly Carbon $expiresAt,
-    ) {}
-
-    public function envelope(): Envelope
-    {
-        return new Envelope(subject: "Convite para a equipe da {$this->organizationName}");
+        ?MailBrand $brand = null,
+    ) {
+        parent::__construct($brand);
     }
 
-    public function content(): Content
+    protected function subjectLine(): string
     {
-        return new Content(
-            view: 'mail.member-invitation',
-            text: 'mail.member-invitation-text',
-            with: ['expires' => $this->expiresAt->copy()->setTimezone('America/Sao_Paulo')->format('d/m/Y')],
-        );
+        return "Convite para a equipe da {$this->organizationName}";
+    }
+
+    protected function body(): array
+    {
+        $expires = $this->expiresAt->copy()->setTimezone('America/Sao_Paulo')->format('d/m/Y');
+
+        return [
+            'title' => "Olá, {$this->inviteeName}!",
+            'paragraphs' => [
+                "A {$this->organizationName} convidou você para a equipe no BarberVix, com o perfil {$this->roleName}.",
+                "O convite vale até {$expires}.",
+            ],
+            'action' => ['label' => 'Ver convite', 'url' => $this->link],
+            'note' => 'Se você não esperava este convite, ignore este e-mail.',
+        ];
     }
 }

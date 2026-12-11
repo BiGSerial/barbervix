@@ -50,8 +50,8 @@ Passe o mouse ou o foco nas barras para ver os valores.
 
 ## O que o cliente vê
 
-O cliente não tem login nesta etapa. A recepção copia o **link do agendamento** na agenda ou na fila
-e envia pelo canal que preferir. No link, o cliente vê:
+A recepção copia o **link do agendamento** na agenda ou na fila e envia pelo canal que preferir.
+Desde a 1.37, o cliente também tem a **Minha área**, sem senha (capítulo 22). No link, o cliente vê:
 - com quem é o horário, os serviços e o valor estimado;
 - o botão **Cheguei**, que funciona quando ele está perto da barbearia;
 - depois de chegar, quantas pessoas estão antes dele e a previsão. A tela se atualiza sozinha;
