@@ -8,7 +8,7 @@ use App\Actions\Sites\ClientSiteSignup;
 use App\Actions\Sites\PublicSite;
 use App\Http\Controllers\Controller;
 use App\Models\ClientSession;
-use App\Support\Tenancy\Subdomain;
+use App\Support\Tenancy\HostScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -24,9 +24,17 @@ final class PublicSiteController extends Controller
     /** Qual página este endereço mostra: a da barbearia (pelo endereço) ou a do BarberVix. */
     public function host(Request $request): JsonResponse
     {
-        $org = Subdomain::resolve($request->getHost());
+        $org = HostScope::organization();
+        $kind = HostScope::enforced() ? HostScope::kind() : ($org !== null ? HostScope::TENANT : HostScope::PLATFORM);
 
-        return response()->json(['data' => ['subdomain' => $org !== null && $org->site_enabled ? $org->subdomain : null]]);
+        return response()->json(['data' => [
+            // platform: página do BarberVix e entrada da equipe BarberVix; tenant: página e painel da barbearia
+            'kind' => $kind,
+            'subdomain' => $org?->subdomain,
+            'name' => $org?->publicName(),
+            'site_enabled' => $org !== null && $org->site_enabled,
+            'contact_email' => $kind === HostScope::PLATFORM ? (config('tenancy.contact_email') ?: null) : null,
+        ]]);
     }
 
     public function show(string $subdomain): JsonResponse

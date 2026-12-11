@@ -1,24 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, MailCheck, Scissors, Store } from 'lucide-react'
+import { CheckCircle2, MailCheck } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { Button, ErrorAlert, Loading, TextField } from '../../components/ui'
 import { fieldErrors } from '../../lib/errors'
 import { useDocumentTitle } from '../../lib/hooks'
+import { useHost } from '../../lib/host'
 import { AccountShell } from './shared'
 
-type Intent = 'professional' | 'barbershop'
-
-/** /cadastro — conta própria (profissional ou dono de barbearia). A conta só nasce ao confirmar o e-mail. */
+/**
+ * /cadastro — conta própria do profissional, criada na página da barbearia em que ele quer trabalhar
+ * (A1). Confirmado o e-mail, o pedido para entrar na equipe já vai para a gerência. No endereço do
+ * BarberVix não há cadastro: o dono é criado pela BarberVix.
+ */
 export function SignupPage() {
   const [params] = useSearchParams()
-  const [intent, setIntent] = useState<Intent>(params.get('perfil') === 'barbearia' ? 'barbershop' : 'professional')
-  const site = params.get('barbearia')
+  const host = useHost()
+  const site = host.data?.kind === 'tenant' ? host.data.subdomain : params.get('barbearia')
+  const name = host.data?.kind === 'tenant' ? host.data.name : site
   const [form, setForm] = useState({ name: '', email: '', password: '', accept_terms: false })
   useDocumentTitle('Criar conta')
   const send = useMutation({
-    mutationFn: () => api.post<{ data: { message: string } }>('/auth/signup', { ...form, intent, site }),
+    mutationFn: () => api.post<{ data: { message: string } }>('/auth/signup', { ...form, site }),
   })
   const errors = fieldErrors(send.error)
   const submit = (e: FormEvent) => { e.preventDefault(); send.mutate() }
@@ -35,19 +39,20 @@ export function SignupPage() {
     )
   }
 
+  if (host.isPending) return <AccountShell title="Criar conta"><Loading /></AccountShell>
+  if (!site) {
+    return (
+      <AccountShell title="Criar conta" description="A conta de profissional é criada pela página da barbearia em que você trabalha.">
+        <p className="rounded-xl bg-surface-2 p-4 text-ink">Peça o endereço à barbearia (ex.: suabarbearia.vixforge.com.br), abra a página dela e use “Trabalha aqui? Peça para entrar na equipe”.</p>
+        <Link to="/" className="mt-4 inline-block font-semibold text-brand-text hover:underline">Voltar</Link>
+      </AccountShell>
+    )
+  }
+
   return (
-    <AccountShell title="Criar conta" description="Uma conta sua, para usar em uma ou várias barbearias.">
+    <AccountShell title="Criar conta de profissional" description="Uma conta sua. Serve nesta e em outras barbearias que usam o BarberVix.">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <fieldset className="grid grid-cols-2 gap-2">
-          <legend className="mb-2 text-sm font-medium text-ink">Você é</legend>
-          {([['professional', 'Profissional', Scissors], ['barbershop', 'Dono de barbearia', Store]] as const).map(([value, label, Icon]) => (
-            <label key={value} className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-4 text-center font-semibold transition ${intent === value ? 'border-brand bg-brand-soft text-brand-text' : 'border-line bg-surface text-ink hover:border-brand-text'}`}>
-              <input type="radio" name="intent" value={value} checked={intent === value} onChange={() => setIntent(value)} className="sr-only" />
-              <Icon className="size-6" aria-hidden />{label}
-            </label>
-          ))}
-        </fieldset>
-        {site && intent === 'professional' && <p className="rounded-xl bg-surface-2 p-3 text-sm text-ink">Depois de confirmar, você já pede para entrar na equipe de <strong>{site}</strong>.</p>}
+        <p className="rounded-xl bg-surface-2 p-3 text-sm text-ink">Depois de confirmar o e-mail, o pedido para entrar na equipe da <strong>{name}</strong> vai direto para a gerência.</p>
         <ErrorAlert error={send.error} />
         <TextField label="Seu nome" autoComplete="name" required minLength={2} maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
         <TextField label="E-mail" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
@@ -80,11 +85,10 @@ export function ConfirmAccountPage() {
   const client = useQueryClient()
   useDocumentTitle('Confirmar conta')
   const confirm = useMutation({
-    mutationFn: () => api.post<{ data: { intent: Intent; site: string | null } }>('/auth/signup/confirm', { token }),
-    onSuccess: async (res) => {
+    mutationFn: () => api.post<{ data: { join_requested: boolean } }>('/auth/signup/confirm', { token }),
+    onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['me'] })
-      const { intent, site } = res.data
-      navigate(intent === 'barbershop' ? '/?pedido=barbearia' : site ? `/?barbearia=${encodeURIComponent(site)}` : '/', { replace: true })
+      navigate('/', { replace: true })
     },
   })
   useOnce(confirm.mutate)
@@ -128,22 +132,31 @@ export function ForgotPasswordPage() {
 /** /nova-senha/:token */
 export function ResetPasswordPage() {
   const { token = '' } = useParams()
+  const [params] = useSearchParams()
+  const first = params.get('primeira') === '1' // primeira senha do dono criado pela BarberVix (P2)
   const navigate = useNavigate()
   const client = useQueryClient()
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
-  useDocumentTitle('Nova senha')
+  useDocumentTitle(first ? 'Criar minha senha' : 'Nova senha')
   const reset = useMutation({
-    mutationFn: () => api.post('/auth/reset-password', { token, password }),
-    onSuccess: async () => {
+    mutationFn: () => api.post<{ data: { signed_in: boolean } }>('/auth/reset-password', { token, password }),
+    onSuccess: async (res) => {
       await client.invalidateQueries({ queryKey: ['me'] })
-      navigate('/', { replace: true })
+      if (res.data.signed_in) navigate('/', { replace: true })
     },
   })
+  if (reset.isSuccess && !reset.data.data.signed_in) {
+    return (
+      <AccountShell title="Senha criada">
+        <p className="rounded-xl bg-surface-2 p-4 text-ink">Pronto. Agora entre pelo endereço da sua barbearia (ex.: suabarbearia.vixforge.com.br) com o e-mail e a senha nova.</p>
+      </AccountShell>
+    )
+  }
   const mismatch = repeat !== '' && repeat !== password
   const errors = fieldErrors(reset.error)
   return (
-    <AccountShell title="Criar nova senha">
+    <AccountShell title={first ? 'Criar minha senha' : 'Criar nova senha'} description={first ? 'Esta é a senha que você vai usar para entrar na sua barbearia.' : undefined}>
       <form onSubmit={(e) => { e.preventDefault(); if (!mismatch) reset.mutate() }} className="flex flex-col gap-4">
         <ErrorAlert error={reset.error} />
         <TextField label="Nova senha" type="password" autoComplete="new-password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} hint="No mínimo 10 caracteres, com letras e números." />

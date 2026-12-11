@@ -7,11 +7,17 @@ use App\Actions\Organizations\CreateOrganization;
 use App\Domain\Organizations\Features;
 use App\Exceptions\BusinessRuleException;
 use App\Jobs\ProvisionTenant;
+use App\Mail\MailBrand;
+use App\Mail\OwnerWelcomeMail;
+use App\Models\EmailToken;
+use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Links;
 use App\Support\Platform\PlatformAdmin;
 use App\Support\Tenancy\Subdomain;
 use App\Support\Tenancy\Tenancy;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /** Painel Vixforge (S3): cadastro e gestão das barbearias no registro central. */
@@ -19,25 +25,65 @@ final class ManageOrganizations
 {
     public const RESERVE_DAYS = 90;
 
+    public const SETUP_MINUTES = 72 * 60;
+
     public function __construct(private readonly CreateOrganization $create, private readonly RestoreDemo $restore) {}
 
     /**
-     * P1/P2.
+     * P1, P2: só a BarberVix cria barbearias. O dono recebe por e-mail o link para criar a senha
+     * (conta nova) ou para entrar (conta que já existia); a senha provisória não sai daqui.
      *
-     * @return array{organization: Organization, temporary_password: string|null}
+     * @return array{organization: Organization, owner_account: 'new'|'existing'}
      */
     public function create(User $actor, string $name, string $ownerName, string $ownerEmail, string $subdomain, bool $demo = false): array
     {
         $this->assertSubdomain($subdomain, null);
         $result = ($this->create)($name, $ownerName, $ownerEmail, $subdomain, $demo);
+        $org = $result['organization'];
+        $owner = $result['owner'];
+        $new = $result['temporary_password'] !== null;
         if ($demo && ! Tenancy::enabled()) {
-            ($this->restore)($result['organization'], $actor); // banco único: o cenário entra agora (com bancos separados, o job faz)
+            ($this->restore)($org, $actor); // banco único: o cenário entra agora (com bancos separados, o job faz)
         }
-        PlatformAdmin::audit($actor, 'platform.organization_created', $result['organization']->id, [
-            'name' => $name, 'subdomain' => Subdomain::normalize($subdomain), 'owner_account' => $result['temporary_password'] === null ? 'existente' : 'nova', 'demo' => $demo,
+        PlatformAdmin::audit($actor, 'platform.organization_created', $org->id, [
+            'name' => $name, 'subdomain' => Subdomain::normalize($subdomain), 'owner_account' => $new ? 'nova' : 'existente', 'demo' => $demo,
         ]);
+        $org->refresh();
+        if ($new) {
+            [, $token] = EmailToken::issue(EmailToken::ACCOUNT_SETUP, self::SETUP_MINUTES, userId: $owner->id, organizationId: $org->id);
+            $link = Links::site($org, '/nova-senha/'.$token.'?primeira=1');
+        } else {
+            $link = Links::site($org, '/entrar');
+        }
+        Mail::to($owner->email)->send(new OwnerWelcomeMail(explode(' ', $owner->name)[0], $org->publicName(),
+            (string) $org->subdomain.'.'.config('tenancy.domain'), $link, $new, MailBrand::forOrganization($org)));
 
-        return ['organization' => $result['organization']->refresh(), 'temporary_password' => $result['temporary_password']];
+        return ['organization' => $org, 'owner_account' => $new ? 'new' : 'existing'];
+    }
+
+    /** Novo link de primeira senha para o dono que ainda não entrou (o anterior deixa de valer). */
+    public function resendWelcome(User $actor, Organization $organization): void
+    {
+        $owner = $this->ownerOf($organization);
+        if ($owner->last_login_at !== null) {
+            throw new BusinessRuleException('owner_already_active', 'O dono já entrou no sistema. Se esqueceu a senha, ele pode pedir uma nova na tela de entrar.', 409);
+        }
+        Tenancy::centralDb()->transaction(function () use ($owner, $organization, $actor) {
+            EmailToken::query()->where('purpose', EmailToken::ACCOUNT_SETUP)->where('user_id', $owner->id)->whereNull('used_at')->update(['used_at' => now()]);
+            [, $token] = EmailToken::issue(EmailToken::ACCOUNT_SETUP, self::SETUP_MINUTES, userId: $owner->id, organizationId: $organization->id);
+            Mail::to($owner->email)->send(new OwnerWelcomeMail(explode(' ', $owner->name)[0], $organization->publicName(),
+                (string) $organization->subdomain.'.'.config('tenancy.domain'), Links::site($organization, '/nova-senha/'.$token.'?primeira=1'), true, MailBrand::forOrganization($organization)));
+            PlatformAdmin::audit($actor, 'platform.owner_welcome_resent', $organization->id, []);
+        });
+    }
+
+    private function ownerOf(Organization $organization): User
+    {
+        $ownerId = Tenancy::run($organization, fn () => Membership::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organization->id)->where('status', Membership::STATUS_ACTIVE)
+            ->whereHas('role', fn ($q) => $q->where('key', 'owner'))->orderBy('created_at')->value('user_id'));
+
+        return User::query()->whereKey((string) $ownerId)->first() ?? throw new BusinessRuleException('owner_not_found', 'Esta barbearia não tem dono ativo.', 409);
     }
 
     /**

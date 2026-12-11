@@ -1,28 +1,38 @@
-import { useQuery } from '@tanstack/react-query'
 import { Navigate } from 'react-router'
-import { api } from '../../api/client'
 import { useMe } from '../../auth/session'
 import { Loading } from '../../components/ui'
+import { useHost } from '../../lib/host'
 import { OrgPicker } from '../OrgPicker'
 import { BarbershopSite } from './BarbershopSite'
 import { PlatformLanding } from './PlatformLanding'
 
 /**
- * Início ("/"): com login, a escolha da barbearia; sem login, a página do endereço — a da
- * barbearia (no endereço dela) ou a do BarberVix (no endereço principal).
+ * Início ("/"). O endereço decide o lugar (H1):
+ * - endereço do BarberVix: a página da empresa; com login (só a equipe BarberVix), o painel de clientes;
+ * - endereço de uma barbearia: a página dela; com login, o painel dela.
  */
 export function HomeGate() {
   const me = useMe()
-  const host = useQuery({
-    queryKey: ['site-host'], queryFn: () => api.get<{ data: { subdomain: string | null } }>('/public/site-host'),
-    enabled: me.isSuccess && !me.data, staleTime: Infinity, retry: false,
-  })
-  if (me.isPending) return <div className="grid min-h-dvh place-items-center bg-bg"><Loading /></div>
+  const host = useHost()
+  if (me.isPending || host.isPending) return <div className="grid min-h-dvh place-items-center bg-bg"><Loading /></div>
   if (me.data) {
     if (me.data.user.must_change_password) return <Navigate to="/trocar-senha" replace />
     return <OrgPicker />
   }
-  if (host.isPending && me.isSuccess) return <div className="grid min-h-dvh place-items-center bg-bg"><Loading /></div>
-  const subdomain = host.data?.data.subdomain
-  return subdomain ? <BarbershopSite subdomain={subdomain} /> : <PlatformLanding />
+  if (host.data?.kind === 'tenant') {
+    return host.data.site_enabled && host.data.subdomain ? <BarbershopSite subdomain={host.data.subdomain} /> : <Navigate to="/entrar" replace />
+  }
+  if (host.data?.kind === 'unknown') return <UnknownAddress />
+  return <PlatformLanding />
+}
+
+function UnknownAddress() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-bg p-6 text-center">
+      <div className="max-w-sm">
+        <h1 className="font-display text-2xl font-semibold text-ink">Endereço não encontrado</h1>
+        <p className="mt-2 text-muted">Confira o endereço com a sua barbearia.</p>
+      </div>
+    </main>
+  )
 }

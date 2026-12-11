@@ -42,7 +42,6 @@ use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\PlatformOrganizationController;
-use App\Http\Controllers\Api\V1\PlatformRequestController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfessionalController;
@@ -158,19 +157,12 @@ Route::prefix('v1')->group(function () {
             Route::post('organizations/{organization}/reactivate', [PlatformOrganizationController::class, 'reactivate'])->whereUuid('organization');
             Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
             Route::post('organizations/{organization}/restore-demo', [PlatformOrganizationController::class, 'restoreDemo'])->whereUuid('organization');
-            Route::get('organization-requests', [PlatformRequestController::class, 'index']);
-            Route::post('organization-requests/{organizationRequest}/approve', [PlatformRequestController::class, 'approve'])->whereUuid('organizationRequest');
-            Route::post('organization-requests/{organizationRequest}/reject', [PlatformRequestController::class, 'reject'])->whereUuid('organizationRequest');
+            Route::post('organizations/{organization}/resend-welcome', [PlatformOrganizationController::class, 'resendWelcome'])->whereUuid('organization')->middleware('throttle:sensitive');
         });
-        // 1.37: pedidos da própria pessoa (entrar numa equipe, cadastrar barbearia).
+        // 1.37: pedidos da própria pessoa para entrar numa equipe.
         Route::get('me/requests', [MyRequestsController::class, 'index']);
-        Route::get('me/subdomain-check', [MyRequestsController::class, 'checkSubdomain']);
-        Route::middleware('throttle:sensitive')->group(function () {
-            Route::post('me/join-requests', [MyRequestsController::class, 'join']);
-            Route::post('me/organization-requests', [MyRequestsController::class, 'organization']);
-        });
+        Route::post('me/join-requests', [MyRequestsController::class, 'join'])->middleware('throttle:sensitive');
         Route::post('me/join-requests/{joinRequest}/cancel', [MyRequestsController::class, 'cancelJoin'])->whereUuid('joinRequest');
-        Route::post('me/organization-requests/{organizationRequest}/cancel', [MyRequestsController::class, 'cancelOrganization'])->whereUuid('organizationRequest');
         Route::patch('me/preferences', [PreferencesController::class, 'update']);
         Route::post('me/photo', [PhotoController::class, 'store'])->middleware('throttle:sensitive');
         Route::patch('me/photo', [PhotoController::class, 'update']);

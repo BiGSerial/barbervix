@@ -8,9 +8,9 @@ namespace App\Mail;
  */
 final class AccountExistsMail extends TransactionalMail
 {
-    public function __construct(public readonly string $loginLink, public readonly string $resetLink)
+    public function __construct(public readonly string $loginLink, public readonly string $resetLink, ?MailBrand $brand = null)
     {
-        parent::__construct();
+        parent::__construct($brand);
     }
 
     protected function subjectLine(): string

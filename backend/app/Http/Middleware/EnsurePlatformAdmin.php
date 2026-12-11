@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Support\Platform\PlatformAdmin;
+use App\Support\Tenancy\HostScope;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +16,7 @@ final class EnsurePlatformAdmin
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user instanceof User || ! PlatformAdmin::is($user)) {
+        if (! $user instanceof User || ! PlatformAdmin::is($user) || ! HostScope::allowsPlatform()) { // H4
             throw new NotFoundHttpException;
         }
 

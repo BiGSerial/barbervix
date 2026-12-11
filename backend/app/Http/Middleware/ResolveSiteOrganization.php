@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\Tenancy\Subdomain;
+use App\Support\Tenancy\HostScope;
 use App\Support\Tenancy\Tenancy;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,10 +18,10 @@ final class ResolveSiteOrganization
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $organization = HostScope::requireTenant(); // H5: só num endereço de barbearia
         if (! Tenancy::enabled()) {
             return $next($request);
         }
-        $organization = Subdomain::resolve($request->getHost());
         if ($organization === null || ! $organization->isActive() || ! Tenancy::available($organization)) {
             throw new NotFoundHttpException;
         }

@@ -29,6 +29,8 @@
         <env name="DB_DATABASE" value="barbervix_test"/>
         <env name="TENANT_CREDENTIALS_KEY" value="base64:dGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtdGVzdGUtMDE="/>
         <env name="TENANT_DOMAIN" value="vixforge.com.br"/>
+        <env name="PLATFORM_HOST" value="barbervix.vixforge.com.br"/>
+        <env name="TENANCY_HOSTS" value="false"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -9,6 +9,7 @@ use App\Mail\MemberInvitationMail;
 use App\Models\MemberInvitation;
 use App\Models\Membership;
 use App\Models\User;
+use App\Support\Links;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
@@ -161,7 +162,7 @@ final class InviteMember
 
     public static function link(string $token): string
     {
-        return rtrim((string) config('app.frontend_url'), '/').'/convite/'.$token;
+        return Links::site(app(TenantContext::class)->organization(), '/convite/'.$token); // H5: no endereço da barbearia
     }
 
     private function close(MemberInvitation $invitation, string $status): void

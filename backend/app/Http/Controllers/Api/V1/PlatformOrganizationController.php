@@ -65,10 +65,17 @@ final class PlatformOrganizationController extends Controller
 
         return response()->json(['data' => [
             ...$this->row($result['organization'], Tenancy::centralDb()->table('organization_user')->where('organization_id', $result['organization']->id)->count()),
-            // P2: mostrada uma única vez; não é guardada em lugar nenhum
-            'temporary_password' => $result['temporary_password'],
-            'owner_account' => $result['temporary_password'] === null ? 'existing' : 'new',
+            // P2: o dono recebe por e-mail o link para criar a senha; nenhuma senha aparece aqui
+            'owner_account' => $result['owner_account'],
         ]], 201);
+    }
+
+    public function resendWelcome(Request $request, string $organization): JsonResponse
+    {
+        $org = Organization::query()->findOrFail($organization);
+        $this->manage->resendWelcome($this->actor($request), $org);
+
+        return response()->json(['data' => ['message' => 'Enviamos um novo link para o e-mail do dono.']]);
     }
 
     public function update(Request $request, string $organization): JsonResponse

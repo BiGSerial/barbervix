@@ -5,6 +5,7 @@ namespace App\Actions\Auth;
 use App\Audit\AuditLogger;
 use App\Exceptions\BusinessRuleException;
 use App\Models\User;
+use App\Support\Tenancy\HostScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
@@ -28,6 +29,8 @@ final class Login
             // Mensagem única: não revela se o e-mail existe ou se a conta está desativada.
             throw new BusinessRuleException('invalid_credentials', 'E-mail ou senha incorretos.', 401);
         }
+
+        HostScope::assertCanSignIn($user); // H2: depois da senha, para não revelar nada a quem não a sabe
 
         if (Hash::needsRehash($user->password)) {
             $user->password = $password;

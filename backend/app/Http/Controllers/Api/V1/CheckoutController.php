@@ -12,6 +12,7 @@ use App\Models\CheckoutAttempt;
 use App\Models\PaymentMethod;
 use App\Models\PaymentTerminal;
 use App\Models\Tab;
+use App\Support\Links;
 use App\Support\Money;
 use App\Support\QrSvg;
 use App\Support\Tenancy\TenantContext;
@@ -70,7 +71,7 @@ final class CheckoutController extends Controller
         $data = $request->validate(['version' => ['required', 'integer']]);
         $created = $links->create($this->tab($tab), (int) $data['version']);
 
-        $url = rtrim((string) config('app.frontend_url'), '/').'/pagar/'.$created['token'];
+        $url = Links::site($this->context->organization(), '/pagar/'.$created['token']); // H5
 
         return response()->json(['data' => ['token' => $created['token'], 'url' => $url, 'qr_svg' => QrSvg::dataUri($url),
             'expires_at' => $created['link']->expires_at->toIso8601String()]], 201);

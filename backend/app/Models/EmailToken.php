@@ -34,6 +34,9 @@ class EmailToken extends Model
 
     public const CLIENT_LOGIN = 'client_login';
 
+    /** Primeira senha do dono criado pela BarberVix (P2). */
+    public const ACCOUNT_SETUP = 'account_setup';
+
     public const UPDATED_AT = null;
 
     protected $guarded = [];

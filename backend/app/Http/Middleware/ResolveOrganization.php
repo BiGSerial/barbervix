@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Membership;
 use App\Models\Organization;
+use App\Support\Tenancy\HostScope;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
@@ -35,6 +36,7 @@ final class ResolveOrganization
             : null;
 
         if (! $organization || ! $organization->isActive() || ! Tenancy::available($organization)
+            || ! HostScope::allowsOrganization($organization) // H3: só no endereço dela
             || ! TenancyIndex::hasActiveMembership($organization->id, (string) $user->getAuthIdentifier())) {
             throw new NotFoundHttpException;
         }

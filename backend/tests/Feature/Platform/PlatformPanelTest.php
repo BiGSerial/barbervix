@@ -1,11 +1,13 @@
 <?php
 
+use App\Mail\OwnerWelcomeMail;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /** S3: painel Vixforge — só administradores da plataforma, só o registro central. */
 function platformAdmin(): User
@@ -40,7 +42,8 @@ it('quem não é administrador recebe 404 em todo o painel; o /me só indica o a
     expect(DB::table('platform_audit_logs')->pluck('action')->all())->toBe(['platform.admin_granted', 'platform.admin_revoked']);
 });
 
-it('cadastra barbearia com endereço validado, senha provisória uma vez e auditoria sem e-mail', function () {
+it('cadastra barbearia com endereço validado, convite por e-mail para o dono e auditoria sem e-mail', function () {
+    Mail::fake();
     $admin = platformAdmin();
     $this->actingAs($admin);
     $this->postJson('/api/v1/platform/organizations', ['name' => 'Navalha', 'owner_name' => 'Zé', 'owner_email' => 'ze@exemplo.com', 'subdomain' => 'admin'])
@@ -51,14 +54,17 @@ it('cadastra barbearia com endereço validado, senha provisória uma vez e audit
     $created = $this->postJson('/api/v1/platform/organizations', ['name' => 'Navalha', 'owner_name' => 'Zé', 'owner_email' => 'ze@exemplo.com', 'subdomain' => 'Navalha'])
         ->assertCreated()->json('data');
     expect($created['subdomain'])->toBe('navalha')->and($created['situation'])->toBe('active')
-        ->and($created['owner_account'])->toBe('new')->and(strlen($created['temporary_password']))->toBe(16)
+        ->and($created['owner_account'])->toBe('new')->and($created)->not->toHaveKey('temporary_password')
         ->and($created['members'])->toBe(1);
+    // P2: nenhuma senha na tela; o dono cria a dele pelo link (endereço da barbearia, uso único)
+    Mail::assertQueued(OwnerWelcomeMail::class, fn ($m) => $m->hasTo('ze@exemplo.com') && $m->newAccount && str_contains($m->link, '/nova-senha/'));
     $this->getJson('/api/v1/platform/subdomain-check?subdomain=navalha')->assertJsonPath('data.available', false);
 
     // dono já com conta: nada muda nela
     $again = $this->postJson('/api/v1/platform/organizations', ['name' => 'Navalha 2', 'owner_name' => 'Outro', 'owner_email' => 'ze@exemplo.com', 'subdomain' => 'navalha-2'])
         ->assertCreated()->json('data');
-    expect($again['temporary_password'])->toBeNull()->and($again['owner_account'])->toBe('existing');
+    expect($again['owner_account'])->toBe('existing');
+    Mail::assertQueued(OwnerWelcomeMail::class, fn ($m) => ! $m->newAccount && str_ends_with($m->link, '/entrar'));
 
     $log = DB::table('platform_audit_logs')->where('action', 'platform.organization_created')->get();
     expect($log)->toHaveCount(2)->and(json_encode($log))->not->toContain('ze@exemplo.com');

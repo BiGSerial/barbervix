@@ -104,12 +104,13 @@ export function ClientAreaPage() {
   return (
     <div className="min-h-dvh bg-bg">
       {confirmElement}
-      <header className="bg-brand text-on-brand">
+      <header className="relative isolate overflow-hidden bg-[#0d0b0a] text-[#f5efe6]">
+        <div aria-hidden className="absolute inset-0 -z-10" style={{ background: 'radial-gradient(70% 90% at 90% 0%, color-mix(in oklab, var(--brand) 55%, transparent), transparent 70%)' }} />
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
           <Link to={sitePath(data.site.subdomain)} className="flex min-w-0 items-center gap-3">
             {data.site.logo_url
               ? <img src={data.site.logo_url} alt="" className="size-10 rounded-xl bg-white/90 object-contain p-1" />
-              : <span className="grid size-10 place-items-center rounded-xl bg-white/15 font-display text-lg font-semibold" aria-hidden>{data.site.name.charAt(0)}</span>}
+              : <span className="grid size-10 place-items-center rounded-xl bg-brand font-display text-lg font-semibold text-on-brand" aria-hidden>{data.site.name.charAt(0)}</span>}
             <span className="truncate font-display font-semibold">{data.site.name}</span>
           </Link>
           <button type="button" onClick={() => logout.mutate()} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-white/15">
@@ -121,6 +122,7 @@ export function ClientAreaPage() {
           {welcome && <p className="mt-1 opacity-90">Cadastro confirmado. Bem-vindo(a)!</p>}
           {data.client.since && !welcome && <p className="mt-1 opacity-90">Cliente desde {data.client.since}</p>}
         </div>
+        <div aria-hidden className="h-2" style={{ background: 'repeating-linear-gradient(-45deg, var(--brand) 0 10px, #f5efe6 10px 20px)' }} />
       </header>
 
       <main className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-8">

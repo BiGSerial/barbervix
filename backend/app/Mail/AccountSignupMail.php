@@ -5,9 +5,9 @@ namespace App\Mail;
 /** Confirmação do e-mail para criar a conta no BarberVix (1.37). */
 final class AccountSignupMail extends TransactionalMail
 {
-    public function __construct(public readonly string $firstName, public readonly string $link)
+    public function __construct(public readonly string $firstName, public readonly string $link, ?MailBrand $brand = null)
     {
-        parent::__construct();
+        parent::__construct($brand);
     }
 
     protected function subjectLine(): string

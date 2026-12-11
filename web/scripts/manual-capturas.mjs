@@ -17,13 +17,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const WEB = process.env.MANUAL_WEB_URL ?? 'http://localhost:5173'
+// Endereço da barbearia de demonstração (1.37, H1). Com a regra de endereço ligada (ambiente de
+// teste), o painel da barbearia só abre nele; o WEB fica para a página e o painel do BarberVix.
+const SITE = process.env.MANUAL_SITE_URL ?? WEB
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/manual/img')
 const ONLY = process.argv.slice(2)
 const PASSWORD = 'demo12345'
 // Opcional: adianta o relógio do navegador (ms), quando o servidor local também roda com o relógio adiantado.
 const CLOCK_OFFSET = Number(process.env.MANUAL_CLOCK_OFFSET_MS ?? 0)
 
-if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB)) {
+if (![WEB, SITE].every((u) => /^http:\/\/([a-z0-9-]+\.)?(localhost|127\.0\.0\.1)(:\d+)?$/.test(u))) {
   console.error('As fotos do manual só podem ser tiradas do ambiente local de demonstração.')
   process.exit(1)
 }
@@ -59,7 +62,7 @@ const newPage = async (opts) => {
   return p
 }
 const login = async (p, email) => {
-  await p.goto(`${WEB}/entrar`)
+  await p.goto(`${SITE}/entrar`)
   await p.fill('input[type=email]', email)
   await p.fill('input[autocomplete=current-password]', PASSWORD)
   await p.click('button[type=submit]')
@@ -105,7 +108,7 @@ const api = (p) => async (method, url, body) => {
 
 // ---------------------------------------------------------------- 1.1 / 1.1b — entrar, início, preferências
 const owner = await newPage(DESKTOP)
-await owner.goto(`${WEB}/entrar`)
+await owner.goto(`${SITE}/entrar`)
 await shot(owner, '01-entrar')
 const base = await login(owner, 'dono@demo.barbervix.local')
 const call = api(owner)
@@ -145,7 +148,7 @@ await step('convite pelo link', async () => {
   const token = [...log.matchAll(/\/convite\/([A-Za-z0-9]{48})/g)].pop()?.[1]
   if (!token) throw new Error('link do convite não encontrado no log')
   const m = await newPage(PHONE)
-  await m.goto(`${WEB}/convite/${token}`); await settle(m, 800)
+  await m.goto(`${SITE}/convite/${token}`); await settle(m, 800)
   await shot(m, '02-convite')
 })
 await step('marca', async () => {
@@ -217,7 +220,7 @@ await step('check-in por link', async () => {
   if (!appointmentId) return
   const link = await call('GET', `${O}/appointments/${appointmentId}/check-in-link`)
   const phone = await newPage(PHONE)
-  await phone.goto(WEB + link.path)
+  await phone.goto(SITE + link.path)
   await shot(phone, '05-checkin-link')
   await phone.context().close()
 })
@@ -280,7 +283,7 @@ await step('painel da TV', async () => {
   const rafaelVisit = await call('POST', `${O}/visits`, { unit_id: unit, client_id: rafael.id, professional_id: pros['João S.'] })
   await call('POST', `${O}/visits/${rafaelVisit.id}/reassign`, { professional_id: pros['João S.'], priority: true })
   const { code } = await call('POST', `${O}/displays/${display.id}/pairing`)
-  await tv.goto(`${WEB}/tv`); await shot(tv, '06-tv-codigo')
+  await tv.goto(`${SITE}/tv`); await shot(tv, '06-tv-codigo')
   await tv.fill('#tv-code', code); await tv.click('button[type=submit]'); await settle(tv, 2000)
   await tv.mouse.click(5, 5)
   await shot(tv, '06-tv-cards')
@@ -474,7 +477,7 @@ await step('contingência', async () => {
   await owner.getByLabel('PIN', { exact: true }).fill('2580'); await owner.getByRole('button', { name: 'Salvar' }).click(); await settle(owner)
   await owner.getByRole('button', { name: 'Usar este aparelho como contingência' }).click(); await settle(owner, 1500)
   await shot(owner, '11-offline-config')
-  await owner.goto(`${WEB}/contingencia`); await settle(owner, 1200)
+  await owner.goto(`${SITE}/contingencia`); await settle(owner, 1200)
   await owner.context().setOffline(true)
   await owner.getByLabel('PIN offline').fill('2580'); await owner.getByRole('button', { name: 'Entrar' }).click(); await owner.waitForTimeout(1200)
   await shot(owner, '11-contingencia')
@@ -639,10 +642,10 @@ await step('páginas, cadastros e área do cliente (1.37)', async () => {
   const visitor = await newPage(DESKTOP)
   await visitor.goto(`${WEB}/`); await settle(visitor, 800)
   await shot(visitor, '22-pagina-barbervix')
-  await visitor.goto(`${WEB}/b/${sub}`); await settle(visitor, 900)
+  await visitor.goto(SITE === WEB ? `${SITE}/b/${sub}` : `${SITE}/`); await settle(visitor, 900)
   await shot(visitor, '22-pagina-barbearia', { fullPage: true })
   const email = `cliente.manual.${Date.now()}@exemplo.com`
-  await visitor.getByRole('button', { name: 'Quero me cadastrar' }).click()
+  await visitor.getByRole('button', { name: 'Quero me cadastrar' }).first().click()
   await visitor.getByLabel('Nome', { exact: true }).fill('Marina Rocha')
   await visitor.getByLabel('E-mail', { exact: true }).fill(email)
   await visitor.getByRole('checkbox').check()
@@ -655,15 +658,15 @@ await step('páginas, cadastros e área do cliente (1.37)', async () => {
   await visitor.setViewportSize(DESKTOP.viewport)
   await visitor.context().close()
   const phone = await newPage(PHONE)
-  await phone.goto(mail.link.replace(/^http:\/\/[^/]+/, WEB)); await phone.getByRole('heading', { name: /Olá, Marina/ }).waitFor(); await settle(phone, 600)
+  await phone.goto(mail.link.replace(/^http:\/\/[^/]+/, SITE)); await phone.getByRole('heading', { name: /Olá, Marina/ }).waitFor(); await settle(phone, 600)
   await shot(phone, '22-minha-area')
-  await phone.goto(`${WEB}/b/${sub}`); await settle(phone, 800)
+  await phone.goto(SITE === WEB ? `${SITE}/b/${sub}` : `${SITE}/`); await settle(phone, 800)
   await shot(phone, '22-pagina-barbearia-celular')
   await phone.context().close()
 
   const proPage = await newPage(DESKTOP)
   const proEmail = `pro.manual.${Date.now()}@exemplo.com`
-  await proPage.goto(`${WEB}/cadastro?perfil=profissional&barbearia=${sub}`); await settle(proPage)
+  await proPage.goto(SITE === WEB ? `${SITE}/cadastro?barbearia=${sub}` : `${SITE}/cadastro`); await settle(proPage)
   await proPage.getByLabel('Seu nome').fill('Téo Navalha')
   await proPage.getByLabel('E-mail', { exact: true }).fill(proEmail)
   await proPage.getByLabel('Senha', { exact: true }).fill('Navalha2026x')
@@ -671,8 +674,7 @@ await step('páginas, cadastros e área do cliente (1.37)', async () => {
   await shot(proPage, '22-criar-conta')
   await proPage.getByRole('button', { name: 'Criar conta' }).click(); await proPage.getByText('Confira seu e-mail').waitFor()
   const confirmLink = (await lastLink(proEmail, /http\S+\/confirmar-conta\/\S+/)).link
-  await proPage.goto(confirmLink.replace(/^http:\/\/[^/]+/, WEB)); await proPage.waitForURL(/barbearia=/); await settle(proPage, 900)
-  await proPage.getByRole('button', { name: 'Enviar pedido' }).click(); await settle(proPage, 1200)
+  await proPage.goto(confirmLink.replace(/^http:\/\/[^/]+/, SITE)); await proPage.getByText('Seu pedido foi enviado').waitFor(); await settle(proPage, 900)
   await shot(proPage, '22-pedido-entrada')
   await proPage.context().close()
 

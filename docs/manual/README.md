@@ -37,7 +37,7 @@ servidor; por isso, se um botão não aparece para você, é porque o seu perfil
 | 12 | [Produtos, estoque e consumo da equipe](12-produtos-e-estoque.md) | 1.10, 1.15, 1.20 e 1.20b |
 | 13 | [Ficha técnica e margem dos serviços](13-ficha-tecnica-e-margem.md) | 1.16 |
 | 14 | [Meus horários (barbeiro no celular)](14-meus-horarios.md) | 1.19 |
-| 15 | [Painel Vixforge (equipe da plataforma)](15-painel-vixforge.md) | S3 |
+| 15 | [Painel BarberVix (equipe da plataforma)](15-painel-vixforge.md) | S3 e 1.37 |
 | 16 | [Financeiro: contas a pagar, gastos fixos e salário](16-financeiro.md) | 1.23 |
 | 17 | [Financeiro completo: painel, DRE, a receber, lançamentos, conciliação, documentos](17-erp-financeiro.md) | 1.24–1.28 |
 | 18 | [Fechamento do mês, portal e pacote do contador](18-fechamento-e-contador.md) | 1.29–1.31 |

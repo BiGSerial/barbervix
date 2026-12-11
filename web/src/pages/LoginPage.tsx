@@ -9,6 +9,7 @@ import { Credit } from '../components/shell/Credit'
 import { Button, ErrorAlert, TextField } from '../components/ui'
 import { applyAppearance, cachedAppearance } from '../lib/appearance'
 import { useDocumentTitle } from '../lib/hooks'
+import { useHost } from '../lib/host'
 
 export function LoginPage() {
   const me = useMe()
@@ -19,7 +20,10 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  useDocumentTitle('Entrar')
+  const host = useHost().data
+  const atPlatform = host?.kind === 'platform'
+  const atBarbershop = host?.kind === 'tenant'
+  useDocumentTitle(atBarbershop && host.name ? `Entrar · ${host.name}` : 'Entrar')
 
   // Mantém a aparência do último acesso neste aparelho (tema e cor da barbearia).
   useEffect(() => {
@@ -67,8 +71,9 @@ export function LoginPage() {
         <div className="flex flex-1 flex-col items-center justify-center p-6">
         <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-ink">Bem-vindo de volta</h1>
-            <p className="mt-1 text-muted">Entre com seu e-mail e senha.</p>
+            {atBarbershop && host.name && <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-text">{host.name}</p>}
+            <h1 className="text-3xl font-semibold tracking-tight text-ink">{atPlatform ? 'Equipe BarberVix' : 'Bem-vindo de volta'}</h1>
+            <p className="mt-1 text-muted">{atPlatform ? 'Entrada do painel de clientes.' : 'Entre com seu e-mail e senha.'}</p>
           </div>
           <ErrorAlert error={login.error} />
           <TextField label="E-mail" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -93,9 +98,15 @@ export function LoginPage() {
           </div>
           <Button type="submit" loading={login.isPending} className="mt-1">Entrar</Button>
           <Link to="/esqueci-senha" className="text-sm font-medium text-brand-text hover:underline">Esqueci minha senha</Link>
-          <p className="border-t border-line pt-4 text-sm text-muted">
-            Ainda não tem conta? <Link to="/cadastro" className="font-medium text-brand-text hover:underline">Criar conta</Link>
-          </p>
+          {atPlatform ? (
+            <p className="border-t border-line pt-4 text-sm text-muted">
+              Dono ou equipe de barbearia? Entre pelo endereço da sua barbearia (ex.: suabarbearia.vixforge.com.br).
+            </p>
+          ) : (
+            <p className="border-t border-line pt-4 text-sm text-muted">
+              Trabalha aqui e ainda não tem conta? <Link to="/cadastro" className="font-medium text-brand-text hover:underline">Criar conta</Link>
+            </p>
+          )}
         </form>
         <Credit className="mt-12 lg:hidden" />
         </div>

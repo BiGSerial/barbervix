@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Check, Copy, Inbox, Plus, Search, Store, X } from 'lucide-react'
+import { LogOut, MailCheck, Plus, Search, Store } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Navigate } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '../api/client'
-import type { OrganizationRequestRow } from '../api/types'
-import { useMe } from '../auth/session'
+import { useLogout, useMe } from '../auth/session'
 import { Modal, Sheet, useConfirm } from '../components/overlay'
 import { Credit } from '../components/shell/Credit'
 import { Badge, Button, Card, EmptyState, ErrorAlert, ListSkeleton, PageHeader, Segmented, Switch, TextField } from '../components/ui'
@@ -35,7 +34,7 @@ type PlatformOrg = {
   allowed_actions: string[]
 }
 type ListResponse = { data: PlatformOrg[]; meta: { total: number; domain: string; databases: boolean } }
-type Created = PlatformOrg & { temporary_password: string | null; owner_account: 'new' | 'existing' }
+type Created = PlatformOrg & { owner_account: 'new' | 'existing' }
 type Filter = 'all' | PlatformOrg['situation']
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -46,7 +45,8 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function PlatformPage() {
   const me = useMe()
   const client = useQueryClient()
-  useDocumentTitle('Painel Vixforge')
+  const logout = useLogout()
+  useDocumentTitle('Painel BarberVix')
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [creating, setCreating] = useState(false)
@@ -71,16 +71,17 @@ export function PlatformPage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-5xl p-6 sm:p-10">
-      <Link to="/" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Voltar
-      </Link>
+      <div className="mb-6 flex items-center justify-between gap-3 text-sm">
+        <span className="text-muted">{me.data?.user.name}</span>
+        <button type="button" onClick={() => logout.mutate()} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-ink">
+          <LogOut className="size-4" aria-hidden /> Sair
+        </button>
+      </div>
       <PageHeader
-        title="Painel Vixforge"
-        description="Barbearias que usam o BarberVix. Aqui aparece só o cadastro de cada uma, nunca os dados de clientes, agenda ou caixa."
+        title="Painel BarberVix"
+        description="Clientes que usam o BarberVix. Aqui você cria a barbearia (ou a rede) e o dono dela; aparece só o cadastro, nunca os dados de clientes, agenda ou caixa."
         action={<Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Nova barbearia</Button>}
       />
-
-      {me.data?.user.platform_admin && <OrganizationRequests onApproved={refresh} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative min-w-60 flex-1">
@@ -179,25 +180,18 @@ function CreateDialog({ open, onOpenChange, domain, onCreated }: {
 }
 
 function CreatedDialog({ created, onClose }: { created: Created | null; onClose: () => void }) {
-  const [copied, setCopied] = useState(false)
   if (!created) return null
   return (
-    <Modal open onOpenChange={(o) => { if (!o) { setCopied(false); onClose() } }} title={`${created.name} cadastrada`}
+    <Modal open onOpenChange={(o) => { if (!o) onClose() }} title={`${created.name} cadastrada`}
       description={created.situation === 'provisioning' ? 'O banco está sendo criado. O endereço passa a funcionar em instantes.' : created.situation === 'failed' ? 'A criação do banco falhou. Abra a barbearia na lista para tentar de novo.' : `Endereço: ${created.address}`}>
-      {created.temporary_password ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-ink">Entregue a senha provisória ao proprietário. Ela aparece <strong>só agora</strong>, e ele terá de trocá-la no primeiro acesso.</p>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface-2 p-3">
-            <code className="flex-1 font-mono text-lg tracking-wider text-ink">{created.temporary_password}</code>
-            <Button variant="secondary" size="sm" icon={<Copy className="size-4" />}
-              onClick={() => void navigator.clipboard.writeText(created.temporary_password!).then(() => setCopied(true))}>
-              {copied ? 'Copiada' : 'Copiar'}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-ink">O e-mail do proprietário já tem conta no BarberVix. Ele entra com a senha que já usa e verá a barbearia nova.</p>
-      )}
+      <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-4">
+        <MailCheck className="mt-0.5 size-6 shrink-0 text-brand-text" aria-hidden />
+        <p className="text-ink">
+          {created.owner_account === 'new'
+            ? 'Mandamos um e-mail ao proprietário com o link para criar a senha (vale por 72 horas). Nenhuma senha passa por aqui.'
+            : 'O e-mail do proprietário já tem conta no BarberVix. Avisamos por e-mail; ele entra pelo endereço da barbearia com a senha que já usa.'}
+        </p>
+      </div>
       <div className="mt-5 flex justify-end"><Button onClick={onClose}>Pronto</Button></div>
     </Modal>
   )
@@ -218,10 +212,10 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
     onSuccess: () => done('Alterações salvas.'), onError: fail,
   })
   const action = useMutation({
-    mutationFn: ({ path, body }: { path: 'suspend' | 'reactivate' | 'retry' | 'restore-demo'; body?: unknown }) => api.post(`/platform/organizations/${org.id}/${path}`, body),
+    mutationFn: ({ path, body }: { path: 'suspend' | 'reactivate' | 'retry' | 'restore-demo' | 'resend-welcome'; body?: unknown }) => api.post(`/platform/organizations/${org.id}/${path}`, body),
     onSuccess: (_r, v) => {
       setSuspending(false); setReason('')
-      done({ suspend: 'Barbearia suspensa.', reactivate: 'Barbearia reativada.', retry: 'Criação do banco reiniciada.', 'restore-demo': 'Demonstração restaurada com os dados de hoje.' }[v.path])
+      done({ suspend: 'Barbearia suspensa.', reactivate: 'Barbearia reativada.', retry: 'Criação do banco reiniciada.', 'restore-demo': 'Demonstração restaurada com os dados de hoje.', 'resend-welcome': 'Enviamos um novo link ao dono.' }[v.path])
     },
     onError: fail,
   })
@@ -254,6 +248,8 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
             {can('reactivate') && <Button size="sm" loading={action.isPending} onClick={() => action.mutate({ path: 'reactivate' })}>Reativar</Button>}
             {can('restore_demo') && <Button size="sm" variant="secondary" loading={action.isPending && action.variables?.path === 'restore-demo'}
               onClick={() => void askRestore()}>Restaurar demonstração</Button>}
+            {org.situation === 'active' && <Button size="sm" variant="secondary" loading={action.isPending && action.variables?.path === 'resend-welcome'}
+              onClick={() => action.mutate({ path: 'resend-welcome' })}>Reenviar convite ao dono</Button>}
             {can('suspend') && !suspending && <Button size="sm" variant="secondary" onClick={() => setSuspending(true)}>Suspender</Button>}
           </div>
           {suspending && (
@@ -287,99 +283,5 @@ function OrgSheet({ org, domain, onClose, onChanged }: { org: PlatformOrg; domai
         </section>
       </div>
     </Sheet>
-  )
-}
-
-/** Pedidos de cadastro feitos pela página do BarberVix (1.37): aprovar cria a barbearia com a conta de quem pediu como dona. */
-function OrganizationRequests({ onApproved }: { onApproved: () => void }) {
-  const client = useQueryClient()
-  const list = useQuery({
-    queryKey: ['platform', 'organization-requests'],
-    queryFn: () => api.get<{ data: OrganizationRequestRow[] }>('/platform/organization-requests'),
-  })
-  const [approving, setApproving] = useState<OrganizationRequestRow | null>(null)
-  const [rejecting, setRejecting] = useState<OrganizationRequestRow | null>(null)
-  const refresh = () => void client.invalidateQueries({ queryKey: ['platform', 'organization-requests'] })
-
-  if (!list.data || list.data.data.length === 0) return null
-  return (
-    <section aria-labelledby="pedidos-cadastro" className="mb-8">
-      <h2 id="pedidos-cadastro" className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
-        <Inbox className="size-4" aria-hidden /> Pedidos de cadastro ({list.data.data.length})
-      </h2>
-      <ul className="flex flex-col gap-2">
-        {list.data.data.map((r) => (
-          <li key={r.id}>
-            <Card className="flex flex-col gap-3 border-brand-text/40 p-4 sm:flex-row sm:items-center">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-ink">{r.name}</span>
-                <span className="block truncate text-sm text-muted">{r.address}{r.city ? ` · ${r.city}` : ''}</span>
-                <span className="block truncate text-sm text-muted">
-                  {r.owner_name} · {r.owner_email} · pedido em {new Date(r.created_at).toLocaleDateString('pt-BR')}
-                </span>
-              </span>
-              <div className="flex gap-2">
-                <Button size="sm" icon={<Check className="size-4" aria-hidden />} onClick={() => setApproving(r)}>Aprovar</Button>
-                <Button size="sm" variant="secondary" icon={<X className="size-4" aria-hidden />} onClick={() => setRejecting(r)}>Recusar</Button>
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      {approving && <ApproveDialog request={approving} onClose={() => setApproving(null)} onDone={() => { setApproving(null); refresh(); onApproved() }} />}
-      {rejecting && <RejectDialog request={rejecting} onClose={() => setRejecting(null)} onDone={() => { setRejecting(null); refresh() }} />}
-    </section>
-  )
-}
-
-function ApproveDialog({ request, onClose, onDone }: { request: OrganizationRequestRow; onClose: () => void; onDone: () => void }) {
-  const [subdomain, setSubdomain] = useState(request.subdomain)
-  const approve = useMutation({
-    mutationFn: () => api.post(`/platform/organization-requests/${request.id}/approve`, subdomain.trim() === request.subdomain ? {} : { subdomain: subdomain.trim() }),
-    onSuccess: () => {
-      toast.success(`${request.name} aprovada. ${request.owner_name} recebeu um e-mail para entrar.`)
-      onDone()
-    },
-  })
-  const errors = fieldErrors(approve.error)
-  return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title={`Aprovar ${request.name}?`}
-      description={`A barbearia é criada agora, com ${request.owner_name} como dona, usando a conta que já existe. Sem senha provisória.`}
-      footer={<>
-        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-        <Button type="submit" form="approve-form" loading={approve.isPending}>Aprovar e criar</Button>
-      </>}>
-      <form id="approve-form" onSubmit={(e) => { e.preventDefault(); approve.mutate() }} className="flex flex-col gap-4">
-        <ErrorAlert error={approve.error} />
-        <TextField label="Endereço" value={subdomain} onChange={(e) => setSubdomain(e.target.value)} error={errors.subdomain}
-          hint="Pode ajustar antes de aprovar, se o pedido tiver algum problema." />
-      </form>
-    </Modal>
-  )
-}
-
-function RejectDialog({ request, onClose, onDone }: { request: OrganizationRequestRow; onClose: () => void; onDone: () => void }) {
-  const [reason, setReason] = useState('')
-  const reject = useMutation({
-    mutationFn: () => api.post(`/platform/organization-requests/${request.id}/reject`, { reason: reason.trim() }),
-    onSuccess: () => {
-      toast.success('Pedido recusado. A pessoa recebeu o motivo por e-mail.')
-      onDone()
-    },
-  })
-  const errors = fieldErrors(reject.error)
-  return (
-    <Modal open onOpenChange={(o) => !o && onClose()} title={`Recusar o pedido da ${request.name}?`}
-      description="O motivo vai por e-mail para quem pediu. A pessoa pode fazer um novo pedido depois."
-      footer={<>
-        <Button variant="secondary" onClick={onClose}>Voltar</Button>
-        <Button type="submit" form="reject-form" variant="danger" loading={reject.isPending} disabled={reason.trim().length < 3}>Recusar pedido</Button>
-      </>}>
-      <form id="reject-form" onSubmit={(e) => { e.preventDefault(); reject.mutate() }} className="flex flex-col gap-4">
-        <ErrorAlert error={reject.error} />
-        <TextField label="Motivo" required minLength={3} maxLength={200} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} error={errors.reason}
-          hint="Ex.: endereço inadequado, dados incompletos." />
-      </form>
-    </Modal>
   )
 }

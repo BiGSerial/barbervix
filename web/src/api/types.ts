@@ -968,7 +968,9 @@ export type PublicSite = {
   theme: string
   logo_url: string | null
   client_signup: boolean
-  units: { id: string; name: string; address: string | null; phone: string | null; whatsapp: string | null; hours: { label: string; text: string }[] }[]
+  url: string
+  price_from_label: string | null
+  units: { id: string; name: string; address: string | null; phone: string | null; whatsapp: string | null; maps_url: string | null; status: { open: boolean; label: string }; today: number; hours: { label: string; text: string }[] }[]
   services: { name: string; description: string | null; duration_min: number; price_label: string | null }[]
   team: { name: string; photo_url: string | null }[]
 }
@@ -982,12 +984,10 @@ export type ClientAreaData = {
 
 export type MyRequests = {
   join_requests: { id: string; organization: { name: string; logo_url: string | null }; status: string; status_label: string; created_at: string; allowed_actions: string[] }[]
-  organization_requests: { id: string; name: string; address: string; city: string | null; status: string; status_label: string; reason: string | null; created_at: string; allowed_actions: string[] }[]
-  domain: string
+  can_request: boolean
 }
 
 export type JoinRequestRow = { id: string; name: string; email: string; message: string | null; created_at: string; allowed_actions: string[] }
 
-export type OrganizationRequestRow = { id: string; name: string; subdomain: string; address: string; city: string | null; owner_name: string; owner_email: string; created_at: string; allowed_actions: string[] }
 
 export type SiteSettings = { enabled: boolean; show_prices: boolean; client_signup: boolean; subdomain: string | null; url: string | null; path: string | null }

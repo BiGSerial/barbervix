@@ -1,38 +1,50 @@
 # 22. Páginas, cadastros, área do cliente e e-mails
 
-[← Manual](README.md) · Entrega 1.37 · Perfis: visitantes, clientes, profissionais, donos e a equipe da Vixforge
+[← Manual](README.md) · Entrega 1.37 · Perfis: visitantes, clientes, profissionais, donos e a equipe BarberVix
+
+## Cada um no seu endereço
+
+O BarberVix é a empresa que cria e cuida da conta de cada barbearia. Por isso há dois tipos de
+endereço:
+- **o do BarberVix** (`barbervix.vixforge.com.br`): a apresentação do sistema e a entrada da equipe
+  BarberVix, que cria as barbearias. Ninguém de barbearia entra por aqui; quem tentar vê o aviso
+  "Entre pelo endereço da sua barbearia";
+- **o de cada barbearia** (por exemplo, `barbearia-demo.vixforge.com.br`): a página dela para os
+  clientes e a entrada do dono e da equipe. Por esse endereço só aparece essa barbearia.
 
 ## A página do BarberVix
 
-Quem abre o endereço principal do BarberVix sem estar logado vê a apresentação do sistema e dois
-caminhos:
-- **Cadastrar minha barbearia**;
-- **Sou profissional**.
+Quem abre o endereço do BarberVix vê a apresentação do sistema, o botão **Quero o BarberVix na minha
+barbearia** (abre um e-mail para a equipe BarberVix) e a explicação para quem já é cliente.
 
 ![Página do BarberVix](img/22-pagina-barbervix.png)
 
-## Criar conta (profissional ou dono)
+## Dono: primeiro acesso
 
-1. Toque em **Criar conta**, escolha **Profissional** ou **Dono de barbearia** e preencha nome,
-   e-mail e senha (mínimo de 10 caracteres, com letras e números).
-2. Abra o e-mail **Confirme seu e-mail** e toque no botão. A conta só é criada nessa hora, e você
-   já entra.
+A equipe BarberVix cria a barbearia (ou a rede) no painel dela (capítulo 15). O dono recebe o e-mail
+**"Sua barbearia já está no BarberVix"**, com o endereço da barbearia e o botão **Criar minha senha**.
+O link vale 72 horas e funciona uma vez só. Criada a senha, ele já entra no painel da barbearia.
+Se o link vencer, peça à equipe BarberVix para reenviar.
 
-![Criar conta](img/22-criar-conta.png)
-
-Esqueceu a senha? Na tela de entrar, toque em **Esqueci minha senha**. O link chega por e-mail e
-vale por 60 minutos.
+Esqueceu a senha? Na tela de entrar da sua barbearia, toque em **Esqueci minha senha**. O link chega
+por e-mail e vale por 60 minutos.
 
 ## Profissional: entrar numa barbearia
 
 Uma conta serve para trabalhar em quantas barbearias você quiser. Há dois jeitos de entrar numa
 equipe:
-- **Você pede:** depois de entrar, informe o endereço da barbearia (pode ser só o nome, como
-  `barbearia-demo`) e toque em **Enviar pedido**. O pedido fica como "Aguardando a barbearia" até
-  a gerência responder, e a resposta chega por e-mail.
+- **Você pede:** abra a página da barbearia (peça o endereço a ela) e, no rodapé, toque em
+  **Trabalha aqui? Peça para entrar na equipe**. Preencha nome, e-mail e senha (mínimo de 10
+  caracteres, com letras e números) e confirme pelo e-mail. A conta é criada nessa hora e o pedido
+  já vai para a gerência. A resposta chega por e-mail.
 - **A barbearia convida:** o convite chega por e-mail e também aparece ao entrar (capítulo 2).
 
-![Pedido para entrar](img/22-pedido-entrada.png)
+Para pedir entrada em outra barbearia, entre pelo endereço dela com a mesma conta e toque em
+**Enviar pedido**.
+
+![Criar conta de profissional](img/22-criar-conta.png)
+
+![Pedido enviado](img/22-pedido-entrada.png)
 
 Até o pedido ser aceito, você não vê nada da barbearia.
 
@@ -49,18 +61,6 @@ depois, em Profissionais.
 ![Aceitar na equipe](img/22-aceitar-pedido.png)
 
 **Recusar** pede confirmação. A pessoa recebe a resposta por e-mail.
-
-## Dono: cadastrar a barbearia
-
-Com a conta de dono, preencha o nome da barbearia, o endereço na internet (o sistema avisa se já
-está em uso) e a cidade. Depois, toque em **Enviar pedido de cadastro**.
-- A equipe da Vixforge confere e aprova. Você recebe o e-mail **Sua barbearia está pronta** e
-  entra como proprietário.
-- Não há cobrança nesta fase.
-- Se o pedido não for aprovado, o motivo aparece no seu acesso e chega por e-mail.
-
-No **Painel Vixforge**, a seção **Pedidos de cadastro** mostra cada pedido, com **Aprovar** (dá
-para ajustar o endereço antes) e **Recusar** (com motivo).
 
 ## A página da barbearia
 
@@ -115,8 +115,9 @@ pela página**.
 ## E-mails
 
 Todos os e-mails saem com o mesmo visual, com a marca de quem envia:
-- BarberVix, para conta e senha;
-- a barbearia, para cadastro de cliente, entrada na área e respostas de pedidos.
+- a barbearia, para boas-vindas do dono, conta de profissional, nova senha pedida no endereço dela,
+  cadastro de cliente, entrada na área e respostas de pedidos;
+- BarberVix, para o que é pedido no endereço do BarberVix.
 
 Nenhum e-mail leva anexo, CPF ou valores.
 

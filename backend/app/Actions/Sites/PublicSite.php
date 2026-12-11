@@ -8,11 +8,15 @@ use App\Models\Organization;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Models\Unit;
+use App\Models\UnitHour;
 use App\Support\Contact\Phone;
+use App\Support\Links;
 use App\Support\Money;
 use App\Support\Tenancy\Subdomain;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Time\MinuteOfDay;
+use App\Support\Time\WeekIntervals;
 use App\Support\UserPhoto;
 
 /**
@@ -59,6 +63,8 @@ final class PublicSite
 
             return [
                 'subdomain' => $org->subdomain,
+                // endereço próprio da página (H1): quem abriu por /b/<endereco> vai para ele
+                'url' => Links::site($org, '/'),
                 'name' => $branding['display_name'],
                 'palette' => $branding['palette'],
                 'theme' => $org->effectiveTheme(),
@@ -70,11 +76,16 @@ final class PublicSite
                     'address' => implode(' · ', array_filter([$u->address_line, trim(implode(' - ', array_filter([$u->city, $u->state])))])) ?: null,
                     'phone' => $u->phone === null ? null : (str_starts_with($u->phone, '+55') ? Phone::format($u->phone) : $u->phone),
                     'whatsapp' => $u->phone !== null && str_starts_with($u->phone, '+55') && strlen($u->phone) === 14 ? ltrim($u->phone, '+') : null,
+                    'status' => self::status($u),
+                    'today' => (int) now($u->timezone)->dayOfWeek,
+                    'maps_url' => $u->address_line === null ? null
+                        : 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(implode(', ', array_filter([$u->address_line, $u->city, $u->state]))),
                     'hours' => array_map(fn (array $d) => [
                         'label' => mb_strtoupper(mb_substr($d['label'], 0, 1)).mb_substr($d['label'], 1),
                         'text' => $d['intervals'] === [] ? 'Fechado' : implode(' e ', array_map(fn ($i) => "{$i['start']} às {$i['end']}", $d['intervals'])),
                     ], HoursView::forUnit($u)),
                 ])->values()->all(),
+                'price_from_label' => $org->site_show_prices && $services->isNotEmpty() ? Money::format((int) $services->min('price_cents')) : null,
                 'services' => $services->map(fn (Service $s) => [
                     'name' => $s->name,
                     'description' => $s->description,
@@ -87,5 +98,37 @@ final class PublicSite
                 ])->values()->all(),
             ];
         });
+    }
+
+    /**
+     * Aberto agora? Calculado no servidor, no fuso da unidade (W2).
+     *
+     * @return array{open: bool, label: string}
+     */
+    public static function status(Unit $unit): array
+    {
+        $now = now($unit->timezone);
+        $minute = $now->hour * 60 + $now->minute;
+        $rows = UnitHour::query()->where('unit_id', $unit->id)->orderBy('weekday')->orderBy('start_min')->get();
+        foreach ($rows->where('weekday', $now->dayOfWeek) as $h) {
+            if ($minute >= $h->start_min && $minute < $h->end_min) {
+                return ['open' => true, 'label' => 'Aberto agora · fecha às '.MinuteOfDay::format($h->end_min)];
+            }
+        }
+        for ($offset = 0; $offset <= 7; $offset++) {
+            $day = ($now->dayOfWeek + $offset) % 7;
+            $next = $rows->where('weekday', $day)->filter(fn (UnitHour $h) => $offset > 0 || $h->start_min > $minute)->first();
+            if ($next !== null) {
+                $when = match ($offset) {
+                    0 => 'hoje',
+                    1 => 'amanhã',
+                    default => WeekIntervals::WEEKDAYS[$day],
+                };
+
+                return ['open' => false, 'label' => "Fechado · abre {$when} às ".MinuteOfDay::format($next->start_min)];
+            }
+        }
+
+        return ['open' => false, 'label' => 'Fechado'];
     }
 }

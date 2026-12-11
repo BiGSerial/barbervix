@@ -76,3 +76,15 @@ export function useUpdatePreferences() {
     },
   })
 }
+
+/** Sair da conta: limpa o que estava em memória e volta à tela de entrar. */
+export function useLogout() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post('/auth/logout'),
+    onSettled: () => {
+      client.clear()
+      window.location.assign('/entrar')
+    },
+  })
+}

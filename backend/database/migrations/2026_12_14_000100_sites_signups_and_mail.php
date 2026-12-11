@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('email_tokens', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('purpose', 30); // account_signup | password_reset | client_signup | client_login
+            $table->string('purpose', 30); // account_signup | password_reset | account_setup | client_signup | client_login
             $table->string('token_hash', 64)->unique(); // sha256: a ficha em si só existe no e-mail
             $table->foreignUuid('user_id')->nullable()->constrained()->cascadeOnDelete();
             $table->foreignUuid('organization_id')->nullable()->constrained()->cascadeOnDelete();
@@ -40,22 +40,6 @@ return new class extends Migration
             $table->timestampTz('created_at');
             $table->index(['organization_id', 'client_id']);
         });
-
-        Schema::create('organization_requests', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
-            $table->string('name', 120);
-            $table->string('subdomain', 40);
-            $table->string('city', 80)->nullable();
-            $table->string('status', 20)->default('pending'); // pending | approved | rejected | cancelled
-            $table->foreignUuid('organization_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignUuid('decided_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestampTz('decided_at')->nullable();
-            $table->string('reason', 200)->nullable();
-            $table->timestampsTz();
-            $table->index(['status', 'created_at']);
-        });
-        DB::statement("CREATE UNIQUE INDEX organization_requests_one_pending ON organization_requests (user_id) WHERE status = 'pending'");
 
         Schema::create('join_requests', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -89,7 +73,6 @@ return new class extends Migration
         Schema::table('clients', fn (Blueprint $t) => $t->dropColumn(['site_signup_at', 'contact_consent_at', 'deletion_requested_at']));
         Schema::table('organizations', fn (Blueprint $t) => $t->dropColumn(['site_enabled', 'site_show_prices', 'site_client_signup']));
         Schema::dropIfExists('join_requests');
-        Schema::dropIfExists('organization_requests');
         Schema::dropIfExists('client_sessions');
         Schema::dropIfExists('email_tokens');
     }

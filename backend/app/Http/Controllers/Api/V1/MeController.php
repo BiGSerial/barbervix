@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Platform\PlatformAdmin;
+use App\Support\Tenancy\HostScope;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenancyIndex;
 use App\Support\Tenancy\TenantContext;
@@ -36,7 +37,7 @@ final class MeController extends Controller
             ->where('status', Organization::STATUS_ACTIVE)
             ->orderBy('created_at')
             ->get()
-            ->filter(fn (Organization $o) => Tenancy::available($o));
+            ->filter(fn (Organization $o) => Tenancy::available($o) && HostScope::allowsOrganization($o)); // H6
 
         $result = $organizations->map(fn (Organization $organization) => Tenancy::run($organization, function () use ($organization, $user, $context, $preferences) {
             $m = $context->withoutTenancy(fn () => Membership::query()->withoutGlobalScope('organization')
@@ -90,7 +91,7 @@ final class MeController extends Controller
         $inviting = Organization::query()
             ->whereIn('id', array_unique(array_values($pending)))
             ->where('status', Organization::STATUS_ACTIVE)
-            ->get()->filter(fn (Organization $o) => Tenancy::available($o))->keyBy('id');
+            ->get()->filter(fn (Organization $o) => Tenancy::available($o) && HostScope::allowsOrganization($o))->keyBy('id');
         $invitations = collect($pending)
             ->filter(fn (string $orgId) => $inviting->has($orgId))
             ->map(fn (string $orgId, string $invitationId) => Tenancy::run($inviting[$orgId], fn () => $context->withoutTenancy(
@@ -107,7 +108,8 @@ final class MeController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'must_change_password' => $user->must_change_password,
-                'platform_admin' => PlatformAdmin::is($user), // S3: só mostra o atalho; o servidor confere em cada rota
+                // S3/H4: só mostra o atalho; o servidor confere em cada rota
+                'platform_admin' => PlatformAdmin::is($user) && HostScope::allowsPlatform(),
                 'preferences' => $preferences,
                 ...PhotoController::describe($user), // 1.19b
             ],

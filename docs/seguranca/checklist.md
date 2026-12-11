@@ -615,10 +615,11 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Pedido para entrar na equipe:
   - aceito só por quem tem `members.manage`, com as mesmas travas de concessão do convite (perfil e unidades);
   - criar o perfil de profissional exige `professionals.manage` (testado).
-- Pedido de barbearia:
-  - aprovação só por administrador da plataforma (404 para os demais);
-  - o pedido é reservado antes de criar, para não haver duas barbearias com dois cliques;
-  - falha volta o pedido.
+- O endereço decide o lugar (H1–H7, testado):
+  - no endereço do BarberVix só entra a equipe BarberVix, conferido depois da senha (sem revelar nada a quem não a sabe);
+  - rotas de uma barbearia só no endereço dela, painel de clientes só no do BarberVix, rotas públicas só em endereço de barbearia (404 nos outros);
+  - `/me` lista só a barbearia do endereço; cookie de sessão por endereço.
+- Barbearia nova só pela BarberVix; o dono cria a senha por link de 72 h, uso único, no endereço da barbearia. Nenhuma senha na tela nem no e-mail; reenviar invalida o link anterior (testado).
 - Página pública:
   - só dados públicos (unidades, horários, serviços, nome de quem atende; foto só com autorização para a TV);
   - nenhum cliente, número ou CPF (testado);

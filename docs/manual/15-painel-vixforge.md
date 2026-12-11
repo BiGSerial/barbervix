@@ -1,4 +1,4 @@
-# 15. Painel Vixforge (equipe da plataforma)
+# 15. Painel BarberVix (equipe da plataforma)
 
 [← Manual](README.md) · Base SaaS S3 e S4 · Perfil: administrador da plataforma (equipe Vixforge)
 
@@ -6,9 +6,10 @@ Este capítulo é para a **equipe da Vixforge**, não para a barbearia. O painel
 barbearias que usam o BarberVix e cuida do cadastro de cada uma. Ele **não mostra** clientes,
 agenda, caixa nem qualquer dado da operação.
 
-Quem tem acesso ao painel entra direto nele depois do login. Quem também trabalha numa barbearia vê
-o atalho **Painel Vixforge** na tela de escolha de barbearia. O acesso é dado no servidor, por
-comando, e nunca pela tela.
+O painel fica **só no endereço do BarberVix** (`barbervix.vixforge.com.br`): entre por ele, em
+**Equipe BarberVix**, e o painel abre direto. Por esse endereço só entra a equipe BarberVix; pelo
+endereço de uma barbearia o painel não aparece. O acesso é dado no servidor, por comando, e nunca
+pela tela.
 
 ![Painel Vixforge](img/15-painel-vixforge.png)
 
@@ -21,10 +22,11 @@ Toque em **Nova barbearia** e preencha:
 ![Nova barbearia](img/15-nova-barbearia.png)
 
 Depois de **Cadastrar**:
-- Se o e-mail ainda não tem conta, aparece uma **senha provisória**. Ela é mostrada **só nessa hora**:
-  copie e entregue ao proprietário. Ele troca a senha no primeiro acesso.
-- Se o e-mail já tem conta, nada muda nela. O proprietário entra com a senha de sempre e vê a
-  barbearia nova.
+- Se o e-mail ainda não tem conta, o proprietário recebe um e-mail com o link para **criar a
+  senha** (vale 72 horas). Nenhuma senha aparece na tela. Se o link vencer, abra a barbearia e
+  toque em **Reenviar convite ao dono**.
+- Se o e-mail já tem conta, nada muda nela. O proprietário recebe o aviso e entra pelo endereço da
+  barbearia com a senha de sempre.
 - Em produção, a barbearia aparece como **Criando banco** por alguns instantes. O endereço passa a
   funcionar quando ela fica **Ativa**.
 

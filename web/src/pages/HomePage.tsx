@@ -81,7 +81,8 @@ export function HomePage() {
         </section>
       )}
 
-      {can(org, 'reports.view') && <OverviewCharts orgId={org.id} />}
+      {/* sem unidade ainda (barbearia recém-criada) não há o que mostrar */}
+      {can(org, 'reports.view') && org.units.length > 0 && <OverviewCharts orgId={org.id} />}
 
       {pending && (
         <Card as="section" className="overflow-hidden">
