@@ -5,14 +5,13 @@ namespace App\Domain\Accounting;
 use App\Domain\Closing\ClosingDataset;
 use App\Domain\Reports\DrePdf;
 use App\Domain\Reports\ManagementReport;
-use App\Models\AccountingExport;
 use App\Models\Document;
 use App\Models\Organization;
 use App\Models\PeriodClosingVersion;
 use App\Support\Export\Csv;
 use App\Support\Export\Xlsx;
+use App\Support\PrivateStorage;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use ZipArchive;
 
@@ -53,7 +52,7 @@ final class PackageBuilder
         $omitted = [];
         $budget = self::MAX_DOCUMENT_BYTES;
         $sheets['Documentos'] = [['Arquivo no pacote', 'Tipo', 'Título', 'Vínculo', 'SHA-256', 'Tamanho (bytes)']];
-        $disk = Storage::disk(Document::DISK);
+        $disk = PrivateStorage::disk();
         foreach ((array) $data['documents'] as $i => $frozen) {
             $name = sprintf('comprovantes/%03d-%s-%s.%s', $i + 1, $frozen['kind'], mb_substr(preg_replace('/[^\p{L}\p{N}._-]+/u', '-', (string) $frozen['title']) ?? 'documento', 0, 60), $frozen['extension']);
             $doc = Document::query()->whereKey($frozen['id'])->first();
@@ -122,22 +121,35 @@ final class PackageBuilder
             'files' => $manifestFiles, 'omitted_documents' => $omitted,
         ];
 
-        $store = Storage::disk(AccountingExport::DISK);
-        $store->makeDirectory('exports/'.$org->id);
         $relative = 'exports/'.$org->id.'/'.$exportId.'.zip';
-        $full = $store->path($relative);
-        $zip = new ZipArchive;
-        if ($zip->open($full, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException('zip_open');
-        }
-        foreach ($files + $included as $name => $content) {
-            $zip->addFromString($name, $content);
-        }
-        $zip->addFromString('manifesto.json', (string) json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-        $zip->close();
-        self::verify($full, $manifest);
+        $full = (string) tempnam(sys_get_temp_dir(), 'bvx-zip-');
+        try {
+            $zip = new ZipArchive;
+            if ($zip->open($full, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('zip_open');
+            }
+            foreach ($files + $included as $name => $content) {
+                $zip->addFromString($name, $content);
+            }
+            $zip->addFromString('manifesto.json', (string) json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            if (! $zip->close()) {
+                throw new RuntimeException('zip_close_failed');
+            }
+            self::verify($full, $manifest);
+            $stream = fopen($full, 'rb');
+            if ($stream === false) {
+                throw new RuntimeException('zip_unreadable');
+            }
+            try {
+                PrivateStorage::put($relative, $stream);
+            } finally {
+                fclose($stream);
+            }
 
-        return ['path' => $relative, 'size' => (int) filesize($full), 'sha256' => (string) hash_file('sha256', $full), 'manifest' => $manifest];
+            return ['path' => $relative, 'size' => (int) filesize($full), 'sha256' => (string) hash_file('sha256', $full), 'manifest' => $manifest];
+        } finally {
+            @unlink($full);
+        }
     }
 
     /**

@@ -27,3 +27,5 @@
   [1.30 Portal do contador](etapa-1/1.30-portal-contador.md) · [1.31 Pacote do contador](etapa-1/1.31-pacote-contador.md) · [1.32a NFS-e rascunho](etapa-1/1.32-nfse-rascunho.md) ·
   [1.32e Estudo NF-e/NFC-e](etapa-1/1.32e-nfe-nfce-es.md) · [1.33a Cobrança externa](etapa-1/1.33-cobranca-externa.md) · [1.33b–e Mercado Pago](etapa-1/1.33b-mercadopago.md) · [Relatório da auditoria e conclusão](etapa-1/relatorio-auditoria-conclusao.md) · [1.34 Experiência simples e fluxos guiados](etapa-1/1.34-experiencia-simples.md) · [1.35 Painel da TV animado](etapa-1/1.35-painel-tv-animado.md) · [1.36 Telas por perfil](etapa-1/1.36-telas-por-perfil.md) · [1.37 E-mail, páginas e cadastros](etapa-1/1.37-email-sites-e-cadastros.md)
 - [Implantação e backup do ERP](operacao/implantacao-erp.md)
+- [Armazenamento privado e migração para S3](operacao/armazenamento-privado-s3.md)
+- [Domínio e Caddy](operacao/dominio-caddy.md)

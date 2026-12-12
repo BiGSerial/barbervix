@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Transport\FailOnPermanentMailFailure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,6 +33,17 @@ abstract class TransactionalMail extends Mailable implements ShouldBeEncrypted, 
         $this->afterCommit();
     }
 
+    /**
+     * Recusa definitiva do provedor (4xx, mensagem que ele não aceita) falha na hora, sem nova
+     * tentativa: reenviar não resolve e pode duplicar o e-mail. Tempo esgotado e 5xx seguem $tries.
+     *
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new FailOnPermanentMailFailure];
+    }
+
     abstract protected function subjectLine(): string;
 
     /**
@@ -59,7 +71,8 @@ abstract class TransactionalMail extends Mailable implements ShouldBeEncrypted, 
                 'paragraphs' => $body['paragraphs'],
                 'action' => $body['action'] ?? null,
                 'note' => $body['note'] ?? null,
-                'logo' => $this->brand->logoBytes(),
+                // Provedor sem imagem embutida (KingHost): o cabeçalho mostra o nome da marca.
+                'logo' => config('mail.mailers.'.config('mail.default').'.inline_images', true) ? $this->brand->logoBytes() : null,
             ],
         );
     }

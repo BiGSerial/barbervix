@@ -12,11 +12,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\BrandingRequest;
 use App\Http\Requests\LogoRequest;
 use App\Support\Links;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -66,11 +66,11 @@ final class BrandingController extends Controller
     public function logo(TenantContext $context): Response
     {
         $path = $context->organization()->logo_path;
-        if ($path === null || ! Storage::disk(SaveLogo::DISK)->exists($path)) {
+        if ($path === null || ! PrivateStorage::disk()->exists($path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(SaveLogo::DISK)->response($path, 'logo.png', [
+        return PrivateStorage::disk()->response($path, 'logo.png', [
             'Content-Type' => 'image/png',
             'Cache-Control' => 'private, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',

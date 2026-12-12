@@ -13,13 +13,13 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\User;
 use App\Support\Contact\Phone;
+use App\Support\PrivateStorage;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\File;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -124,11 +124,11 @@ final class ClientController extends Controller
 
     public static function servePhoto(Client $client): Response
     {
-        if ($client->photo_path === null || $client->photo_consent_at === null || ! Storage::disk(SaveClientPhoto::DISK)->exists($client->photo_path)) {
+        if ($client->photo_path === null || $client->photo_consent_at === null || ! PrivateStorage::disk()->exists($client->photo_path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(SaveClientPhoto::DISK)->response($client->photo_path, 'foto.jpg', [
+        return PrivateStorage::disk()->response($client->photo_path, 'foto.jpg', [
             'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

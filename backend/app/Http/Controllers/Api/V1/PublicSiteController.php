@@ -2,17 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Branding\SaveLogo;
 use App\Actions\Sites\ClientArea;
 use App\Actions\Sites\ClientSiteSignup;
 use App\Actions\Sites\PublicSite;
 use App\Domain\Usage\UsageMeter;
 use App\Http\Controllers\Controller;
 use App\Models\ClientSession;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\HostScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -49,11 +48,11 @@ final class PublicSiteController extends Controller
     public function logo(string $subdomain): Response
     {
         $org = $this->site->find($subdomain);
-        if ($org->logo_path === null || ! Storage::disk(SaveLogo::DISK)->exists($org->logo_path)) {
+        if ($org->logo_path === null || ! PrivateStorage::disk()->exists($org->logo_path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(SaveLogo::DISK)->response($org->logo_path, 'logo.png', [
+        return PrivateStorage::disk()->response($org->logo_path, 'logo.png', [
             'Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

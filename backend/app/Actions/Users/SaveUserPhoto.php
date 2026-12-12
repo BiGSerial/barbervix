@@ -4,9 +4,9 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Support\Images\ImageSanitizer;
+use App\Support\PrivateStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -19,20 +19,18 @@ final class SaveUserPhoto
 {
     public const SIDE = 512;
 
-    public const DISK = 'local';
-
     public const VISIBILITIES = ['team', 'team_and_tv'];
 
     public function store(User $user, UploadedFile $file): User
     {
         $jpeg = $this->sanitize($file);
         $path = "photos/{$user->id}/".Str::uuid7().'.jpg';
-        Storage::disk(self::DISK)->put($path, $jpeg);
+        PrivateStorage::put($path, $jpeg);
 
         try {
             return $this->replace($user, $path);
         } catch (\Throwable $e) {
-            Storage::disk(self::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw $e;
         }
     }
@@ -60,7 +58,7 @@ final class SaveUserPhoto
             return $locked;
         });
         if ($old !== null) {
-            Storage::disk(self::DISK)->delete($old); // P4: o arquivo anterior some na hora
+            PrivateStorage::disk()->delete($old); // P4: o arquivo anterior some na hora
         }
 
         return $fresh;

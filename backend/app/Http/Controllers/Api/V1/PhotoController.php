@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Users\SaveUserPhoto;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PrivateStorage;
 use App\Support\UserPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,11 +49,11 @@ final class PhotoController extends Controller
     public function show(string $user): Response
     {
         $model = User::query()->find($user);
-        if ($model === null || $model->photo_path === null || ! Storage::disk(SaveUserPhoto::DISK)->exists($model->photo_path)) {
+        if ($model === null || $model->photo_path === null || ! PrivateStorage::disk()->exists($model->photo_path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(SaveUserPhoto::DISK)->response($model->photo_path, 'foto.jpg', [
+        return PrivateStorage::disk()->response($model->photo_path, 'foto.jpg', [
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',

@@ -1,10 +1,11 @@
 <?php
 
 use App\Domain\Access\SystemRole;
+use App\Support\PrivateStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 /** JPEG com um bloco EXIF contendo um "segredo" (simula GPS e aparelho). */
 function jpegWithExif(int $w = 800, int $h = 600): UploadedFile
@@ -27,7 +28,7 @@ it('regrava a foto sem metadados, quadrada em 512 px, e serve só com link assin
     expect($url)->toStartWith('/api/v1/photos/')->toContain('signature=');
 
     $owner->refresh();
-    $stored = Storage::disk('local')->get($owner->photo_path);
+    $stored = Storage::disk(PrivateStorage::diskName())->get($owner->photo_path);
     expect($stored)->not->toContain('SEGREDO')->not->toContain('Exif');
     [$w, $h] = getimagesizefromstring((string) $stored);
     expect([$w, $h])->toBe([512, 512]);
@@ -49,11 +50,11 @@ it('recusa SVG e arquivo que não é imagem; trocar e remover apagam o arquivo a
     $this->post('/api/v1/me/photo', ['photo' => UploadedFile::fake()->image('a.png', 300, 300)], ['Accept' => 'application/json'])->assertOk();
     $first = $owner->refresh()->photo_path;
     $this->post('/api/v1/me/photo', ['photo' => UploadedFile::fake()->image('b.png', 300, 400)], ['Accept' => 'application/json'])->assertOk();
-    Storage::disk('local')->assertMissing($first);
+    Storage::disk(PrivateStorage::diskName())->assertMissing($first);
     $second = $owner->refresh()->photo_path;
 
     $this->deleteJson('/api/v1/me/photo')->assertOk()->assertJsonPath('data.photo_url', null);
-    Storage::disk('local')->assertMissing($second);
+    Storage::disk(PrivateStorage::diskName())->assertMissing($second);
 });
 
 it('a foto aparece na fila para a equipe e o membro vê a foto do colega', function () {

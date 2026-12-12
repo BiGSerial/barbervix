@@ -6,10 +6,10 @@
 
 O BarberVix é a empresa que cria e cuida da conta de cada barbearia. Por isso há dois tipos de
 endereço:
-- **o do BarberVix** (`barbervix.vixforge.com.br`): a apresentação do sistema e a entrada da equipe
+- **o do BarberVix** (`barbervix.com.br`): a apresentação do sistema e a entrada da equipe
   BarberVix, que cria as barbearias. Ninguém de barbearia entra por aqui; quem tentar vê o aviso
   "Entre pelo endereço da sua barbearia";
-- **o de cada barbearia** (por exemplo, `barbearia-demo.vixforge.com.br`): a página dela para os
+- **o de cada barbearia** (por exemplo, `barbearia-demo.barbervix.com.br`): a página dela para os
   clientes e a entrada do dono e da equipe. Por esse endereço só aparece essa barbearia.
 
 ## A página do BarberVix
@@ -64,7 +64,7 @@ depois, em Profissionais.
 
 ## A página da barbearia
 
-Cada barbearia tem uma página no próprio endereço (por exemplo, `barbearia-demo.vixforge.com.br`).
+Cada barbearia tem uma página no próprio endereço (por exemplo, `barbearia-demo.barbervix.com.br`).
 - O modelo é o mesmo para todas: mudam só a **cor**, o **logo** e o **tema** escolhidos em **Marca
   da barbearia**.
 - A página mostra os serviços (com preço, se a barbearia quiser), quem atende, as unidades com

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Branding\SaveLogo;
 use App\Actions\Displays\ManageDisplay;
 use App\Domain\Display\DisplayBoard;
 use App\Domain\Display\DisplayToken;
@@ -12,12 +11,12 @@ use App\Models\Display;
 use App\Models\DisplayPromotion;
 use App\Models\Organization;
 use App\Models\Visit;
+use App\Support\PrivateStorage;
 use App\Support\RealtimeAuth;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -57,11 +56,11 @@ final class TvController extends Controller
     {
         $this->display($request);
         $path = $this->context->organization()->logo_path;
-        if ($path === null || ! Storage::disk(SaveLogo::DISK)->exists($path)) {
+        if ($path === null || ! PrivateStorage::disk()->exists($path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(SaveLogo::DISK)->response($path, 'logo.png', [
+        return PrivateStorage::disk()->response($path, 'logo.png', [
             'Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

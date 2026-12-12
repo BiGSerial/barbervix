@@ -97,7 +97,7 @@ export function PlatformLanding() {
               <Globe className="size-8 text-brand-text" aria-hidden />
               <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Já usa o BarberVix?</h2>
               <ul className="mt-4 flex flex-col gap-3 text-ink">
-                {['Dono, gerência e equipe entram pelo endereço da barbearia, no formato suabarbearia.vixforge.com.br.', 'Trabalha numa barbearia? Peça o endereço a ela e crie sua conta pela página dela. A mesma conta serve em outras barbearias.', 'Cliente? Cadastre-se pela página da sua barbearia.'].map((t) => (
+                {['Dono, gerência e equipe entram pelo endereço da barbearia, no formato suabarbearia.barbervix.com.br.', 'Trabalha numa barbearia? Peça o endereço a ela e crie sua conta pela página dela. A mesma conta serve em outras barbearias.', 'Cliente? Cadastre-se pela página da sua barbearia.'].map((t) => (
                   <li key={t} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />{t}</li>
                 ))}
               </ul>

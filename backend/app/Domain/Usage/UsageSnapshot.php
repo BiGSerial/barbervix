@@ -2,37 +2,28 @@
 
 namespace App\Domain\Usage;
 
-use App\Actions\Branding\SaveLogo;
-use App\Actions\Clients\SaveClientPhoto;
-use App\Actions\Displays\ManagePromotions;
-use App\Models\Document;
 use App\Models\Organization;
 use App\Models\Professional;
 use App\Models\Unit;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantDatabase;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /** Retrato diário de uma barbearia (1.38, U4–U6): armazenamento, banco e uso do produto. Só contagens. */
 final class UsageSnapshot
 {
-    /** Pastas da barbearia em cada disco (U4). Fotos de perfil das pessoas são da conta delas. */
-    private const FOLDERS = [
-        [SaveLogo::DISK, 'branding'],
-        [SaveClientPhoto::DISK, 'client-photos'],
-        [ManagePromotions::DISK, 'promotions'],
-        [Document::DISK, 'documents'],
-    ];
+    /** Pastas da barbearia no disco privado (U4). Fotos de perfil das pessoas são da conta delas. */
+    private const FOLDERS = ['branding', 'client-photos', 'promotions', 'documents'];
 
     /** @return array{storage_bytes: int, database_bytes: int|null, units: int, professionals: int, appointments_month: int, tabs_closed_month: int} */
     public static function take(Organization $organization, CarbonImmutable $today): array
     {
         $storage = 0;
-        foreach (self::FOLDERS as [$disk, $folder]) {
-            $fs = Storage::disk($disk);
+        $fs = PrivateStorage::disk();
+        foreach (self::FOLDERS as $folder) {
             foreach ($fs->allFiles($folder.'/'.$organization->id) as $file) {
                 $storage += $fs->size($file);
             }

@@ -8,10 +8,10 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Client;
 use App\Models\User;
 use App\Support\Images\ImageSanitizer;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -22,8 +22,6 @@ final class SaveClientPhoto
 {
     public const SIDE = 512;
 
-    public const DISK = 'local';
-
     public function __construct(private readonly TenantContext $context, private readonly AuditLogger $audit) {}
 
     public function store(Client $client, UploadedFile $file, User $actor): Client
@@ -31,11 +29,11 @@ final class SaveClientPhoto
         $this->authorize();
         $jpeg = ImageSanitizer::square($file, self::SIDE);
         $path = "client-photos/{$client->organization_id}/".Str::uuid7().'.jpg';
-        Storage::disk(self::DISK)->put($path, $jpeg);
+        PrivateStorage::put($path, $jpeg);
         try {
             return $this->replace($client, $path, $actor);
         } catch (\Throwable $e) {
-            Storage::disk(self::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw $e;
         }
     }
@@ -66,7 +64,7 @@ final class SaveClientPhoto
             return $locked;
         });
         if ($old !== null) {
-            Storage::disk(self::DISK)->delete($old);
+            PrivateStorage::disk()->delete($old);
         }
 
         return $fresh;

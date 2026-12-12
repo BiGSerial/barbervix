@@ -6,8 +6,8 @@ use App\Domain\Usage\UsageMeter;
 use App\Mail\MailBrand;
 use App\Mail\TestMail;
 use App\Models\Invoice;
+use App\Models\Membership;
 use App\Models\Organization;
-use App\Models\Plan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
@@ -207,7 +207,7 @@ it('senha do dono da demonstração: só para conta exclusiva de demo; revoga to
 
     // Dono que também está numa barbearia real: o painel não troca a senha.
     ['org' => $real] = makeOrganization('Real', 'real@exemplo.com');
-    inOrg($real, fn () => \App\Models\Membership::create(['user_id' => $owner->id, 'role_id' => roleId($real, SystemRole::Manager), 'all_units' => true, 'status' => 'active']));
+    inOrg($real, fn () => Membership::create(['user_id' => $owner->id, 'role_id' => roleId($real, SystemRole::Manager), 'all_units' => true, 'status' => 'active']));
     $this->postJson("/api/v1/platform/organizations/{$demo->id}/demo-owner-password", ['password' => 'outra-senha-1'])
         ->assertStatus(409)->assertJsonPath('error.code', 'demo_owner_shared');
     $this->postJson("/api/v1/platform/organizations/{$real->id}/demo-owner-password", ['password' => 'outra-senha-1'])->assertStatus(409);

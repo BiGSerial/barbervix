@@ -7,10 +7,10 @@ use App\Audit\AuditLogger;
 use App\Domain\Access\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Document;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -68,12 +68,12 @@ final class DocumentController extends Controller
     public function download(string $document, AuditLogger $audit): StreamedResponse
     {
         $doc = $this->find($document);
-        if ($doc->purged_at !== null || ! Storage::disk(Document::DISK)->exists($doc->path)) {
+        if ($doc->purged_at !== null || ! PrivateStorage::disk()->exists($doc->path)) {
             throw new NotFoundHttpException;
         }
         $audit->record('document.downloaded', $doc, null, ['kind' => $doc->kind], $doc->unit_id);
 
-        return Storage::disk(Document::DISK)->download($doc->path, $doc->downloadName(), [
+        return PrivateStorage::disk()->download($doc->path, $doc->downloadName(), [
             'Content-Type' => $doc->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
         ]);

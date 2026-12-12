@@ -43,7 +43,7 @@ export function SignupPage() {
   if (!site) {
     return (
       <AccountShell title="Criar conta" description="A conta de profissional é criada pela página da barbearia em que você trabalha.">
-        <p className="rounded-xl bg-surface-2 p-4 text-ink">Peça o endereço à barbearia (ex.: suabarbearia.vixforge.com.br), abra a página dela e use “Trabalha aqui? Peça para entrar na equipe”.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-ink">Peça o endereço à barbearia (ex.: suabarbearia.barbervix.com.br), abra a página dela e use “Trabalha aqui? Peça para entrar na equipe”.</p>
         <Link to="/" className="mt-4 inline-block font-semibold text-brand-text hover:underline">Voltar</Link>
       </AccountShell>
     )
@@ -149,7 +149,7 @@ export function ResetPasswordPage() {
   if (reset.isSuccess && !reset.data.data.signed_in) {
     return (
       <AccountShell title="Senha criada">
-        <p className="rounded-xl bg-surface-2 p-4 text-ink">Pronto. Agora entre pelo endereço da sua barbearia (ex.: suabarbearia.vixforge.com.br) com o e-mail e a senha nova.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-ink">Pronto. Agora entre pelo endereço da sua barbearia (ex.: suabarbearia.barbervix.com.br) com o e-mail e a senha nova.</p>
       </AccountShell>
     )
   }

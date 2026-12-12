@@ -15,12 +15,12 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Platform\PlatformAdmin;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Restaura a barbearia de demonstração (S4): apaga toda a operação e recria o cenário relativo a
@@ -82,10 +82,10 @@ final class RestoreDemo
                 ->whereNotIn('membership_id', Tenancy::run($org, fn () => DB::table('memberships')->where('organization_id', $org->id)->pluck('id')))->delete();
             PlatformAdmin::audit($actor, 'platform.demo_restored', $org->id);
             if ($logo !== null) {
-                Storage::disk('local')->delete($logo);
+                PrivateStorage::disk()->delete($logo);
             }
             if ($files !== []) {
-                Storage::disk('local')->delete($files);
+                PrivateStorage::disk()->delete($files);
             }
         } finally {
             config(['broadcasting.default' => $broadcast]);

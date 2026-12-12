@@ -3,18 +3,19 @@
 namespace App\Jobs;
 
 use App\Domain\Accounting\PackageBuilder;
+use App\Exceptions\BusinessRuleException;
 use App\Models\AccountingExport;
 use App\Models\Organization;
 use App\Models\PeriodClosing;
 use App\Models\PeriodClosingDataset;
 use App\Models\PeriodClosingVersion;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
@@ -27,7 +28,7 @@ final class BuildAccountingPackage implements ShouldQueue
     use Queueable;
 
     /** Motivos de falha que podem ir para a tela (os demais viram só o nome da classe). */
-    private const KNOWN = ['closing_changed', 'closing_dataset_missing', 'closing_dataset_tampered', 'zip_manifest_mismatch'];
+    private const KNOWN = ['closing_changed', 'closing_dataset_missing', 'closing_dataset_tampered', 'zip_manifest_mismatch', 'storage_unavailable'];
 
     public int $tries = 1;
 
@@ -72,12 +73,17 @@ final class BuildAccountingPackage implements ShouldQueue
                     });
                 } catch (Throwable $e) {
                     if ($built !== null) {
-                        Storage::disk(AccountingExport::DISK)->delete($built['path']);
+                        try {
+                            PrivateStorage::disk()->delete($built['path']);
+                        } catch (Throwable) {
+                            Log::warning('Não foi possível limpar pacote incompleto do contador', ['organization_id' => $org->id, 'export_id' => $export->id]);
+                        }
                     }
-                    $known = in_array($e->getMessage(), self::KNOWN, true);
-                    Log::error('Falha ao gerar pacote do contador', ['organization_id' => $org->id, 'export_id' => $export->id, 'error' => $known ? $e->getMessage() : $e::class]);
+                    $errorCode = $e instanceof BusinessRuleException ? $e->errorCode : $e->getMessage();
+                    $known = in_array($errorCode, self::KNOWN, true);
+                    Log::error('Falha ao gerar pacote do contador', ['organization_id' => $org->id, 'export_id' => $export->id, 'error' => $known ? $errorCode : $e::class]);
                     AccountingExport::query()->whereKey($export->id)->update(['status' => 'failed', 'path' => null,
-                        'error' => mb_substr($known ? $e->getMessage() : class_basename($e), 0, 120), 'updated_at' => now()]);
+                        'error' => mb_substr($known ? $errorCode : class_basename($e), 0, 120), 'updated_at' => now()]);
                 }
             } finally {
                 $context->clear();
