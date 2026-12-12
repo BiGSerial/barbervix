@@ -49,7 +49,7 @@ it('cadastra barbearia com endereço validado, convite por e-mail para o dono e 
     $this->postJson('/api/v1/platform/organizations', ['name' => 'Navalha', 'owner_name' => 'Zé', 'owner_email' => 'ze@exemplo.com', 'subdomain' => 'admin'])
         ->assertStatus(422)->assertJsonPath('error.fields.subdomain.0', 'Este endereço é reservado.');
     $this->getJson('/api/v1/platform/subdomain-check?subdomain=Navalha')->assertOk()->assertJsonPath('data.available', true)
-        ->assertJsonPath('data.address', 'navalha.vixforge.com.br');
+        ->assertJsonPath('data.address', 'navalha.barbervix.com.br');
 
     $created = $this->postJson('/api/v1/platform/organizations', ['name' => 'Navalha', 'owner_name' => 'Zé', 'owner_email' => 'ze@exemplo.com', 'subdomain' => 'Navalha'])
         ->assertCreated()->json('data');
@@ -82,7 +82,7 @@ it('suspender barra a entrada e o endereço; reativar volta; estados repetidos d
         ->assertOk()->assertJsonPath('data.situation', 'suspended')->assertJsonPath('data.allowed_actions', ['edit', 'reactivate']);
     $this->postJson("/api/v1/platform/organizations/{$org->id}/suspend", ['reason' => 'de novo'])->assertStatus(409)
         ->assertJsonPath('error.code', 'organization_already_suspended');
-    $this->getJson('http://barbearia-x.vixforge.com.br/api/v1/site')->assertJsonPath('data.available', false);
+    $this->getJson('http://barbearia-x.barbervix.com.br/api/v1/site')->assertJsonPath('data.available', false);
 
     $this->actingAs($owner)->getJson(api($org, '/units'))->assertNotFound();
     expect($this->getJson('/api/v1/me')->json('data.organizations'))->toBe([]);
@@ -96,9 +96,9 @@ it('troca de endereço reserva o antigo por 90 dias; recursos e limite de unidad
     $admin = platformAdmin();
     ['org' => $org, 'owner' => $owner] = makeOrganization('Barbearia Y');
     $this->actingAs($admin)->patchJson("/api/v1/platform/organizations/{$org->id}", ['subdomain' => 'novo-y'])->assertOk()
-        ->assertJsonPath('data.address', 'novo-y.vixforge.com.br');
+        ->assertJsonPath('data.address', 'novo-y.barbervix.com.br');
     expect(DB::table('reserved_subdomains')->where('subdomain', 'barbearia-y')->value('organization_id'))->toBe($org->id);
-    $this->getJson('http://barbearia-y.vixforge.com.br/api/v1/site')->assertJsonPath('data.canonical_host', 'novo-y.vixforge.com.br');
+    $this->getJson('http://barbearia-y.barbervix.com.br/api/v1/site')->assertJsonPath('data.canonical_host', 'novo-y.barbervix.com.br');
     // outra barbearia não pega o antigo; a própria pode voltar
     ['org' => $other] = makeOrganization('Outra');
     $this->patchJson("/api/v1/platform/organizations/{$other->id}", ['subdomain' => 'barbearia-y'])->assertStatus(422);
