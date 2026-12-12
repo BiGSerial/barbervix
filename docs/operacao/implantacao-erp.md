@@ -46,6 +46,23 @@ Nenhuma credencial de governo, certificado ICP-Brasil, CSC ou token de operadora
    - um encerramento (o SHA-256 da versão deve bater com `period_closing_versions.sha256`);
    - o download de um documento.
 
+## Recuperar uma barbearia cujo provisionamento falhou
+
+O provisionamento padrão cria a role `bv_t_<UUID sem hífens>` como proprietária do banco. Se a
+role do provisionador não puder fazer `SET ROLE` para ela, conecte ao Postgres como superuser ou
+outro administrador autorizado e conceda somente a opção necessária, substituindo pelo nome real
+da role do tenant e pelo valor atual de `TENANT_ADMIN_USERNAME`:
+
+```sql
+GRANT "bv_t_<uuid-sem-hifens>" TO "barbervix_provisioner"
+    WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+```
+
+O nome do banco e da role é o UUID da organização em minúsculas, sem hífens. Depois do grant, tente
+novamente o provisionamento pelo painel. A correção automática no fluxo comum fará o grant mínimo
+para novas roles; esta instrução é para recuperar uma role criada antes da correção. Não reutilize
+o grant manual mais amplo `ADMIN TRUE, INHERIT TRUE` quando o objetivo for apenas `SET ROLE`.
+
 ## Volta atrás
 - As migrações novas têm `down`. Prefira restaurar o backup: o registro financeiro e as versões de
   encerramento são somente inclusão.
