@@ -43,6 +43,12 @@ final class TenantDatabase
         } else {
             $admin->statement("ALTER ROLE \"{$user}\" LOGIN PASSWORD {$quotedPassword}");
         }
+        // CREATEROLE creates a role with ADMIN but no SET permission for its creator in PostgreSQL 16+.
+        // Add only SET ROLE for the provisioner; do not inherit tenant privileges or pass ADMIN OPTION on.
+        $adminRole = (string) $admin->selectOne('SELECT current_user AS name')->name;
+        $admin->statement(
+            'GRANT '.$this->quoteIdentifier($user).' TO '.$this->quoteIdentifier($adminRole).' WITH ADMIN FALSE, INHERIT FALSE, SET TRUE'
+        );
         if (! $admin->selectOne('SELECT 1 AS ok FROM pg_database WHERE datname = ?', [$name])) {
             $admin->statement("CREATE DATABASE \"{$name}\" OWNER \"{$user}\" ENCODING 'UTF8' TEMPLATE template0");
         }
@@ -50,7 +56,9 @@ final class TenantDatabase
         $admin->statement("REVOKE CONNECT ON DATABASE \"{$name}\" FROM PUBLIC");
         // Extensões que as migrations usam (exclusão de sobreposição de horários), criadas pelo administrador.
         config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), config('tenancy.admin'), ['database' => $name])]);
-        DB::connection('tenant_admin_db')->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
+        $extensionConnection = DB::connection('tenant_admin_db');
+        $extensionConnection->statement('SET ROLE '.$this->quoteIdentifier($user));
+        $extensionConnection->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
         DB::purge('tenant_admin_db');
 
         $this->connect($organization);
@@ -100,6 +108,11 @@ final class TenantDatabase
     public static function exists(Organization $organization): bool
     {
         return (bool) app(self::class)->admin()->selectOne('SELECT 1 AS ok FROM pg_database WHERE datname = ?', [self::nameFor($organization)]);
+    }
+
+    private function quoteIdentifier(string $identifier): string
+    {
+        return '"'.str_replace('"', '""', $identifier).'"';
     }
 
     private function admin(): Connection
