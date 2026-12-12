@@ -164,8 +164,8 @@ it('M1–M7: entrada do cliente por link, correção dos dados e pedido de exclu
 
 it('J1–J6: profissional com conta própria pede para entrar; a gerência aceita e cria o perfil', function () {
     $pro = User::create(['name' => 'Rafa Tesoura', 'email' => 'rafa@exemplo.com', 'password' => 'Senha12345', 'status' => 'active']);
-    $this->actingAs($pro)->postJson('/api/v1/me/join-requests', ['address' => 'https://nao-existe.vixforge.com.br'])->assertNotFound();
-    $this->actingAs($pro)->postJson('/api/v1/me/join-requests', ['address' => 'barbearia-centro.vixforge.com.br', 'message' => 'Trabalho com degradê'])->assertCreated()
+    $this->actingAs($pro)->postJson('/api/v1/me/join-requests', ['address' => 'https://nao-existe.barbervix.com.br'])->assertNotFound();
+    $this->actingAs($pro)->postJson('/api/v1/me/join-requests', ['address' => 'barbearia-centro.barbervix.com.br', 'message' => 'Trabalho com degradê'])->assertCreated()
         ->assertJsonPath('data.join_requests.0.organization.name', 'Barbearia Centro');
     $this->actingAs($pro)->postJson('/api/v1/me/join-requests', ['address' => 'barbearia-centro'])->assertStatus(409);
     Mail::assertQueued(JoinRequestReceivedMail::class, fn ($m) => $m->hasTo($this->owner->email) && $m->professionalName === 'Rafa Tesoura');
@@ -237,23 +237,23 @@ it('P1–P2: só a BarberVix cria a barbearia; o dono cria a senha pelo link, no
 });
 
 it('H1–H6: o endereço decide o lugar (BarberVix x barbearia)', function () {
-    config(['tenancy.hosts' => true, 'app.frontend_url' => 'http://barbervix.vixforge.com.br']);
+    config(['tenancy.hosts' => true, 'app.frontend_url' => 'http://barbervix.barbervix.com.br']);
     ['owner' => $admin] = makeOrganization('Vixforge Interna', 'admin@vixforge.test');
     Artisan::call('barbervix:platform-admin', ['email' => 'admin@vixforge.test']);
     ['org' => $other] = makeOrganization('Navalha Norte');
-    $platform = 'http://barbervix.vixforge.com.br/api/v1';
-    $centro = 'http://barbearia-centro.vixforge.com.br/api/v1';
-    $norte = 'http://navalha-norte.vixforge.com.br/api/v1';
+    $platform = 'http://barbervix.barbervix.com.br/api/v1';
+    $centro = 'http://barbearia-centro.barbervix.com.br/api/v1';
+    $norte = 'http://navalha-norte.barbervix.com.br/api/v1';
 
     // H1: o que cada endereço é
     $this->getJson("{$platform}/public/site-host")->assertJsonPath('data.kind', 'platform')->assertJsonPath('data.subdomain', null);
     $this->getJson("{$centro}/public/site-host")->assertJsonPath('data.kind', 'tenant')->assertJsonPath('data.subdomain', 'barbearia-centro');
-    $this->getJson('http://nada.vixforge.com.br/api/v1/public/site-host')->assertJsonPath('data.kind', 'unknown');
+    $this->getJson('http://nada.barbervix.com.br/api/v1/public/site-host')->assertJsonPath('data.kind', 'unknown');
 
     // A1: cadastro de profissional e pedido de entrada só no endereço de uma barbearia
     $this->withHeaders(SPA)->postJson("{$platform}/auth/signup", ['name' => 'Rafa', 'email' => 'rafa@exemplo.com', 'password' => 'Navalha2026', 'accept_terms' => true])->assertNotFound();
     $this->withHeaders(SPA)->postJson("{$norte}/auth/signup", ['name' => 'Rafa', 'email' => 'rafa@exemplo.com', 'password' => 'Navalha2026', 'accept_terms' => true])->assertStatus(202);
-    Mail::assertQueued(AccountSignupMail::class, fn ($m) => str_starts_with($m->link, 'http://navalha-norte.vixforge.com.br'));
+    Mail::assertQueued(AccountSignupMail::class, fn ($m) => str_starts_with($m->link, 'http://navalha-norte.barbervix.com.br'));
 
     // H2: no endereço do BarberVix só entra a equipe BarberVix (conferido depois da senha)
     $this->withHeaders(SPA)->postJson("{$platform}/auth/login", ['email' => $this->owner->email, 'password' => 'errada'])->assertStatus(401);
@@ -264,7 +264,7 @@ it('H1–H6: o endereço decide o lugar (BarberVix x barbearia)', function () {
     auth()->guard('web')->logout();
     $this->withHeaders(SPA)->postJson("{$platform}/auth/login", ['email' => 'admin@vixforge.test', 'password' => 'Senha12345'])->assertOk();
     auth()->guard('web')->logout();
-    $this->withHeaders(SPA)->postJson('http://nada.vixforge.com.br/api/v1/auth/login', ['email' => 'admin@vixforge.test', 'password' => 'Senha12345'])->assertNotFound();
+    $this->withHeaders(SPA)->postJson('http://nada.barbervix.com.br/api/v1/auth/login', ['email' => 'admin@vixforge.test', 'password' => 'Senha12345'])->assertNotFound();
     $this->flushHeaders();
 
     // H3: painel da barbearia só no endereço dela
