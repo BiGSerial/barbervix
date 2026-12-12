@@ -668,3 +668,16 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
 - Contas exclusivas são apagadas, ou anonimizadas e desativadas se ainda forem referenciadas. Contas em outra barbearia ou da equipe BarberVix continuam (testado).
 - A auditoria registra quem pediu, quem cancelou e a exclusão, só com contagens e sem dado pessoal (testado).
 - A barbearia excluída não aceita mais ações e não abre para ninguém (testado).
+
+## 1.40 — Monitoramento
+- A tela de monitoramento é só da equipe BarberVix (404 para os demais, testado), com o limite de requisições do painel.
+- O aviso de devolução da KingHost não tem assinatura. Por isso:
+  - o segredo fica no endereço e é comparado em tempo constante;
+  - token vazio desliga o aviso (404);
+  - id desconhecido não revela nada (200 sem efeito);
+  - há limite `throttle:webhook`.
+
+  O token e o id desconhecido foram testados.
+- O token do aviso não é gravado em log. O endereço com o token só aparece no painel da KingHost e no ambiente do servidor.
+- Medir nunca derruba a requisição nem o envio: as falhas de medição são engolidas e reportadas.
+- Na tela, só números e situações: nenhuma rota, IP, pessoa ou endereço de e-mail.

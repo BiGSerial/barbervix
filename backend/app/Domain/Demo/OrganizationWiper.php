@@ -18,7 +18,7 @@ final class OrganizationWiper
         'tenant_credentials', 'reserved_subdomains', 'migrations', 'sessions', 'password_reset_tokens', 'personal_access_tokens',
         'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
         // 1.38: cobrança e consumo da BarberVix (central)
-        'plans', 'subscriptions', 'invoices', 'organization_usage_daily'];
+        'plans', 'subscriptions', 'invoices', 'organization_usage_daily', 'mail_deliveries'];
 
     /** @return array<string, int> linhas apagadas por tabela */
     public function wipe(string $organizationId): array

@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Monitoring\Heartbeat;
+use App\Jobs\WorkerHeartbeat;
 use Illuminate\Support\Facades\Schedule;
 
 // Retenção dos convites de equipe (1.1c, C19). Em produção, o agendador precisa estar rodando.
@@ -20,3 +22,7 @@ Schedule::command('barbervix:usage-collect')->hourlyAt(5)->withoutOverlapping();
 Schedule::command('barbervix:usage-collect --snapshot')->dailyAt('02:30')->withoutOverlapping();
 // 1.39: exclusão definitiva das barbearias com prazo vencido.
 Schedule::command('barbervix:organizations-purge')->hourlyAt(20)->withoutOverlapping();
+// 1.40: sinais de vida (agendador e worker) e limpeza dos e-mails acompanhados.
+Schedule::call(fn () => Heartbeat::beat('scheduler'))->everyMinute()->name('monitoring-heartbeat');
+Schedule::job(new WorkerHeartbeat)->everyMinute();
+Schedule::command('barbervix:monitoring-prune')->dailyAt('04:30');

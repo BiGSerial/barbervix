@@ -114,6 +114,29 @@ Em **Consumo** ficam:
 São só contagens, sem nenhum dado de pessoas. Os números são aproximados e servem para acompanhar o
 uso, não para cobrar por ele. Unidades, profissionais e arquivos são medidos uma vez por dia.
 
+## Sistema
+Em **Sistema** você acompanha como o BarberVix está agora. A tela se atualiza sozinha a cada 5 segundos.
+
+![Sistema](img/15-sistema.png)
+
+- **Requisições:** quantas chegam por minuto, o tempo típico e o das mais lentas, os erros do servidor e
+  as barbearias que mais usam o sistema.
+- **Fila e serviços:**
+  - as tarefas esperando e as que falharam;
+  - se o worker da fila, o agendador e o tempo real estão funcionando.
+
+  "Parado" quer dizer que o serviço não dá sinal há mais de 3 minutos.
+- **Servidor:** processador, memória, disco, o espaço dos arquivos das barbearias, o banco de dados e
+  o Redis. Números em vermelho pedem atenção: pouca folga ou uso alto.
+- **E-mails:** escolha o período (1 hora, 24 horas ou 7 dias). Para cada período aparecem:
+  - quantos e-mails foram pedidos e aceitos;
+  - quanto tempo levou do pedido ao envio, e a resposta da KingHost;
+  - quantos voltaram (devolvidos) ou falharam;
+  - os últimos e-mails, sem mostrar para quem foram.
+
+  A KingHost avisa só as devoluções. "Aceito pelo provedor" quer dizer que ela recebeu o e-mail para
+  enviar.
+
 ## Resumo de um cliente
 Em **Resumo**:
 - **Suspender** pede um motivo. Ninguém entra e o endereço mostra "indisponível", mas os dados

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Domain\Fiscal\Providers\FiscalProvider;
 use App\Domain\Fiscal\Providers\NationalNfseProvider;
 use App\Domain\Ledger\ChartOfAccounts;
+use App\Domain\Monitoring\MailTracker;
 use App\Domain\Offline\OfflineReplay;
 use App\Domain\Usage\UsageMeter;
 use App\Mail\MailBrand;
@@ -19,6 +20,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
@@ -51,7 +53,16 @@ class AppServiceProvider extends ServiceProvider
         // E-mail pela API da KingHost (MAIL_MAILER=kinghost).
         Mail::extend('kinghost', fn () => new KingHostTransport((array) config('services.kinghost_smtp')));
         // 1.38 (U3): e-mails com a marca da barbearia contam no consumo dela (por destinatário, como o provedor).
+        // 1.40 (M2): linha do tempo de cada e-mail (tempo da chamada ao provedor e id dele).
+        Event::listen(MessageSending::class, function (MessageSending $event) {
+            if (is_string($id = $event->data['trackingId'] ?? null)) {
+                MailTracker::attempt($id);
+            }
+        });
         Event::listen(MessageSent::class, function (MessageSent $event) {
+            if (is_string($id = $event->data['trackingId'] ?? null)) {
+                MailTracker::sent($id, $event->sent->getMessageId());
+            }
             $brand = $event->data['brand'] ?? null;
             if ($brand instanceof MailBrand && $brand->organizationId !== null) {
                 UsageMeter::hit($brand->organizationId, 'emails_sent', max(1, count($event->sent->getEnvelope()->getRecipients())));
