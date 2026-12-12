@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Platform\ManageOrganizations;
+use App\Domain\Billing\BillingStatus;
 use App\Domain\Organizations\Features;
 use App\Http\Controllers\Controller;
+use App\Models\Invoice;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Unit;
@@ -28,7 +30,7 @@ final class PlatformOrganizationController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
-            'situation' => ['nullable', Rule::in(['active', 'suspended', 'provisioning', 'failed'])],
+            'situation' => ['nullable', Rule::in(['active', 'suspended', 'provisioning', 'failed', 'overdue'])],
         ]);
         $q = trim((string) ($data['q'] ?? ''));
         $orgs = Organization::query()
@@ -38,6 +40,8 @@ final class PlatformOrganizationController extends Controller
             ->when($data['situation'] ?? null, fn ($query, $s) => match ($s) {
                 'active' => $query->where('status', Organization::STATUS_ACTIVE)->whereIn('db_status', ['ready', 'shared']),
                 'suspended' => $query->where('status', Organization::STATUS_SUSPENDED),
+                // 1.38: com cobrança vencida em aberto
+                'overdue' => $query->whereIn('id', Invoice::query()->where('status', Invoice::OPEN)->where('due_on', '<', BillingStatus::today()->toDateString())->select('organization_id')),
                 default => $query->where('db_status', $s),
             })
             ->orderByDesc('created_at')->orderByDesc('id')
@@ -48,7 +52,8 @@ final class PlatformOrganizationController extends Controller
 
         return response()->json([
             'data' => $orgs->getCollection()->map(fn (Organization $o) => $this->row($o, (int) ($members[$o->id] ?? 0)))->values(),
-            'meta' => ['total' => $orgs->total(), 'domain' => config('tenancy.domain'), 'databases' => Tenancy::enabled()],
+            'meta' => ['total' => $orgs->total(), 'domain' => config('tenancy.domain'), 'databases' => Tenancy::enabled(),
+                'summary' => PlatformBillingController::summary()],
         ]);
     }
 
@@ -171,6 +176,7 @@ final class PlatformOrganizationController extends Controller
             'demo_restored_at' => $o->demo_restored_at?->toIso8601String(),
             'unit_limit' => $o->unit_limit,
             'unit_limit_warning' => $unitsHint,
+            ...PlatformBillingController::listInfo($o), // 1.38: plano e situação de pagamento
             'features' => array_map(fn (string $key) => [
                 'key' => $key, 'label' => self::featureLabel($key), 'enabled' => Features::enabled($o, $key),
             ], array_keys(Features::DEFAULTS)),

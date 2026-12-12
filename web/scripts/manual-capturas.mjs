@@ -577,8 +577,8 @@ await step('maquininhas e pix (integração desligada)', async () => {
 })
 await step('atendimento (1.26)', async () => { await owner.goto(`${base}/atendimento`); await settle(owner, 800); await tall(owner, '20-atendimento', 1300) })
 
-// ---------------------------------------------------------------- S3 — painel Vixforge (conta da plataforma)
-await step('painel vixforge', async () => {
+// ---------------------------------------------------------------- S3/1.38 — painel BarberVix (conta da plataforma)
+await step('painel barbervix', async () => {
   const v = await newPage()
   await v.goto(`${WEB}/entrar`)
   await v.fill('input[type=email]', 'vixforge@demo.barbervix.local')
@@ -586,15 +586,44 @@ await step('painel vixforge', async () => {
   await v.click('button[type=submit]')
   await v.waitForURL(/\/vixforge/); await settle(v)
   await shot(v, '15-painel-vixforge')
-  await v.getByRole('button', { name: 'Nova barbearia' }).click()
+  await v.getByRole('button', { name: 'Novo cliente' }).click()
   await v.getByLabel('Nome da barbearia').fill('Navalha de Ouro') // só preenche: não cadastra
-  await v.getByLabel('Nome do proprietário').fill('Carlos Lima')
-  await v.getByLabel('E-mail do proprietário').fill('carlos@exemplo.com')
+  await v.getByLabel('Nome do responsável').fill('Carlos Lima')
+  await v.getByLabel('E-mail do responsável').fill('carlos@exemplo.com')
   await settle(v, 900)
   await shot(v, '15-nova-barbearia')
   await v.keyboard.press('Escape')
+  // 1.38: planos; ficha de um cliente real (o primeiro da lista que não é demonstração)
+  await v.getByRole('tab', { name: 'Planos' }).click(); await settle(v, 600)
+  await shot(v, '15-planos')
+  await v.getByRole('tab', { name: 'Clientes' }).click(); await settle(v, 600)
+  const real = v.locator('li button').filter({ hasNotText: 'Demonstração' }).first()
+  if (await real.count()) {
+    await real.click(); await settle(v, 600)
+    await shot(v, '15-barbearia')
+    await v.getByRole('tab', { name: 'Plano e cobrança' }).click(); await settle(v, 800)
+    await shot(v, '15-cobranca')
+    await v.getByRole('tab', { name: 'Consumo' }).click(); await settle(v, 900)
+    await v.setViewportSize({ width: 1280, height: 1560 }); await settle(v, 500) // a ficha rola por dentro: tela alta mostra os gráficos
+    await shot(v, '15-consumo')
+    await v.setViewportSize({ width: 1280, height: 720 })
+    await v.keyboard.press('Escape')
+  }
   await v.getByText('Barbearia Demo').first().click(); await settle(v, 600)
-  await shot(v, '15-barbearia')
+  await v.getByRole('tab', { name: 'Acessos da demonstração' }).click(); await settle(v, 800)
+  await shot(v, '15-acessos-demo')
+  await v.context().close()
+})
+// 1.38: aviso de mensalidade visto pelo dono (só com uma barbearia real em atraso no banco local)
+if (process.env.MANUAL_BILLING_OWNER) await step('aviso de mensalidade', async () => {
+  const o = await newPage()
+  await o.goto(`${process.env.MANUAL_BILLING_SITE ?? SITE}/entrar`)
+  await o.fill('input[type=email]', process.env.MANUAL_BILLING_OWNER)
+  await o.fill('input[autocomplete=current-password]', PASSWORD)
+  await o.click('button[type=submit]')
+  await o.waitForURL(/\/o\//); await settle(o, 900); await dismiss(o)
+  await shot(o, '15-aviso-mensalidade')
+  await o.context().close()
 })
 // ---------------------------------------------------------------- 1.36 — espaço do profissional, gráficos e link do cliente
 await step('meu dia e meu perfil (1.36)', async () => {

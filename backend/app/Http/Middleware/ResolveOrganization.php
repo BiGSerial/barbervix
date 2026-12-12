@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Billing\BillingStatus;
+use App\Domain\Usage\UsageMeter;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Support\Tenancy\HostScope;
@@ -53,6 +56,14 @@ final class ResolveOrganization
 
             if (! $membership) {
                 throw new NotFoundHttpException;
+            }
+
+            // 1.38 (U2): consumo da barbearia, só contagem.
+            UsageMeter::hit($organization->id, 'api_requests');
+            UsageMeter::activeUser($organization->id, (string) $user->getAuthIdentifier());
+            // 1.38 (S1): mensalidade muito atrasada => só consulta (offline continua sincronizando).
+            if (! $request->isMethodSafe() && ! $request->routeIs('offline.sync') && BillingStatus::of($organization)->readOnly()) {
+                throw new BusinessRuleException('billing_read_only', 'Esta barbearia está só para consulta por mensalidade em aberto. Fale com a BarberVix.', 423);
             }
 
             $this->context->set($organization, $membership);

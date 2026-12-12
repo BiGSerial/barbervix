@@ -17,6 +17,8 @@ final class MailBrand
         public readonly string $onColor,
         public readonly ?string $logoPath = null,
         public readonly bool $platform = true,
+        /** 1.38 (U3): de qual barbearia é o e-mail, para contar o consumo. */
+        public readonly ?string $organizationId = null,
     ) {}
 
     public static function platform(): self
@@ -30,7 +32,7 @@ final class MailBrand
         $logo = $organization->logo_path !== null && PrivateStorage::disk()->exists($organization->logo_path)
             ? $organization->logo_path : null;
 
-        return new self($branding['display_name'], $branding['palette']['base'], $branding['palette']['on_base'], $logo, false);
+        return new self($branding['display_name'], $branding['palette']['base'], $branding['palette']['on_base'], $logo, false, $organization->id);
     }
 
     /** Conteúdo do logo para embutir, ou null (arquivo removido depois do envio entrar na fila). */

@@ -3,6 +3,7 @@
 namespace App\Actions\Professionals;
 
 use App\Audit\AuditLogger;
+use App\Domain\Billing\PlanLimits;
 use App\Domain\Counterparties\CounterpartyLinks;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Membership;
@@ -38,6 +39,12 @@ final class SaveProfessional
             }
 
             $before = $creating ? null : $this->snapshot(Professional::query()->lockForUpdate()->findOrFail($professional->id));
+            // 1.38 (L2): criar ou reativar conta no limite de profissionais ativos do plano.
+            $activating = ($data['status'] ?? ($creating ? Professional::STATUS_ACTIVE : null)) === Professional::STATUS_ACTIVE
+                && ($creating || $professional->status !== Professional::STATUS_ACTIVE);
+            if ($activating) {
+                PlanLimits::assertCanAddProfessional($this->context->organizationId(), $professional?->id);
+            }
             $professional ??= new Professional;
             $professional->fill(array_intersect_key($data, array_flip(['display_name', 'membership_id', 'status'])));
             $professional->save();

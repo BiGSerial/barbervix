@@ -12,6 +12,7 @@ import { Avatar, BrandMark, Button, Kbd, Loading } from '../ui'
 import { cx } from '../../lib/cx'
 import { CommandPalette } from './CommandPalette'
 import { Credit } from './Credit'
+import { BillingNotice } from './BillingNotice'
 import { DemoBanner } from './DemoBanner'
 import { screenIcon } from './icons'
 
@@ -151,6 +152,7 @@ export function OrgLayout() {
             <Link to="/contingencia" className="font-semibold text-brand underline">Abrir modo contingência</Link>
           </p>
         )}
+        <BillingNotice org={org} />
         <DemoBanner org={org} />
         <Suspense fallback={<Loading />}>
           <Outlet />

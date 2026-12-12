@@ -6,6 +6,8 @@ use App\Domain\Fiscal\Providers\FiscalProvider;
 use App\Domain\Fiscal\Providers\NationalNfseProvider;
 use App\Domain\Ledger\ChartOfAccounts;
 use App\Domain\Offline\OfflineReplay;
+use App\Domain\Usage\UsageMeter;
+use App\Mail\MailBrand;
 use App\Mail\Transport\KingHostTransport;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
@@ -17,6 +19,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -47,6 +50,13 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, fn () => ChartOfAccounts::forget());
         // E-mail pela API da KingHost (MAIL_MAILER=kinghost).
         Mail::extend('kinghost', fn () => new KingHostTransport((array) config('services.kinghost_smtp')));
+        // 1.38 (U3): e-mails com a marca da barbearia contam no consumo dela (por destinatário, como o provedor).
+        Event::listen(MessageSent::class, function (MessageSent $event) {
+            $brand = $event->data['brand'] ?? null;
+            if ($brand instanceof MailBrand && $brand->organizationId !== null) {
+                UsageMeter::hit($brand->organizationId, 'emails_sent', max(1, count($event->sent->getEnvelope()->getRecipients())));
+            }
+        });
 
         // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
         Model::shouldBeStrict(! $this->app->isProduction());

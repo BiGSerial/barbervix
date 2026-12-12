@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Billing\BillingStatus;
 use App\Domain\Navigation\Screen;
 use App\Domain\Preferences\UserPreferences;
 use App\Http\Controllers\Controller;
@@ -77,6 +78,8 @@ final class MeController extends Controller
                     'restored_at' => $organization->demo_restored_at?->toIso8601String(),
                     'can_restore' => $m->role->key === 'owner',
                 ] : null,
+                // 1.38 (S6): aviso de mensalidade (dono no aviso; todos no só leitura), sem valor.
+                'billing_notice' => BillingStatus::of($organization)->notice($m->role->key === 'owner'),
                 'role' => ['key' => $m->role->key, 'name' => $m->role->name],
                 'permissions' => $m->role->permissions,
                 'all_units' => $m->all_units,
