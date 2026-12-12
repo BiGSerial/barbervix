@@ -121,7 +121,7 @@ export function PlatformPage() {
       )}
       {list.data && <p className="mt-3 text-sm text-muted">{list.data.meta.total} {list.data.meta.total === 1 ? 'barbearia' : 'barbearias'}</p>}
 
-      {creating && <CreateDialog open onOpenChange={setCreating} domain={list.data?.meta.domain ?? 'vixforge.com.br'}
+      {creating && <CreateDialog open onOpenChange={setCreating} domain={list.data?.meta.domain ?? 'barbervix.com.br'}
         onCreated={(c) => { setCreating(false); setCreated(c); refresh() }} />}
       <CreatedDialog created={created} onClose={() => setCreated(null)} />
       {open && <OrgSheet org={open} domain={list.data!.meta.domain} onClose={() => setOpenId(null)} onChanged={refresh} />}

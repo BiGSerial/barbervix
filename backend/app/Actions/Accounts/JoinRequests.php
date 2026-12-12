@@ -38,7 +38,7 @@ final class JoinRequests
         private readonly SaveProfessional $saveProfessional,
     ) {}
 
-    /** Aceita "minhabarbearia", "minhabarbearia.vixforge.com.br" ou o endereço completo. */
+    /** Aceita "minhabarbearia", "minhabarbearia.barbervix.com.br" ou o endereço completo. */
     public static function subdomainFrom(string $address): string
     {
         $value = strtolower(trim($address));

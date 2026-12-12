@@ -17,7 +17,9 @@ final class RealtimeAuth
         if (config('broadcasting.default') !== 'reverb' || ! config('broadcasting.connections.reverb.key')) {
             return null;
         }
-        $options = (array) config('broadcasting.connections.reverb.options');
+        // The browser uses the public WebSocket endpoint. Server-side broadcasts use
+        // the internal Compose endpoint configured in broadcasting.connections.reverb.options.
+        $options = (array) config('reverb.apps.apps.0.options', []);
 
         return [
             'key' => (string) config('broadcasting.connections.reverb.key'),
