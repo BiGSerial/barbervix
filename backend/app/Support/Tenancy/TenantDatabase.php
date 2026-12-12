@@ -43,8 +43,8 @@ final class TenantDatabase
         } else {
             $admin->statement("ALTER ROLE \"{$user}\" LOGIN PASSWORD {$quotedPassword}");
         }
-        // CREATEROLE creates a role with ADMIN but no SET permission for its creator in PostgreSQL 16+.
-        // Add only SET ROLE for the provisioner; do not inherit tenant privileges or pass ADMIN OPTION on.
+        // PostgreSQL 16+ não dá SET ROLE automaticamente ao CREATEROLE que cria a role.
+        // Conceda só SET: sem herdar privilégios do tenant nem propagar ADMIN OPTION.
         $adminRole = (string) $admin->selectOne('SELECT current_user AS name')->name;
         $admin->statement(
             'GRANT '.$this->quoteIdentifier($user).' TO '.$this->quoteIdentifier($adminRole).' WITH ADMIN FALSE, INHERIT FALSE, SET TRUE'
