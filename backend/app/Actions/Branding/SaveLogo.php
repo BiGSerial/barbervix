@@ -5,11 +5,11 @@ namespace App\Actions\Branding;
 use App\Audit\AuditLogger;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 
 /**
@@ -23,7 +23,6 @@ use Illuminate\Support\Str;
 final class SaveLogo
 {
     public const MAX_SIDE = 512;
-
 
     public function __construct(private readonly AuditLogger $audit) {}
 

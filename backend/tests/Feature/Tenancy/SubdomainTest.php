@@ -25,19 +25,19 @@ it('o endereço mostra só a marca pública; desconhecido, outro domínio ou sus
     ['org' => $org] = makeOrganization('Navalha de Ouro');
     $org->forceFill(['subdomain' => 'navalha'])->save();
 
-    $d = site('navalha.vixforge.com.br');
+    $d = site('navalha.barbervix.com.br');
     expect($d)->toMatchArray(['found' => true, 'available' => true])->and($d['organization']['name'])->toBe('Navalha de Ouro')
         ->and(array_keys($d['organization']))->toBe(['id', 'name', 'palette', 'logo_url']);
-    expect(site('outra.vixforge.com.br'))->toBe(['found' => false])
+    expect(site('outra.barbervix.com.br'))->toBe(['found' => false])
         ->and(site('navalha.exemplo.com'))->toBe(['found' => false])
-        ->and(site('a.b.vixforge.com.br'))->toBe(['found' => false]);
+        ->and(site('a.b.barbervix.com.br'))->toBe(['found' => false]);
 
     $org->forceFill(['db_status' => 'suspended'])->save();
-    expect(site('navalha.vixforge.com.br'))->toMatchArray(['found' => true, 'available' => false]);
+    expect(site('navalha.barbervix.com.br'))->toMatchArray(['found' => true, 'available' => false]);
 
     // endereço antigo reservado redireciona para o novo por 90 dias
     $org->forceFill(['db_status' => 'ready', 'subdomain' => 'navalha-ouro'])->save();
     DB::table('reserved_subdomains')->insert(['subdomain' => 'navalha', 'organization_id' => $org->id, 'until' => now()->addDays(90)]);
-    expect(site('navalha.vixforge.com.br')['canonical_host'])->toBe('navalha-ouro.vixforge.com.br');
+    expect(site('navalha.barbervix.com.br')['canonical_host'])->toBe('navalha-ouro.barbervix.com.br');
     expect(Subdomain::problem('navalha'))->toBe('Este endereço já está em uso.');
 });

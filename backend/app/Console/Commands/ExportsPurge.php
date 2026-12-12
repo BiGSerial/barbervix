@@ -3,10 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\AccountingExport;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
-use App\Support\PrivateStorage;
 
 /** Remove pacotes do contador vencidos (1.31). Podem ser gerados de novo a partir da versão encerrada. */
 final class ExportsPurge extends Command

@@ -100,7 +100,7 @@ export function LoginPage() {
           <Link to="/esqueci-senha" className="text-sm font-medium text-brand-text hover:underline">Esqueci minha senha</Link>
           {atPlatform ? (
             <p className="border-t border-line pt-4 text-sm text-muted">
-              Dono ou equipe de barbearia? Entre pelo endereço da sua barbearia (ex.: suabarbearia.vixforge.com.br).
+              Dono ou equipe de barbearia? Entre pelo endereço da sua barbearia (ex.: suabarbearia.barbervix.com.br).
             </p>
           ) : (
             <p className="border-t border-line pt-4 text-sm text-muted">

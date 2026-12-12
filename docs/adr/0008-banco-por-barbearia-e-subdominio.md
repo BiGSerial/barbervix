@@ -38,7 +38,7 @@ barbearia o banco dela (portabilidade, ADR-0009). Por enquanto não há cobranç
   os nomes no histórico. O espelho é atualizado quando a conta muda de nome ou foto.
 
 ### Endereço
-- Cada barbearia tem um endereço `<endereco>.vixforge.com.br` (DNS curinga e certificado curinga).
+- Cada barbearia tem um endereço `<endereco>.barbervix.com.br` (DNS curinga e certificado curinga).
   O endereço é único, com 3 a 40 caracteres (`a-z`, `0-9` e hífen), sem palavras reservadas (`admin`,
   `api`, `www`, `app`, `demo`, `mail`, `vixforge`…).
 - O endereço **só identifica** qual barbearia abrir: mostra a marca na tela de entrada e escolhe a

@@ -21,7 +21,7 @@ chaves e o limite deixam a plataforma pronta para eles.
 ## Regras
 | # | Regra |
 |---|---|
-| P1 | **Cadastrar barbearia:** nome (2–120), nome e e-mail do proprietário e endereço (`<endereco>.vixforge.com.br`, regras da ADR-0008). Endereço inválido, reservado ou em uso: erro no campo, com o motivo. Com banco por barbearia, ela nasce em **Criando banco** e o endereço só responde quando fica **Pronta**. |
+| P1 | **Cadastrar barbearia:** nome (2–120), nome e e-mail do proprietário e endereço (`<endereco>.barbervix.com.br`, regras da ADR-0008). Endereço inválido, reservado ou em uso: erro no campo, com o motivo. Com banco por barbearia, ela nasce em **Criando banco** e o endereço só responde quando fica **Pronta**. |
 | P2 | **Mudou na 1.37:** se o e-mail do proprietário ainda não tem conta, o servidor cria uma e manda por e-mail o link para ele **criar a senha** (72 h, uso único, no endereço da barbearia). Nenhuma senha aparece no painel. **Reenviar convite ao dono** gera um link novo enquanto ele não entrou. Se o e-mail já tem conta, nada muda nela; ele recebe o aviso e o link para entrar. O painel fica só no endereço do BarberVix (1.37, H4). |
 | P3 | **Criação do banco falhou:** a barbearia mostra **Falhou** e o motivo técnico resumido, sem senha nem endereço do banco. **Tentar de novo** repete o job, que só refaz os passos que faltam. |
 | P4 | **Suspender** pede um motivo (até 200 caracteres). Ninguém entra, o endereço mostra "indisponível" e os dados ficam intactos. **Reativar** volta ao normal. Não se suspende barbearia já suspensa nem se reativa uma ativa (409). |

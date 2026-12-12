@@ -15,12 +15,12 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Platform\PlatformAdmin;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\Tenancy;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use App\Support\PrivateStorage;
 
 /**
  * Restaura a barbearia de demonstração (S4): apaga toda a operação e recria o cenário relativo a

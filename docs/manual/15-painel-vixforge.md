@@ -6,7 +6,7 @@ Este capítulo é para a **equipe da Vixforge**, não para a barbearia. O painel
 barbearias que usam o BarberVix e cuida do cadastro de cada uma. Ele **não mostra** clientes,
 agenda, caixa nem qualquer dado da operação.
 
-O painel fica **só no endereço do BarberVix** (`barbervix.vixforge.com.br`): entre por ele, em
+O painel fica **só no endereço do BarberVix** (`barbervix.com.br`): entre por ele, em
 **Equipe BarberVix**, e o painel abre direto. Por esse endereço só entra a equipe BarberVix; pelo
 endereço de uma barbearia o painel não aparece. O acesso é dado no servidor, por comando, e nunca
 pela tela.

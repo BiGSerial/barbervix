@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property bool $site_show_prices
  * @property bool $site_client_signup
  * @property array<string, bool>|null $features chaves de recurso (1.21)
- * @property string|null $subdomain endereço <subdomain>.vixforge.com.br (ADR-0008)
+ * @property string|null $subdomain endereço <subdomain>.barbervix.com.br (ADR-0008)
  * @property string $db_status shared|provisioning|ready|failed|suspended|closing|closed
  * @property string|null $database_name
  * @property Carbon|null $provisioned_at

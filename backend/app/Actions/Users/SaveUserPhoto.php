@@ -4,9 +4,9 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Support\Images\ImageSanitizer;
+use App\Support\PrivateStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 
 /**
@@ -18,7 +18,6 @@ use Illuminate\Support\Str;
 final class SaveUserPhoto
 {
     public const SIDE = 512;
-
 
     public const VISIBILITIES = ['team', 'team_and_tv'];
 

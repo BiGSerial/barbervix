@@ -9,11 +9,11 @@ use App\Models\DisplayPromotion;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Images\ImageSanitizer;
+use App\Support\PrivateStorage;
 use App\Support\Realtime;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -23,7 +23,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ManagePromotions
 {
-
     public const IMAGE_WIDTH = 1600;
 
     public const IMAGE_HEIGHT = 1000;

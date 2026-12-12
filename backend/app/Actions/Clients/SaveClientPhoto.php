@@ -8,10 +8,10 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Client;
 use App\Models\User;
 use App\Support\Images\ImageSanitizer;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 
 /**
@@ -21,7 +21,6 @@ use Illuminate\Support\Str;
 final class SaveClientPhoto
 {
     public const SIDE = 512;
-
 
     public function __construct(private readonly TenantContext $context, private readonly AuditLogger $audit) {}
 
