@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Platform\DeleteOrganization;
 use App\Actions\Platform\ManageOrganizations;
 use App\Domain\Billing\BillingStatus;
 use App\Domain\Organizations\Features;
@@ -30,14 +31,18 @@ final class PlatformOrganizationController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
-            'situation' => ['nullable', Rule::in(['active', 'suspended', 'provisioning', 'failed', 'overdue'])],
+            'situation' => ['nullable', Rule::in(['active', 'suspended', 'provisioning', 'failed', 'overdue', 'deleting', 'closed'])],
         ]);
         $q = trim((string) ($data['q'] ?? ''));
         $orgs = Organization::query()
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('name', 'ilike', '%'.addcslashes($q, '%_\\').'%')
                 ->orWhere('subdomain', 'ilike', '%'.addcslashes(strtolower($q), '%_\\').'%')))
+            // 1.39: excluídas só no filtro delas
+            ->when(($data['situation'] ?? null) !== 'closed', fn ($query) => $query->whereNull('closed_at'))
             ->when($data['situation'] ?? null, fn ($query, $s) => match ($s) {
+                'closed' => $query->whereNotNull('closed_at'),
+                'deleting' => $query->whereNotNull('deletion_scheduled_for'),
                 'active' => $query->where('status', Organization::STATUS_ACTIVE)->whereIn('db_status', ['ready', 'shared']),
                 'suspended' => $query->where('status', Organization::STATUS_SUSPENDED),
                 // 1.38: com cobrança vencida em aberto
@@ -125,6 +130,22 @@ final class PlatformOrganizationController extends Controller
         return response()->json(['data' => $this->row($org, $this->membersOf($org))]);
     }
 
+    /** 1.39 (X1–X3): agenda a exclusão definitiva (7 dias para cancelar). */
+    public function scheduleDeletion(Request $request, string $organization, DeleteOrganization $delete): JsonResponse
+    {
+        $data = $request->validate(['confirmation' => ['required', 'string', 'max:120']]);
+        $org = $delete->schedule($this->actor($request), $this->find($organization), $data['confirmation']);
+
+        return response()->json(['data' => $this->row($org, $this->membersOf($org))]);
+    }
+
+    public function cancelDeletion(Request $request, string $organization, DeleteOrganization $delete): JsonResponse
+    {
+        $org = $delete->cancel($this->actor($request), $this->find($organization));
+
+        return response()->json(['data' => $this->row($org, $this->membersOf($org))]);
+    }
+
     /** Endereço livre? Para a tela avisar enquanto digita (quem decide é o cadastro). */
     public function checkSubdomain(Request $request): JsonResponse
     {
@@ -140,13 +161,15 @@ final class PlatformOrganizationController extends Controller
     private function row(Organization $o, int $members): array
     {
         $situation = match (true) {
+            $o->closed_at !== null => ['closed', 'Excluída em '.$o->closed_at->timezone('America/Sao_Paulo')->format('d/m/Y'), 'neutral'],
+            $o->deletion_scheduled_for !== null => ['deleting', 'Exclusão em '.$o->deletion_scheduled_for->timezone('America/Sao_Paulo')->format('d/m/Y H:i'), 'danger'],
             $o->db_status === 'failed' => ['failed', 'Falhou ao criar o banco', 'danger'],
             $o->db_status === 'provisioning' => ['provisioning', 'Criando banco', 'warn'],
             $o->status === Organization::STATUS_SUSPENDED => ['suspended', 'Suspensa', 'danger'],
             default => ['active', 'Ativa', 'success'],
         };
         $unitsHint = null;
-        if ($o->unit_limit !== null && $o->db_status !== 'provisioning' && $o->db_status !== 'failed') {
+        if ($o->unit_limit !== null && ! in_array($o->db_status, ['provisioning', 'failed', 'closed'], true)) {
             $count = Tenancy::run($o, fn () => app(TenantContext::class)->withoutTenancy(
                 fn () => Unit::query()->where('organization_id', $o->id)->count()));
             $unitsHint = $count > $o->unit_limit ? "Já tem {$count} unidades, acima do limite: nenhuma nova poderá ser criada." : null;
@@ -180,10 +203,19 @@ final class PlatformOrganizationController extends Controller
             'features' => array_map(fn (string $key) => [
                 'key' => $key, 'label' => self::featureLabel($key), 'enabled' => Features::enabled($o, $key),
             ], array_keys(Features::DEFAULTS)),
-            'allowed_actions' => array_values(array_filter([
+            // 1.39: exclusão definitiva
+            'deletion' => [
+                'scheduled_for' => $o->deletion_scheduled_for?->toIso8601String(),
+                'closed_at' => $o->closed_at?->toIso8601String(),
+                'confirmation_word' => $o->closed_at === null ? DeleteOrganization::confirmationWord($o) : null,
+                'grace_days' => DeleteOrganization::GRACE_DAYS,
+            ],
+            'allowed_actions' => $o->closed_at !== null ? [] : array_values(array_filter([
                 'edit',
+                $o->status === Organization::STATUS_SUSPENDED && $o->deletion_scheduled_for === null ? 'schedule_deletion' : null,
+                $o->deletion_scheduled_for !== null ? 'cancel_deletion' : null,
                 $o->status === Organization::STATUS_ACTIVE && $situation[0] === 'active' ? 'suspend' : null,
-                $o->status === Organization::STATUS_SUSPENDED ? 'reactivate' : null,
+                $o->status === Organization::STATUS_SUSPENDED && $o->deletion_scheduled_for === null ? 'reactivate' : null,
                 $o->db_status === 'failed' ? 'retry_provision' : null,
                 $o->demo && $situation[0] === 'active' ? 'restore_demo' : null,
             ])),

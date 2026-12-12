@@ -66,6 +66,7 @@ final class SetDemoOwnerPassword
 
     private function owner(Organization $organization): User
     {
+        DeleteOrganization::assertOpen($organization);
         if (! $organization->demo) {
             throw new BusinessRuleException('not_demo', 'Só a barbearia de demonstração tem a senha definida pelo painel.', 409);
         }

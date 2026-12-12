@@ -64,6 +64,7 @@ final class ManageOrganizations
     /** Novo link de primeira senha para o dono que ainda não entrou (o anterior deixa de valer). */
     public function resendWelcome(User $actor, Organization $organization): void
     {
+        DeleteOrganization::assertOpen($organization);
         $owner = $this->ownerOf($organization);
         if ($owner->last_login_at !== null) {
             throw new BusinessRuleException('owner_already_active', 'O dono já entrou no sistema. Se esqueceu a senha, ele pode pedir uma nova na tela de entrar.', 409);
@@ -95,6 +96,7 @@ final class ManageOrganizations
     {
         return Tenancy::centralDb()->transaction(function () use ($actor, $organization, $data) {
             $org = Organization::query()->lockForUpdate()->findOrFail($organization->id);
+            DeleteOrganization::assertOpen($org);
             $changes = [];
 
             if (isset($data['subdomain']) && Subdomain::normalize($data['subdomain']) !== $org->subdomain) {
@@ -138,6 +140,7 @@ final class ManageOrganizations
     {
         return Tenancy::centralDb()->transaction(function () use ($actor, $organization, $reason) {
             $org = Organization::query()->lockForUpdate()->findOrFail($organization->id);
+            DeleteOrganization::assertOpen($org);
             if ($org->status === Organization::STATUS_SUSPENDED) {
                 throw new BusinessRuleException('organization_already_suspended', 'Esta barbearia já está suspensa.', 409);
             }
@@ -155,6 +158,9 @@ final class ManageOrganizations
             if ($org->status !== Organization::STATUS_SUSPENDED) {
                 throw new BusinessRuleException('organization_not_suspended', 'Esta barbearia não está suspensa.', 409);
             }
+            if ($org->closed_at !== null || $org->deletion_scheduled_for !== null) { // 1.39
+                throw new BusinessRuleException('deletion_scheduled', 'Esta barbearia tem exclusão agendada ou já foi excluída. Cancele a exclusão antes de reativar.', 409);
+            }
             $org->forceFill(['status' => Organization::STATUS_ACTIVE, 'suspension_reason' => null, 'suspended_at' => null])->save();
             PlatformAdmin::audit($actor, 'platform.organization_reactivated', $org->id);
 
@@ -166,6 +172,7 @@ final class ManageOrganizations
     public function retryProvision(User $actor, Organization $organization): Organization
     {
         $org = $organization->refresh();
+        DeleteOrganization::assertOpen($org);
         if ($org->db_status !== 'failed') {
             throw new BusinessRuleException('provision_not_failed', 'A criação do banco desta barbearia não falhou.', 409);
         }
@@ -183,6 +190,7 @@ final class ManageOrganizations
     /** S4, D2: restaurar a demonstração pelo painel. */
     public function restoreDemo(User $actor, Organization $organization): Organization
     {
+        DeleteOrganization::assertOpen($organization);
         if (! Tenancy::available($organization)) {
             throw new BusinessRuleException('demo_restoring', 'O banco desta demonstração ainda não está pronto.', 409);
         }

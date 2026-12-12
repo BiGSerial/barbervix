@@ -37,6 +37,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $provision_owner_id
  * @property bool $demo barbearia de demonstração (S4), só no cadastro
  * @property Carbon|null $demo_restored_at
+ * @property Carbon|null $deletion_scheduled_for exclusão definitiva agendada (1.39)
+ * @property string|null $deletion_requested_by
+ * @property Carbon|null $closed_at dados apagados em (1.39)
  */
 class Organization extends Model
 {
@@ -61,7 +64,7 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'demo' => 'boolean', 'demo_restored_at' => 'datetime', 'unit_limit' => 'integer', 'site_enabled' => 'boolean', 'site_show_prices' => 'boolean', 'site_client_signup' => 'boolean'];
+        return ['logo_updated_at' => 'datetime', 'pricing' => 'array', 'features' => 'array', 'provisioned_at' => 'datetime', 'suspended_at' => 'datetime', 'demo' => 'boolean', 'demo_restored_at' => 'datetime', 'deletion_scheduled_for' => 'datetime', 'closed_at' => 'datetime', 'unit_limit' => 'integer', 'site_enabled' => 'boolean', 'site_show_prices' => 'boolean', 'site_client_signup' => 'boolean'];
     }
 
     public function isActive(): bool

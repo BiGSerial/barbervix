@@ -16,7 +16,9 @@ final class OrganizationWiper
     /** Tabelas do central ou que guardam registro/contas: nunca apagadas aqui. */
     private const KEEP = ['organizations', 'users', 'organization_user', 'invitation_index', 'platform_admins', 'platform_audit_logs',
         'tenant_credentials', 'reserved_subdomains', 'migrations', 'sessions', 'password_reset_tokens', 'personal_access_tokens',
-        'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
+        'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
+        // 1.38: cobrança e consumo da BarberVix (central)
+        'plans', 'subscriptions', 'invoices', 'organization_usage_daily'];
 
     /** @return array<string, int> linhas apagadas por tabela */
     public function wipe(string $organizationId): array

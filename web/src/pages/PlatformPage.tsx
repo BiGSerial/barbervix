@@ -23,7 +23,7 @@ type PlatformOrg = {
   name: string
   subdomain: string | null
   address: string | null
-  situation: 'active' | 'suspended' | 'provisioning' | 'failed'
+  situation: 'active' | 'suspended' | 'provisioning' | 'failed' | 'deleting' | 'closed'
   situation_label: string
   situation_tone: 'success' | 'warn' | 'danger'
   suspension_reason: string | null
@@ -40,6 +40,8 @@ type PlatformOrg = {
   /** 1.38: plano e situação de pagamento, calculados no servidor */
   plan: { name: string; monthly_cents: number } | null
   billing: { state: string; label: string; tone: Tone }
+  /** 1.39: exclusão definitiva */
+  deletion: { scheduled_for: string | null; closed_at: string | null; confirmation_word: string | null; grace_days: number }
   allowed_actions: string[]
 }
 type ListResponse = { data: PlatformOrg[]; meta: { total: number; domain: string; databases: boolean; summary: Summary } }
@@ -48,7 +50,7 @@ type Filter = 'all' | PlatformOrg['situation'] | 'overdue'
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Todas' }, { value: 'active', label: 'Ativas' }, { value: 'overdue', label: 'Em atraso' }, { value: 'suspended', label: 'Suspensas' },
-  { value: 'provisioning', label: 'Criando' }, { value: 'failed', label: 'Com falha' },
+  { value: 'provisioning', label: 'Criando' }, { value: 'failed', label: 'Com falha' }, { value: 'closed', label: 'Excluídas' },
 ]
 
 export function PlatformPage() {
@@ -305,6 +307,7 @@ function SummaryTab({ org, domain, onChanged }: { org: PlatformOrg; domain: stri
             onClick={() => action.mutate({ path: 'resend-welcome' })}>Reenviar acesso ao responsável</Button>}
           {can('suspend') && !suspending && <Button size="sm" variant="secondary" onClick={() => setSuspending(true)}>Suspender</Button>}
         </div>
+        <DeletionBox org={org} onChanged={onChanged} />
         {suspending && (
           <form className="mt-2 flex flex-col gap-2 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); action.mutate({ path: 'suspend', body: { reason } }) }}>
             <TextField label="Motivo" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} required autoFocus
@@ -324,6 +327,61 @@ function SummaryTab({ org, domain, onChanged }: { org: PlatformOrg; domain: stri
         <div><Button size="sm" disabled={!dirty} loading={update.isPending} onClick={() => update.mutate({ subdomain })}>Salvar endereço</Button></div>
         <p className="text-sm text-muted">Limites de unidades, profissionais e personalização vêm do plano.</p>
       </section>
+    </div>
+  )
+}
+
+/**
+ * 1.39: exclusão definitiva. Só de barbearia suspensa, confirmando o endereço; os dados somem depois
+ * do prazo (o servidor apaga), e dá para cancelar até lá. Ficam só as cobranças e a auditoria.
+ */
+function DeletionBox({ org, onChanged }: { org: PlatformOrg; onChanged: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [word, setWord] = useState('')
+  const schedule = useMutation({
+    mutationFn: () => api.post(`/platform/organizations/${org.id}/deletion`, { confirmation: word }),
+    onSuccess: () => { toast.success(`Exclusão agendada. Os dados somem em ${org.deletion.grace_days} dias.`); setOpen(false); setWord(''); onChanged() },
+  })
+  const cancel = useMutation({
+    mutationFn: () => api.delete(`/platform/organizations/${org.id}/deletion`),
+    onSuccess: () => { toast.success('Exclusão cancelada. A barbearia continua suspensa.'); onChanged() },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const errs = fieldErrors(schedule.error)
+  const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+  if (org.deletion.closed_at) {
+    return <p className="mt-3 rounded-xl border border-line bg-surface-2 p-3 text-sm text-muted">Dados apagados em {when(org.deletion.closed_at)}. Ficaram só as cobranças e o registro da auditoria.</p>
+  }
+  if (org.deletion.scheduled_for) {
+    return (
+      <div className="mt-3 flex flex-col gap-2 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-ink">
+        <p><strong>Exclusão agendada para {when(org.deletion.scheduled_for)}.</strong> Depois disso, a operação, os arquivos e as contas só desta barbearia são apagados de vez.</p>
+        <div><Button size="sm" variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>Cancelar exclusão</Button></div>
+      </div>
+    )
+  }
+  if (!org.allowed_actions.includes('schedule_deletion')) {
+    return org.situation === 'active' ? <p className="mt-3 text-xs text-muted">Para excluir de vez, suspenda a barbearia primeiro.</p> : null
+  }
+  return (
+    <div className="mt-3">
+      {!open ? <Button size="sm" variant="danger" onClick={() => setOpen(true)}>Excluir de vez…</Button> : (
+        <form className="flex flex-col gap-3 rounded-xl border border-danger/40 p-3" onSubmit={(e) => { e.preventDefault(); schedule.mutate() }}>
+          <p className="text-sm text-ink">
+            Apaga <strong>de vez</strong> agendamentos, clientes, caixa, financeiro, fotos, documentos e as contas de quem só trabalha aqui.
+            Ficam só as cobranças da BarberVix e a auditoria. Os dados somem em {org.deletion.grace_days} dias. Até lá, dá para cancelar.
+          </p>
+          <TextField label={`Digite ${org.deletion.confirmation_word} para confirmar`} value={word} required autoFocus autoComplete="off" error={errs.confirmation}
+            onChange={(e) => setWord(e.target.value)} />
+          {schedule.error && Object.keys(errs).length === 0 && <ErrorAlert error={schedule.error} />}
+          <div className="flex justify-end gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={() => { setOpen(false); setWord('') }}>Voltar</Button>
+            <Button type="submit" size="sm" variant="danger" loading={schedule.isPending}
+              disabled={word.trim().toLowerCase() !== (org.deletion.confirmation_word ?? '').toLowerCase()}>Agendar exclusão</Button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }

@@ -18,3 +18,5 @@ Schedule::command('barbervix:prune-email-tokens')->hourly();
 Schedule::command('barbervix:billing-generate')->dailyAt('05:00');
 Schedule::command('barbervix:usage-collect')->hourlyAt(5)->withoutOverlapping();
 Schedule::command('barbervix:usage-collect --snapshot')->dailyAt('02:30')->withoutOverlapping();
+// 1.39: exclusão definitiva das barbearias com prazo vencido.
+Schedule::command('barbervix:organizations-purge')->hourlyAt(20)->withoutOverlapping();

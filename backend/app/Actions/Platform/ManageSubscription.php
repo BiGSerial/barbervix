@@ -20,6 +20,7 @@ final class ManageSubscription
      */
     public function save(User $actor, Organization $organization, array $data): Subscription
     {
+        DeleteOrganization::assertOpen($organization);
         if ($organization->demo) {
             throw new BusinessRuleException('demo_not_billable', 'Barbearia de demonstração não tem plano nem cobrança.', 409);
         }
