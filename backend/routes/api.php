@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\PaymentIntegrationController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
+use App\Http\Controllers\Api\V1\PlatformBillingController;
 use App\Http\Controllers\Api\V1\PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -158,6 +159,15 @@ Route::prefix('v1')->group(function () {
             Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
             Route::post('organizations/{organization}/restore-demo', [PlatformOrganizationController::class, 'restoreDemo'])->whereUuid('organization');
             Route::post('organizations/{organization}/resend-welcome', [PlatformOrganizationController::class, 'resendWelcome'])->whereUuid('organization')->middleware('throttle:sensitive');
+            // 1.38: planos, cobrança e consumo dos clientes.
+            Route::get('plans', [PlatformBillingController::class, 'plans']);
+            Route::post('plans', [PlatformBillingController::class, 'savePlan']);
+            Route::patch('plans/{plan}', [PlatformBillingController::class, 'savePlan'])->whereUuid('plan');
+            Route::get('organizations/{organization}/account', [PlatformBillingController::class, 'account'])->whereUuid('organization');
+            Route::put('organizations/{organization}/subscription', [PlatformBillingController::class, 'saveSubscription'])->whereUuid('organization');
+            Route::post('organizations/{organization}/invoices', [PlatformBillingController::class, 'generateInvoice'])->whereUuid('organization');
+            Route::post('invoices/{invoice}/{action}', [PlatformBillingController::class, 'invoiceAction'])->whereUuid('invoice')->whereIn('action', ['pay', 'reopen', 'void']);
+            Route::post('organizations/{organization}/demo-owner-password', [PlatformBillingController::class, 'demoOwnerPassword'])->whereUuid('organization')->middleware('throttle:sensitive');
         });
         // 1.37: pedidos da própria pessoa para entrar numa equipe.
         Route::get('me/requests', [MyRequestsController::class, 'index']);
@@ -302,7 +312,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('offline/devices', [OfflineController::class, 'register']);
                 Route::post('offline/devices/{device}/revoke', [OfflineController::class, 'revoke'])->whereUuid('device');
                 Route::post('offline/devices/{device}/grant', [OfflineController::class, 'grant'])->whereUuid('device');
-                Route::post('offline/devices/{device}/sync', [OfflineController::class, 'sync'])->whereUuid('device');
+                Route::post('offline/devices/{device}/sync', [OfflineController::class, 'sync'])->whereUuid('device')->name('offline.sync');
                 Route::post('offline/events/{event}/resolve', [OfflineController::class, 'resolve'])->whereUuid('event');
 
                 Route::get('products', [ProductController::class, 'index']);

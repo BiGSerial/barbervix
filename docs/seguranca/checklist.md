@@ -633,3 +633,26 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   - `site`: 60/min;
   - `client-area`: 60/min;
   - confirmações pelo limite `invite`.
+
+## 1.38 — Painel de clientes, planos e cobrança
+- Planos, cobranças, consumo e senha da demo:
+  - só administradores da plataforma, no endereço do BarberVix;
+  - 404 para os demais (testado).
+- Nenhum pagamento real e nenhuma credencial de gateway:
+  - o pagamento é só registrado à mão;
+  - os campos de gateway existem vazios (F8).
+- Toda mudança de plano, assinatura e cobrança entra na auditoria da plataforma, com valores e motivo e sem dado pessoal (testado).
+- Situação de pagamento e bloqueio são calculados só no servidor:
+  - em só leitura, toda escrita na barbearia recebe 423 (testado);
+  - a sincronização offline continua, para não perder o que foi registrado no balcão;
+  - o cliente final, a página e a TV seguem no ar.
+- O aviso na barbearia não mostra valores, e só o dono vê o aviso antes do bloqueio (testado).
+- Consumo só em contagens:
+  - "pessoa ativa" usa um hash temporário no cache;
+  - nenhum id, nome ou e-mail é gravado (testado).
+- Senha do dono da demonstração:
+  - só para conta exclusiva de demonstração; contas também usadas fora da demo ou da equipe BarberVix recebem 409 (testado);
+  - revoga os tokens de API;
+  - a senha não vai para a auditoria;
+  - limite de taxa `sensitive`.
+- Limites do plano (unidades e profissionais) conferidos no servidor (testado).

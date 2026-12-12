@@ -14,3 +14,7 @@ Schedule::command('barbervix:nfse-recover')->everyFiveMinutes()->withoutOverlapp
 Schedule::command('barbervix:nfse-distribution')->hourly()->withoutOverlapping();
 Schedule::command('barbervix:checkout-reconcile')->everyMinute()->withoutOverlapping();
 Schedule::command('barbervix:prune-email-tokens')->hourly();
+// 1.38: cobranças do mês e consumo das barbearias (painel BarberVix).
+Schedule::command('barbervix:billing-generate')->dailyAt('05:00');
+Schedule::command('barbervix:usage-collect')->hourlyAt(5)->withoutOverlapping();
+Schedule::command('barbervix:usage-collect --snapshot')->dailyAt('02:30')->withoutOverlapping();

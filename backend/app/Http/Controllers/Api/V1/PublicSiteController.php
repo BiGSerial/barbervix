@@ -6,6 +6,7 @@ use App\Actions\Branding\SaveLogo;
 use App\Actions\Sites\ClientArea;
 use App\Actions\Sites\ClientSiteSignup;
 use App\Actions\Sites\PublicSite;
+use App\Domain\Usage\UsageMeter;
 use App\Http\Controllers\Controller;
 use App\Models\ClientSession;
 use App\Support\Tenancy\HostScope;
@@ -39,7 +40,10 @@ final class PublicSiteController extends Controller
 
     public function show(string $subdomain): JsonResponse
     {
-        return response()->json(['data' => $this->site->show($this->site->find($subdomain))]);
+        $org = $this->site->find($subdomain);
+        UsageMeter::hit($org->id, 'site_views'); // 1.38 (U2)
+
+        return response()->json(['data' => $this->site->show($org)]);
     }
 
     public function logo(string $subdomain): Response

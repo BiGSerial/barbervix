@@ -44,6 +44,8 @@ export type MeOrganization = {
   units: { id: string; name: string; timezone: string }[]
   /** S4: barbearia de demonstração (null nas reais) */
   demo: { restored_at: string | null; can_restore: boolean } | null
+  /** 1.38: aviso de mensalidade (dono no aviso; todos no só leitura). Texto pronto do servidor. */
+  billing_notice: { state: 'warning' | 'read_only'; title: string; message: string; read_only: boolean } | null
 }
 
 export type Preferences = {

@@ -6,6 +6,8 @@ use App\Domain\Fiscal\Providers\FiscalProvider;
 use App\Domain\Fiscal\Providers\NationalNfseProvider;
 use App\Domain\Ledger\ChartOfAccounts;
 use App\Domain\Offline\OfflineReplay;
+use App\Domain\Usage\UsageMeter;
+use App\Mail\MailBrand;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\EncryptedTenantCredentials;
@@ -16,6 +18,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         TenancyIndex::register();
         // Worker de fila é longo: o cache de ids do plano de contas não atravessa jobs (1.24b).
         Event::listen(JobProcessing::class, fn () => ChartOfAccounts::forget());
+        // 1.38 (U3): e-mails com a marca da barbearia contam no consumo dela (por destinatário, como o provedor).
+        Event::listen(MessageSent::class, function (MessageSent $event) {
+            $brand = $event->data['brand'] ?? null;
+            if ($brand instanceof MailBrand && $brand->organizationId !== null) {
+                UsageMeter::hit($brand->organizationId, 'emails_sent', max(1, count($event->sent->getEnvelope()->getRecipients())));
+            }
+        });
 
         // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
         Model::shouldBeStrict(! $this->app->isProduction());
