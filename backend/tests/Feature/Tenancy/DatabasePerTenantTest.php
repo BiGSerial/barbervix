@@ -37,7 +37,7 @@ function inTenant(Organization $org, string $table): int
 it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenant', function () {
     $central = DB::connection();
     $pgsqlConfig = config('database.connections.pgsql');
-    $adminPdo = new \PDO(
+    $adminPdo = new PDO(
         sprintf('pgsql:host=%s;port=%s;dbname=%s', $pgsqlConfig['host'], $pgsqlConfig['port'], $pgsqlConfig['database']),
         $pgsqlConfig['username'],
         $pgsqlConfig['password'],
