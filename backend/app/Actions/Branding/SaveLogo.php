@@ -9,7 +9,7 @@ use App\Support\Tenancy\Tenancy;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 
 /**
@@ -24,7 +24,6 @@ final class SaveLogo
 {
     public const MAX_SIDE = 512;
 
-    public const DISK = 'local';
 
     public function __construct(private readonly AuditLogger $audit) {}
 
@@ -32,12 +31,12 @@ final class SaveLogo
     {
         $png = $this->sanitize($file);
         $path = "branding/{$organization->id}/".Str::uuid7().'.png';
-        Storage::disk(self::DISK)->put($path, $png);
+        PrivateStorage::put($path, $png);
 
         try {
             return $this->replace($organization, $path, 'organization.logo_updated');
         } catch (\Throwable $e) {
-            Storage::disk(self::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw $e;
         }
     }
@@ -64,7 +63,7 @@ final class SaveLogo
         });
 
         if ($old !== null) {
-            Storage::disk(self::DISK)->delete($old);
+            PrivateStorage::disk()->delete($old);
         }
 
         return $org;

@@ -17,6 +17,7 @@ Marque cada item ao concluir uma entrega. Item não aplicável: escreva o porqu�
 - [ ] Erros de regra com código estável (`BusinessRuleException`).
 
 ## Abuso e segredos
+- [ ] Arquivos privados usam o disco central configurado; falha de gravação é explícita; bucket S3, quando ativado, não é público e seus segredos ficam fora do repositório.
 - [ ] Limite de requisições em endpoints públicos/sensíveis.
 - [ ] Nenhum segredo no repositório; novas variáveis documentadas em `.env.example`.
 - [ ] `composer audit` e `npm audit` sem vulnerabilidades conhecidas (ou justificadas).

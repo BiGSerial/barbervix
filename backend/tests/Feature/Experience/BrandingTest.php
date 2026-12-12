@@ -1,11 +1,12 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Models\AuditLog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 it('proprietário altera nome de exibição e cor, com auditoria', function () {
     ['org' => $org, 'owner' => $owner] = makeOrganization();
@@ -52,7 +53,7 @@ it('regrava o logo como PNG limpo, serve só para a organização e remove o ant
     $org->refresh();
     $first = $org->logo_path;
     expect($first)->toEndWith('.png');
-    $info = getimagesizefromstring(Storage::disk('local')->get($first));
+    $info = getimagesizefromstring(Storage::disk(PrivateStorage::diskName())->get($first));
     expect($info['mime'])->toBe('image/png')->and($info[0])->toBe(512)->and($info[1])->toBe(256);
 
     $logo = $this->get(api($org, '/branding/logo'))->assertOk()->assertHeader('Content-Type', 'image/png');
@@ -61,10 +62,10 @@ it('regrava o logo como PNG limpo, serve só para a organização e remove o ant
     expect($this->getJson(api($org, '/branding'))->headers->get('Cache-Control'))->toContain('no-store');
 
     $this->post(api($org, '/branding/logo'), ['logo' => UploadedFile::fake()->image('novo.png', 200, 200)], ['Accept' => 'application/json'])->assertOk();
-    Storage::disk('local')->assertMissing($first);
+    Storage::disk(PrivateStorage::diskName())->assertMissing($first);
 
     $this->deleteJson(api($org, '/branding/logo'))->assertOk()->assertJsonPath('data.logo_url', null);
-    expect(Storage::disk('local')->allFiles())->toBe([]);
+    expect(Storage::disk(PrivateStorage::diskName())->allFiles())->toBe([]);
 
     // Outra organização não acessa o logo desta.
     $this->actingAs($otherOwner)->get(api($org, '/branding/logo'))->assertNotFound();

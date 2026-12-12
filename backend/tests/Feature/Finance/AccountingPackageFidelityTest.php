@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Jobs\BuildAccountingPackage;
 use App\Models\AccountingExport;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * Auditoria do pacote do contador: ele representa a versão encerrada, nunca os dados atuais.
  * Relógio: 01/03/2027 08:00 em São Paulo; mês encerrado: fevereiro.
  */
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 const FEB = ['fiscal_entity_id' => 'none', 'month' => '2027-02'];
 
@@ -28,7 +29,7 @@ function packageFiles($org, string $exportId): array
     $model = inOrg($org, fn () => AccountingExport::query()->findOrFail($exportId));
     expect($model->status)->toBe('ready');
     $zip = new ZipArchive;
-    $zip->open(Storage::disk('local')->path($model->path));
+    $zip->open(Storage::disk(PrivateStorage::diskName())->path($model->path));
     $files = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $files[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
@@ -101,7 +102,7 @@ it('comprovante alterado ou descartado depois do encerramento sai como omitido, 
         ['Accept' => 'application/json'])->assertCreated();
     $this->postJson(api($s['org'], '/finance/closings/close'), FEB)->assertOk();
     $doc = inOrg($s['org'], fn () => Document::query()->firstOrFail());
-    Storage::disk(Document::DISK)->put($doc->path, "%PDF-1.4\nadulterado\n%%EOF");
+    Storage::disk(PrivateStorage::diskName())->put($doc->path, "%PDF-1.4\nadulterado\n%%EOF");
 
     $export = $this->postJson(api($s['org'], '/accounting/exports'), FEB)->assertCreated()->json('data');
     $files = packageFiles($s['org'], $export['id']);
@@ -126,7 +127,7 @@ it('reabrir derruba pacotes na fila; o job confere a versão antes de liberar e 
     // job atrasado não ressuscita o pacote
     (new BuildAccountingPackage($s['org']->id, $exportId))->handle(app(TenantContext::class));
     expect(inOrg($s['org'], fn () => AccountingExport::query()->findOrFail($exportId))->status)->toBe('failed');
-    expect(Storage::disk('local')->allFiles('exports'))->toBe([]);
+    expect(Storage::disk(PrivateStorage::diskName())->allFiles('exports'))->toBe([]);
 
     // encerrado de novo (v2): pacote novo é da v2; o pronto da v1 aparece como substituído
     $this->postJson(api($s['org'], '/finance/closings/close'), FEB)->assertOk();

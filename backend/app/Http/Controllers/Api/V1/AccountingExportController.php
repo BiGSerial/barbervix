@@ -15,10 +15,10 @@ use App\Models\PeriodClosing;
 use App\Models\PeriodClosingDataset;
 use App\Models\PeriodClosingVersion;
 use App\Support\Tenancy\TenantContext;
+use App\Support\PrivateStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -84,13 +84,13 @@ final class AccountingExportController extends Controller
         $e = AccountingExport::query()->whereKey($export)->first() ?? throw new NotFoundHttpException;
         $closing = PeriodClosing::query()->whereKey($e->closing_id)->firstOrFail();
         if (! $this->scopeOf($closing)->visibleTo($this->context) || ! $this->frozenVisible($closing) || $e->status !== 'ready' || $e->expires_at->isPast() || $e->path === null
-            || ! Storage::disk(AccountingExport::DISK)->exists($e->path)) {
+            || ! PrivateStorage::disk()->exists($e->path)) {
             throw new NotFoundHttpException;
         }
         $audit->record('accounting.export_downloaded', $e, null, ['version' => $e->version, 'sha256' => $e->sha256,
             'include_counterparty_documents' => $e->include_counterparty_documents]);
 
-        return Storage::disk(AccountingExport::DISK)->download($e->path, 'pacote-contador-'.$closing->competence->format('Y-m').'-v'.$e->version.'.zip', [
+        return PrivateStorage::disk()->download($e->path, 'pacote-contador-'.$closing->competence->format('Y-m').'-v'.$e->version.'.zip', [
             'Content-Type' => 'application/zip', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -160,6 +160,7 @@ final class AccountingExportController extends Controller
                 'closing_dataset_missing' => 'Encerramento anterior aos dados congelados: reabra e encerre o mês de novo.',
                 'closing_dataset_tampered' => 'Os dados congelados do encerramento não conferem com o SHA-256 gravado. Nada foi gerado.',
                 'zip_manifest_mismatch' => 'O arquivo gerado não conferiu com o manifesto. Nada foi liberado; tente de novo.',
+                'storage_unavailable' => 'O armazenamento de arquivos está temporariamente indisponível. Tente de novo.',
                 default => 'Falha ao gerar. Tente de novo; se repetir, fale com o suporte.',
             }, 'created_label' => $e->created_at->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
             'expires_label' => $e->expires_at->setTimezone('America/Sao_Paulo')->format('d/m/Y'),

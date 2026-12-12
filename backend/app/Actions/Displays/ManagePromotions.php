@@ -13,7 +13,7 @@ use App\Support\Realtime;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -23,7 +23,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ManagePromotions
 {
-    public const DISK = 'local';
 
     public const IMAGE_WIDTH = 1600;
 
@@ -85,11 +84,11 @@ final class ManagePromotions
         $this->authorize();
         $jpeg = ImageSanitizer::fit($file, self::IMAGE_WIDTH, self::IMAGE_HEIGHT);
         $path = "promotions/{$promo->organization_id}/".Str::uuid7().'.jpg';
-        Storage::disk(self::DISK)->put($path, $jpeg);
+        PrivateStorage::put($path, $jpeg);
         try {
             return $this->replaceImage($promo, $path);
         } catch (\Throwable $e) {
-            Storage::disk(self::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw $e;
         }
     }
@@ -113,7 +112,7 @@ final class ManagePromotions
             return $locked->image_path;
         });
         if ($path !== null) {
-            DB::afterCommit(fn () => Storage::disk(self::DISK)->delete($path));
+            DB::afterCommit(fn () => PrivateStorage::disk()->delete($path));
         }
     }
 
@@ -130,7 +129,7 @@ final class ManagePromotions
             return $locked;
         });
         if ($old !== null) {
-            Storage::disk(self::DISK)->delete($old);
+            PrivateStorage::disk()->delete($old);
         }
 
         return $fresh;

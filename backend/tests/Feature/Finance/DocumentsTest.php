@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Actions\Documents\ManageDocuments;
 use App\Domain\Access\SystemRole;
 use App\Models\AuditLog;
@@ -20,7 +21,7 @@ function aBill(array $s): string
     ])->assertCreated()->json('data.id');
 }
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 it('anexa comprovante privado com hash, retenção e título sem CPF; download auditado e descarte com motivo', function () {
     $s = agendaScenario();
@@ -32,7 +33,7 @@ it('anexa comprovante privado com hash, retenção e título sem CPF; download a
         ->and(strlen($r['sha256']))->toBe(64);
     $doc = inOrg($s['org'], fn () => Document::query()->findOrFail($r['id']));
     expect($doc->path)->not->toContain('Recibo')->and($doc->unit_id)->toBe($s['unit']->id);
-    Storage::disk('local')->assertExists($doc->path);
+    Storage::disk(PrivateStorage::diskName())->assertExists($doc->path);
 
     $this->post(api($s['org'], '/documents'), ['file' => pdfFile('outro nome.pdf'), 'kind' => 'receipt', 'attachable_type' => 'bill', 'attachable_id' => $bill])
         ->assertStatus(409)->assertJsonPath('error.code', 'document_duplicate');
@@ -47,7 +48,7 @@ it('anexa comprovante privado com hash, retenção e título sem CPF; download a
 
     $this->travel(31)->days();
     expect(inOrg($s['org'], fn () => app(ManageDocuments::class)->purge()))->toBe(1);
-    Storage::disk('local')->assertMissing($doc->path);
+    Storage::disk(PrivateStorage::diskName())->assertMissing($doc->path);
     $this->get(api($s['org'], "/documents/{$r['id']}/download"))->assertNotFound();
 });
 

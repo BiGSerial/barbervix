@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Models\AuditLog;
 use App\Models\Client;
@@ -7,7 +8,7 @@ use App\Models\DisplayPromotion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 /** TV pareada na unidade do cenário; devolve o token. */
 function promoTv(array $s): string
@@ -58,7 +59,7 @@ it('cadastra promoção com período, imagem regravada e audita; a TV mostra só
     expect(collect($list)->pluck('situation', 'title')->all())->toMatchArray(['Futura' => 'scheduled', 'Vencida' => 'ended', 'Pausada' => 'paused', 'Corte + barba' => 'showing']);
 
     $this->deleteJson(api($s['org'], "/display-promotions/{$now['id']}"))->assertNoContent();
-    expect(Storage::disk('local')->allFiles('promotions'))->toBe([]);
+    expect(Storage::disk(PrivateStorage::diskName())->allFiles('promotions'))->toBe([]);
     $actions = inOrg($s['org'], fn () => AuditLog::query()->where('action', 'like', 'display_promotion.%')->pluck('action')->all());
     expect($actions)->toContain('display_promotion.created', 'display_promotion.updated', 'display_promotion.image_changed', 'display_promotion.deleted');
 });
@@ -105,7 +106,7 @@ it('foto do cliente só com consentimento; a TV mostra só de quem foi chamado e
     $this->post(api($s['org'], "/clients/{$client}/photo"), ['photo' => $photo(), 'consent' => '1'], ['Accept' => 'application/json'])
         ->assertOk()->assertJsonPath('data.photo.consent_label', 'Autorizada em 01/03/2027');
     $row = inOrg($s['org'], fn () => Client::query()->find($client));
-    expect($row->photo_consent_by)->toBe($s['owner']->id)->and(Storage::disk('local')->allFiles('client-photos'))->toHaveCount(1);
+    expect($row->photo_consent_by)->toBe($s['owner']->id)->and(Storage::disk(PrivateStorage::diskName())->allFiles('client-photos'))->toHaveCount(1);
 
     // Ainda não chamado: a TV não alcança a foto.
     $visit = $this->postJson(api($s['org'], '/visits'), ['unit_id' => $s['unit']->id, 'client_id' => $client])->assertCreated()->json('data.id');
@@ -126,7 +127,7 @@ it('foto do cliente só com consentimento; a TV mostra só de quem foi chamado e
 
     // Remover a foto retira o consentimento e apaga o arquivo.
     $this->actingAs($s['owner'])->deleteJson(api($s['org'], "/clients/{$client}/photo"))->assertOk()->assertJsonPath('data.photo', null);
-    expect(Storage::disk('local')->allFiles('client-photos'))->toBe([])
+    expect(Storage::disk(PrivateStorage::diskName())->allFiles('client-photos'))->toBe([])
         ->and(inOrg($s['org'], fn () => Client::query()->find($client)->photo_consent_at))->toBeNull()
         ->and(promoState($token)['current']['client_photo'])->toBeNull();
     $this->withToken($token)->get("/api/v1/tv/calls/{$visit}/client-photo")->assertNotFound();

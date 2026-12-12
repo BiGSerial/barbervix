@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Domain\Closing\ClosingSnapshot;
 use App\Models\LedgerEntry;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /** Encerramento mensal (1.29). Relógio: 01/03/2027 08:00 em São Paulo; encerra fevereiro. */
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 function closingPost(array $s, string $action, array $extra = [])
 {

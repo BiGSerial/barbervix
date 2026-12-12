@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Models\AccountingExport;
 use App\Models\AuditLog;
@@ -7,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /** Pacote do contador (1.31). Relógio: 01/03/2027 08:00 em São Paulo; mês encerrado: fevereiro. */
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(fn () => Storage::fake(PrivateStorage::diskName()));
 
 it('gera o ZIP da versão encerrada com manifesto, planilhas, PDF e comprovantes; link assinado e auditado', function () {
     $s = agendaScenario();
@@ -29,7 +30,7 @@ it('gera o ZIP da versão encerrada com manifesto, planilhas, PDF e comprovantes
     expect($res->headers->get('content-type'))->toBe('application/zip');
     $model = inOrg($s['org'], fn () => AccountingExport::query()->findOrFail($export['id']));
     $zip = new ZipArchive;
-    $zip->open(Storage::disk('local')->path($model->path));
+    $zip->open(Storage::disk(PrivateStorage::diskName())->path($model->path));
     $names = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $names[] = $zip->getNameIndex($i);
@@ -58,5 +59,5 @@ it('gera o ZIP da versão encerrada com manifesto, planilhas, PDF e comprovantes
     // vencido: removido pela rotina
     $this->travel(31)->days();
     $this->artisan('barbervix:exports-purge')->assertSuccessful();
-    Storage::disk('local')->assertMissing($model->path);
+    Storage::disk(PrivateStorage::diskName())->assertMissing($model->path);
 });

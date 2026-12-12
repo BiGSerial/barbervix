@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateStorage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Symfony\Component\HttpFoundation\Response;
@@ -90,11 +90,11 @@ final class DisplayPromotionController extends Controller
     /** Arquivo regravado como JPEG; tipo fixo e sem adivinhação pelo navegador. */
     public static function serve(DisplayPromotion $promo): Response
     {
-        if ($promo->image_path === null || ! Storage::disk(ManagePromotions::DISK)->exists($promo->image_path)) {
+        if ($promo->image_path === null || ! PrivateStorage::disk()->exists($promo->image_path)) {
             throw new NotFoundHttpException;
         }
 
-        return Storage::disk(ManagePromotions::DISK)->response($promo->image_path, 'promocao.jpg', [
+        return PrivateStorage::disk()->response($promo->image_path, 'promocao.jpg', [
             'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

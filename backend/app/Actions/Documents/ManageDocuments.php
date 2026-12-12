@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateStorage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -53,7 +53,7 @@ final class ManageDocuments
         $sha = (string) hash_file('sha256', (string) $file->getRealPath());
         $orgId = $this->context->organizationId();
         $path = "documents/{$orgId}/".$competence->format('Y').'/'.Str::uuid7().'.'.$info['extension'];
-        Storage::disk(Document::DISK)->putFileAs(dirname($path), $file, basename($path));
+        PrivateStorage::putFileAs(dirname($path), $file, basename($path));
 
         try {
             return DB::transaction(function () use ($data, $scope, $competence, $title, $sha, $path, $info, $file) {
@@ -72,10 +72,10 @@ final class ManageDocuments
                 return $doc;
             });
         } catch (UniqueConstraintViolationException) {
-            Storage::disk(Document::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw new BusinessRuleException('document_duplicate', 'Este mesmo arquivo já está anexado a este registro.', 409);
         } catch (\Throwable $e) {
-            Storage::disk(Document::DISK)->delete($path);
+            PrivateStorage::disk()->delete($path);
             throw $e;
         }
     }
@@ -103,7 +103,7 @@ final class ManageDocuments
         $count = 0;
         Document::query()->whereNull('purged_at')->whereDate('retention_until', '<', CarbonImmutable::now()->toDateString())
             ->each(function (Document $doc) use (&$count) {
-                Storage::disk(Document::DISK)->delete($doc->path);
+                PrivateStorage::disk()->delete($doc->path);
                 DB::transaction(function () use ($doc) {
                     $doc->forceFill(['purged_at' => now()])->save();
                     $this->audit->record('document.purged', $doc, null, ['kind' => $doc->kind, 'discarded' => $doc->discarded_at !== null], $doc->unit_id);

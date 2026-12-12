@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PrivateStorage;
 use App\Domain\Access\SystemRole;
 use App\Events\UnitChanged;
 use App\Models\AuditLog;
@@ -228,7 +229,7 @@ it('só a gerência muda o modelo da tela e a mudança fica no histórico', func
 });
 
 it('a TV só mostra a foto de quem permitiu (1.19b, P5)', function () {
-    Storage::fake('local');
+    Storage::fake(PrivateStorage::diskName());
     $s = agendaScenario();
     $barber = makeMember($s['org'], SystemRole::Professional);
     $this->patchJson(api($s['org'], "/professionals/{$s['joao']}"), ['membership_id' => membershipOf($barber, $s['org'])->id])->assertOk();
