@@ -23,7 +23,7 @@ pull requests executam a CI existente, sem SSH nem alteração do servidor.
    `barbervix:ledger-rebuild`. O esquema NFSe é opcional; habilite a variável do repositório
    `PROD_NFSE_SCHEMAS=true` somente se o recurso estiver em uso.
 6. O Compose substitui os processos pela imagem nova, aquece `config:cache` e `route:cache`,
-   verifica `http://127.0.0.1:8081/up` e a porta Reverb `127.0.0.1:8082). Se ativação ou health
+   verifica `http://127.0.0.1:8081/up` e a porta Reverb `127.0.0.1:8082`. Se ativação ou health
    check falhar, tenta restaurar as imagens que estavam em execução antes da release.
 7. Imagens e releases anteriores não são removidas. `shared/run/last-good.json` e
    `shared/run/rollback.json` registram a release atual e a anterior.
@@ -53,6 +53,25 @@ repositório. O host key pinning usa `PROD_SSH_KNOWN_HOSTS`; o workflow não con
 Acesso SSH **servidor → GitHub** e **GitHub Actions → servidor** são conexões separadas. Este fluxo
 empacota o checkout do runner e o envia ao servidor; ele não usa a chave GitHub que eventualmente
 já exista no host. A chave Actions precisa autorizar o usuário remoto de deploy.
+
+## Como confirmar o acesso sem deploy
+
+O workflow manual `Check production access` usa o Environment `production` e os mesmos segredos SSH,
+com host key pinning, `BatchMode` e `StrictHostKeyChecking`. Ele só tenta SSH e executa
+`sudo -n /usr/local/sbin/barbervix-deploy --check`. Não faz checkout de código, SCP, upload,
+extração, build, backup, migration, restart ou troca de imagens. O wrapper `--check` faz apenas
+leituras: verifica acesso não interativo ao sudo, ownership/permissões do wrapper, arquivos e
+diretórios externos, Compose/Docker, imagens e serviços atuais, ferramentas de backup Postgres,
+`/up` e a porta Reverb. A saída do SSH é suprimida para não registrar host, usuário, mensagens do
+servidor ou segredos.
+
+O teste confirma autenticação SSH Actions→host e pré-requisitos de leitura/execução; não prova que
+o SCP conseguirá gravar o arquivo da release no home do usuário nem que os Dockerfiles conseguem
+construir as imagens. Essa prova exigiria upload/build, que não fazem parte do modo somente leitura.
+O teste não foi disparado nesta alteração. O workflow manual ficará disponível no GitHub Actions
+depois de entrar na branch padrão; só o execute em uma ref confiável e após configurar revisores e
+restrição de branches no Environment `production`. O teste falhará até o administrador instalar o
+wrapper e conceder sua chamada por `sudo -n`, como descrito abaixo.
 
 ## Preparação do host
 
