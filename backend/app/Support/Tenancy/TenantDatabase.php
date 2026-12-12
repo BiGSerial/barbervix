@@ -59,11 +59,14 @@ final class TenantDatabase
         } finally {
             $admin->statement('RESET ROLE');
         }
-        // Extensões que as migrations usam (exclusão de sobreposição de horários), criadas pelo administrador.
-        config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), config('tenancy.admin'), ['database' => $name])]);
+        // O acesso público foi revogado; conecte como o dono do banco para instalar a extensão.
+        config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), [
+            'database' => $name,
+            'username' => $user,
+            'password' => $password,
+        ])]);
         $extensionConnection = DB::connection('tenant_admin_db');
         try {
-            $extensionConnection->statement('SET ROLE '.$this->quoteIdentifier($user));
             $extensionConnection->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
         } finally {
             DB::purge('tenant_admin_db');
