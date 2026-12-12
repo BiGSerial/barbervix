@@ -160,8 +160,6 @@ jq -n --arg release "$previous_release" --arg app "$previous_app_image" --arg we
   '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/rollback.candidate.json"
 jq -n --arg release "$sha" --arg app "$APP_IMAGE" --arg web "$WEB_IMAGE" \
   '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/last-good.candidate.json"
- --arg app "$APP_IMAGE" --arg web "$WEB_IMAGE" \
-  '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/last-good.candidate.json"
 chmod 0600 "$RUN_DIR/"*.candidate.json
 mv "$RUN_DIR/rollback.candidate.json" "$RUN_DIR/rollback.json"
 mv "$RUN_DIR/last-good.candidate.json" "$RUN_DIR/last-good.json"
