@@ -56,37 +56,76 @@ já exista no host. A chave Actions precisa autorizar o usuário remoto de deplo
 
 ## Preparação do host
 
-Antes de criar/publicar `main`, confira no servidor:
+Antes de criar/publicar `main`, há um bloqueio operacional confirmado no host atual:
 
-- O usuário SSH tem escrita nos diretórios `/srv/barbervix/releases` e
-  `/srv/barbervix/shared/run`, leitura do Compose confiável, dos Dockerfiles, do
-  `reverb.php` e do `shared/env/barbervix.env`, além de acesso ao Docker e ao Compose.
-  Acesso ao socket Docker equivale a privilégio administrativo; restrinja a chave e o usuário.
-- Existem `shared/run`, `shared/backups`, `shared/storage` e `shared/env`; o script cria
-  `shared/backups/deploy`. A release `initial` e os serviços atuais continuam preservados.
-- O arquivo de ambiente tem `APP_KEY` e `TENANT_CREDENTIALS_KEY` não vazias. Faça backup
-  seguro dessas chaves separado dos dumps; sem elas, dados cifrados não podem ser recuperados.
-- As imagens atuais `barbervix-app:dc98a4b` e `barbervix-web:dc98a4b` estão locais para formar o
-  primeiro rollback.
-- `curl`, `jq`, `flock`, `tar`, `sha256sum`, Docker Compose v2 e ferramentas Postgres
-  (`pg_dumpall`, `pg_dump`, `psql`) estão disponíveis. O serviço Postgres aceita essas operações
-  com o usuário `POSTGRES_USER` do container.
-- O usuário de deploy consegue criar arquivos em `shared/run` e invocar `docker compose` com o
-  Compose confiável e o env_file de produção.
+- `/srv/barbervix/shared/run` está `root:root 0755`; o SSH user não consegue enviar o arquivo ali.
+- `/srv/barbervix/shared/env` está `root:root 0700`; o SSH user não pode ler o env_file do Compose.
+- Os comandos `sudo docker ...` pedem senha interativa; Actions não pode responder a esse prompt.
 
-Os Dockerfiles em `/opt/barbervix/trusted/build` não estão no repositório. Confirme que eles aceitam
-a raiz de cada release como build context e que as instruções `COPY` usam caminhos relativos a essa
-raiz. Se puxarem imagens privadas, credenciais de registry já precisam existir no host. O workflow
-preserva os caminhos Dockerfile do Compose e troca somente o build context; não reescreve nem
-inspeciona esses arquivos externos.
+Por isso o workflow envia o arquivo de release ao home do usuário SSH e chama
+`sudo -n /usr/local/sbin/barbervix-deploy`. Sem o wrapper e uma regra sudo sem prompt, o job
+falha antes de tocar no Compose. O arquivo `scripts/barbervix-deploy-root-wrapper.sh` é a proposta
+para instalar como wrapper root-owned; ele valida SHA, caminho/owner do arquivo e entradas do tar,
+extrai para `/srv/barbervix/releases/<SHA>` e chama o deploy.
+
+Preparação mínima pelo administrador do host, substituindo `<deploy-user>` pelo usuário SSH real:
+
+```bash
+sudo install -o root -g root -m 0755 scripts/barbervix-deploy-root-wrapper.sh /usr/local/sbin/barbervix-deploy
+sudo visudo -f /etc/sudoers.d/barbervix-deploy
+```
+
+Conteúdo da regra sudoers:
+
+```sudoers
+<deploy-user> ALL=(root) NOPASSWD: /usr/local/sbin/barbervix-deploy *
+```
+
+Valide a regra com `visudo -c`. A permissão do wrapper deve ficar restrita ao usuário dedicado.
+Esse wrapper executa código da branch protegida como root e usa Docker; na prática, a chave de
+deploy tem autoridade administrativa sobre o host. Configure proteção/revisão da branch `main`,
+revisão do GitHub Environment `production`, proteja a chave Actions→host e não reutilize uma chave
+do servidor→GitHub. Acesso SSH servidor→GitHub não habilita a conexão inversa do runner.
+
+Também confirme:
+
+- As imagens atuais `barbervix-app:dc98a4b` e `barbervix-web:dc98a4b` estão locais para o primeiro
+  rollback.
+- Existem `shared/run`, `shared/backups`, `shared/storage`, `shared/env`, a release `initial`,
+  o Compose confiável, os dois Dockerfiles externos e `reverb.php`. O wrapper/script cria
+  `shared/backups/deploy`.
+- O env_file tem `APP_KEY` e `TENANT_CREDENTIALS_KEY` não vazias. Faça backup seguro dessas chaves
+  separado dos dumps; sem elas, dados cifrados não podem ser recuperados.
+- O host tem `curl`, `jq`, `flock`, `tar`, `sha256sum`, Docker Compose v2 e ferramentas Postgres
+  (`pg_dumpall`, `pg_dump`, `psql`). O usuário Postgres do container consegue executar dumps.
+- A porta local 8081 serve o health endpoint Laravel `/up`; Reverb escuta em `127.0.0.1:8082`.
+  O script verifica ambos depois da troca.
+
+Os Dockerfiles em `/opt/barbervix/trusted/build` não estão no repositório. Confirme que aceitam a
+raiz de cada release como build context e que os `COPY` usam caminhos relativos a essa raiz. Se
+puxarem imagens privadas, as credenciais de registry precisam existir no host. O workflow preserva
+os caminhos Dockerfile do Compose e troca somente build context e tags; não reescreve nem inspeciona
+esses arquivos externos.
+
+O Compose confiável ainda declara as tags fixas atuais (`dc98a4b`). A pipeline usa um override por
+release em `/srv/barbervix/shared/run/compose-<SHA>.yaml`. Depois do primeiro deploy, comandos
+operacionais de Compose devem sempre usar o arquivo base **e** o override da release atual, por
+exemplo:
+
+```bash
+docker compose -f /opt/barbervix/trusted/compose.prod.yaml \
+  -f /srv/barbervix/shared/run/compose-<SHA-atual>.yaml ps
+```
+
+Usar só o Compose base pode recriar serviços com as tags fixas antigas.
 
 ## Rollback e limites
 
 Rollback automático e manual restauram a imagem PHP e web anteriores. Para rollback manual, conecte
-ao host com o mesmo usuário autorizado e execute a cópia do script da release atual:
+como o usuário SSH de deploy e use o wrapper:
 
 ```bash
-bash /srv/barbervix/releases/<SHA-atual>/scripts/rollback-production.sh
+sudo -n /usr/local/sbin/barbervix-deploy --rollback <SHA-atual>
 ```
 
 A restauração não executa migrations `down` nem restaura banco automaticamente. O manual de
