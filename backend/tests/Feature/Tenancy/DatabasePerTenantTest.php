@@ -36,10 +36,19 @@ function inTenant(Organization $org, string $table): int
 
 it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenant', function () {
     $central = DB::connection();
+    $pgsqlConfig = config('database.connections.pgsql');
+    $adminPdo = new \\PDO(
+        sprintf('pgsql:host=%s;port=%s;dbname=%s', $pgsqlConfig['host'], $pgsqlConfig['port'], $pgsqlConfig['database']),
+        $pgsqlConfig['username'],
+        $pgsqlConfig['password'],
+        $pgsqlConfig['options'] ?? [],
+    );
     $adminUsername = 'bv_test_provisioner_'.bin2hex(random_bytes(5));
     $adminPassword = bin2hex(random_bytes(16));
-    $quotedPassword = $central->getPdo()->quote($adminPassword);
-    $central->statement("CREATE ROLE \"{$adminUsername}\" LOGIN CREATEDB CREATEROLE PASSWORD {$quotedPassword}");
+    $quotedPassword = $adminPdo->quote($adminPassword);
+    // Role DDL must commit outside the test's central-database transaction so a new
+    // PostgreSQL connection can authenticate as this provisioner.
+    $adminPdo->exec("CREATE ROLE \\"{$adminUsername}\\" LOGIN CREATEDB CREATEROLE PASSWORD {$quotedPassword}");
 
     $originalAdmin = config('tenancy.admin');
     config(['tenancy.admin' => array_merge($originalAdmin, [
@@ -84,12 +93,11 @@ it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenan
         DB::purge('tenant_admin');
         DB::purge('tenant_admin_db');
         DB::purge(TenantDatabase::CONNECTION);
-        try {
-            app(TenantDatabase::class)->drop($org);
-        } catch (Throwable) {
-            // Cleanup still tries to remove the provisioner role below.
-        }
-        $central->statement("DROP ROLE IF EXISTS \"{$adminUsername}\"");
+        $tenantRole = TenantDatabase::nameFor($org);
+        $adminPdo->query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '".$tenantRole."' AND pid <> pg_backend_pid()");
+        $adminPdo->exec("DROP DATABASE IF EXISTS \\"{$tenantRole}\\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \\"{$tenantRole}\\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \\"{$adminUsername}\\"");
     }
 });
 
