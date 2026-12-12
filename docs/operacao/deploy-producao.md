@@ -8,7 +8,7 @@ pull requests executam a CI existente, sem SSH nem alteração do servidor.
 ## Como a release funciona
 
 1. Actions baixa exatamente o commit publicado em `main`, cria um arquivo sem metadados Git
-   e o envia por SSH para `/srv/barbervix/shared/run`.
+   e o envia por SSH ao home do usuário de deploy.
 2. O host extrai o código em `/srv/barbervix/releases/<SHA>`. O script usa o Compose confiável
    `/opt/barbervix/trusted/compose.prod.yaml` e mantém os Dockerfiles externos em
    `/opt/barbervix/trusted/build/{backend,web}.Dockerfile`.
