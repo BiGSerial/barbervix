@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Branding\SaveLogo;
 use App\Actions\Sites\ClientArea;
 use App\Actions\Sites\ClientSiteSignup;
 use App\Actions\Sites\PublicSite;
 use App\Http\Controllers\Controller;
 use App\Models\ClientSession;
+use App\Support\PrivateStorage;
 use App\Support\Tenancy\HostScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Support\PrivateStorage;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
