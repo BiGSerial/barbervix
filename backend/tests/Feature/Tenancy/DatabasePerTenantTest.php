@@ -34,6 +34,73 @@ function inTenant(Organization $org, string $table): int
     return Tenancy::run($org, fn () => DB::table($table)->count());
 }
 
+it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenant', function () {
+    $central = DB::connection();
+    $pgsqlConfig = config('database.connections.pgsql');
+    $adminPdo = new PDO(
+        sprintf('pgsql:host=%s;port=%s;dbname=%s', $pgsqlConfig['host'], $pgsqlConfig['port'], $pgsqlConfig['database']),
+        $pgsqlConfig['username'],
+        $pgsqlConfig['password'],
+        $pgsqlConfig['options'] ?? [],
+    );
+    $adminUsername = 'bv_test_provisioner_'.bin2hex(random_bytes(5));
+    $adminPassword = bin2hex(random_bytes(16));
+    $quotedPassword = $adminPdo->quote($adminPassword);
+    // Role DDL must commit outside the test's central-database transaction so a new
+    // PostgreSQL connection can authenticate as this provisioner.
+    $adminPdo->exec("CREATE ROLE \"{$adminUsername}\" LOGIN CREATEDB CREATEROLE PASSWORD {$quotedPassword}");
+
+    $originalAdmin = config('tenancy.admin');
+    config(['tenancy.admin' => array_merge($originalAdmin, [
+        'username' => $adminUsername,
+        'password' => $adminPassword,
+        'database' => 'postgres',
+    ])]);
+    DB::purge('tenant_admin');
+    DB::purge('tenant_admin_db');
+
+    $org = Organization::create([
+        'name' => 'Provisionamento com CREATEROLE',
+        'slug' => 'provisionamento-createrole-'.bin2hex(random_bytes(4)),
+        'status' => Organization::STATUS_ACTIVE,
+    ]);
+    $org->forceFill(['db_status' => 'provisioning'])->save();
+
+    try {
+        app(TenantDatabase::class)->provision($org);
+
+        $tenantRole = TenantDatabase::nameFor($org);
+        $grant = $central->selectOne(
+            'SELECT am.admin_option, am.inherit_option, am.set_option
+             FROM pg_auth_members am
+             JOIN pg_roles granted ON granted.oid = am.roleid
+             JOIN pg_roles member ON member.oid = am.member
+             JOIN pg_roles grantor ON grantor.oid = am.grantor
+             WHERE granted.rolname = ? AND member.rolname = ? AND grantor.rolname = ?',
+            [$tenantRole, $adminUsername, $adminUsername],
+        );
+        expect($grant)->not->toBeNull()
+            ->and((bool) $grant->set_option)->toBeTrue()
+            ->and((bool) $grant->inherit_option)->toBeFalse()
+            ->and((bool) $grant->admin_option)->toBeFalse();
+
+        $extensionOwner = DB::connection(TenantDatabase::CONNECTION)->selectOne(
+            "SELECT owner.rolname FROM pg_extension extension JOIN pg_roles owner ON owner.oid = extension.extowner WHERE extension.extname = 'btree_gist'"
+        )?->rolname;
+        expect($extensionOwner)->toBe($tenantRole);
+    } finally {
+        config(['tenancy.admin' => $originalAdmin]);
+        DB::purge('tenant_admin');
+        DB::purge('tenant_admin_db');
+        DB::purge(TenantDatabase::CONNECTION);
+        $tenantRole = TenantDatabase::nameFor($org);
+        $adminPdo->query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '".$tenantRole."' AND pid <> pg_backend_pid()");
+        $adminPdo->exec("DROP DATABASE IF EXISTS \"{$tenantRole}\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \"{$tenantRole}\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \"{$adminUsername}\"");
+    }
+});
+
 it('cria a barbearia no próprio banco; a operação fica lá e o central só guarda registro e contas', function () {
     $s = agendaScenario();
     $org = $s['org']->refresh();

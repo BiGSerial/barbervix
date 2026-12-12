@@ -43,15 +43,34 @@ final class TenantDatabase
         } else {
             $admin->statement("ALTER ROLE \"{$user}\" LOGIN PASSWORD {$quotedPassword}");
         }
+        // PostgreSQL 16+ não dá SET ROLE automaticamente ao CREATEROLE que cria a role.
+        // Conceda só SET: sem herdar privilégios do tenant nem propagar ADMIN OPTION.
+        $adminRole = (string) $admin->selectOne('SELECT current_user AS name')->name;
+        $admin->statement(
+            'GRANT '.$this->quoteIdentifier($user).' TO '.$this->quoteIdentifier($adminRole).' WITH ADMIN FALSE, INHERIT FALSE, SET TRUE'
+        );
         if (! $admin->selectOne('SELECT 1 AS ok FROM pg_database WHERE datname = ?', [$name])) {
             $admin->statement("CREATE DATABASE \"{$name}\" OWNER \"{$user}\" ENCODING 'UTF8' TEMPLATE template0");
         }
         // Só o dono do banco conecta (ninguém de outra barbearia).
-        $admin->statement("REVOKE CONNECT ON DATABASE \"{$name}\" FROM PUBLIC");
-        // Extensões que as migrations usam (exclusão de sobreposição de horários), criadas pelo administrador.
-        config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), config('tenancy.admin'), ['database' => $name])]);
-        DB::connection('tenant_admin_db')->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
-        DB::purge('tenant_admin_db');
+        $admin->statement('SET ROLE '.$this->quoteIdentifier($user));
+        try {
+            $admin->statement("REVOKE CONNECT ON DATABASE \"{$name}\" FROM PUBLIC");
+        } finally {
+            $admin->statement('RESET ROLE');
+        }
+        // O acesso público foi revogado; conecte como o dono do banco para instalar a extensão.
+        config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), [
+            'database' => $name,
+            'username' => $user,
+            'password' => $password,
+        ])]);
+        $extensionConnection = DB::connection('tenant_admin_db');
+        try {
+            $extensionConnection->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
+        } finally {
+            DB::purge('tenant_admin_db');
+        }
 
         $this->connect($organization);
         Artisan::call('migrate', ['--database' => self::CONNECTION, '--force' => true]);
@@ -100,6 +119,11 @@ final class TenantDatabase
     public static function exists(Organization $organization): bool
     {
         return (bool) app(self::class)->admin()->selectOne('SELECT 1 AS ok FROM pg_database WHERE datname = ?', [self::nameFor($organization)]);
+    }
+
+    private function quoteIdentifier(string $identifier): string
+    {
+        return '"'.str_replace('"', '""', $identifier).'"';
     }
 
     private function admin(): Connection
