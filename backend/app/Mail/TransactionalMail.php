@@ -2,13 +2,17 @@
 
 namespace App\Mail;
 
+use App\Domain\Monitoring\MailTracker;
 use App\Mail\Transport\FailOnPermanentMailFailure;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\Factory as Queue;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Support\Str;
 
 /**
  * Base dos e-mails transacionais (1.37): vão pela fila depois do commit, com o conteúdo cifrado na
@@ -27,10 +31,35 @@ abstract class TransactionalMail extends Mailable implements ShouldBeEncrypted, 
 
     public MailBrand $brand;
 
+    /** 1.40: identifica o e-mail na medição e no aviso de devolução da KingHost (x-smtplw). */
+    public string $trackingId;
+
+    public const TRACKING_HEADER = 'X-BarberVix-Mail-Id';
+
     public function __construct(?MailBrand $brand = null)
     {
         $this->brand = $brand ?? MailBrand::platform();
+        $this->trackingId = (string) Str::uuid7();
         $this->afterCommit();
+    }
+
+    /** 1.40 (M1): o pedido de envio é registrado quando o e-mail entra na fila. */
+    public function queue(Queue $queue)
+    {
+        MailTracker::requested($this->trackingId, $this->brand->organizationId, class_basename($this));
+
+        return parent::queue($queue);
+    }
+
+    /** 1.40 (M4): a fila desistiu deste e-mail. */
+    public function failed(\Throwable $e): void
+    {
+        MailTracker::failed($this->trackingId, $e);
+    }
+
+    public function headers(): Headers
+    {
+        return new Headers(text: [self::TRACKING_HEADER => $this->trackingId]);
     }
 
     /**

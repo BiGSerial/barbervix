@@ -14,6 +14,7 @@ import { useDebounced, useDocumentTitle } from '../lib/hooks'
 import { brl } from '../lib/money'
 import { AccountLoading, BillingTab, DemoTab, UsageTab } from './platform/ClientAccount'
 import { useAccount } from './platform/useAccount'
+import { MonitoringPanel } from './platform/MonitoringPanel'
 import { PlansPanel } from './platform/PlansPanel'
 import type { Summary, Tone } from './platform/types'
 
@@ -63,7 +64,7 @@ export function PlatformPage() {
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<Created | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [view, setView] = useState<'clients' | 'plans'>('clients')
+  const [view, setView] = useState<'clients' | 'plans' | 'system'>('clients')
   const search = useDebounced(q.trim(), 300)
 
   const params = new URLSearchParams()
@@ -94,8 +95,8 @@ export function PlatformPage() {
         description="Seus clientes: plano, mensalidades e consumo de cada barbearia. A equipe e os dados de cada barbearia são do próprio cliente e não aparecem aqui."
         action={view === 'clients' && <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Novo cliente</Button>}
       />
-      <Tabs value={view} onChange={setView} tabs={[{ value: 'clients', label: 'Clientes' }, { value: 'plans', label: 'Planos' }]} />
-      {view === 'plans' ? <PlansPanel /> : <>
+      <Tabs value={view} onChange={setView} tabs={[{ value: 'clients', label: 'Clientes' }, { value: 'plans', label: 'Planos' }, { value: 'system', label: 'Sistema' }]} />
+      {view === 'plans' ? <PlansPanel /> : view === 'system' ? <MonitoringPanel /> : <>
       {list.data && <SummaryTiles summary={list.data.meta.summary} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

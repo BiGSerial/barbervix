@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvitationResponseController;
 use App\Http\Controllers\Api\V1\JoinRequestController;
+use App\Http\Controllers\Api\V1\KingHostWebhookController;
 use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PayoutController;
 use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\PlatformBillingController;
+use App\Http\Controllers\Api\V1\PlatformMonitoringController;
 use App\Http\Controllers\Api\V1\PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -140,6 +142,8 @@ Route::prefix('v1')->group(function () {
     Route::get('realtime/config', [RealtimeController::class, 'config']);
     // Notificações do Mercado Pago (1.33c): assinatura x-signature; a barbearia vem da rota central.
     Route::post('webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:webhook');
+    // 1.40 (M3): devoluções de e-mail avisadas pela KingHost (segredo no endereço).
+    Route::post('webhooks/kinghost/{token}', KingHostWebhookController::class)->where('token', '[A-Za-z0-9_-]{16,128}')->middleware('throttle:webhook');
     // Foto de perfil: só com link assinado e com validade (1.19b, P3).
     Route::get('photos/{user}', [PhotoController::class, 'show'])->whereUuid('user')->middleware('signed:relative')->name('photos.show');
 
@@ -162,6 +166,8 @@ Route::prefix('v1')->group(function () {
             // 1.39: exclusão definitiva (agendada; o comando apaga quando o prazo vence).
             Route::post('organizations/{organization}/deletion', [PlatformOrganizationController::class, 'scheduleDeletion'])->whereUuid('organization')->middleware('throttle:sensitive');
             Route::delete('organizations/{organization}/deletion', [PlatformOrganizationController::class, 'cancelDeletion'])->whereUuid('organization');
+            // 1.40: monitoramento do sistema (tempo real).
+            Route::get('monitoring', PlatformMonitoringController::class);
             // 1.38: planos, cobrança e consumo dos clientes.
             Route::get('plans', [PlatformBillingController::class, 'plans']);
             Route::post('plans', [PlatformBillingController::class, 'savePlan']);

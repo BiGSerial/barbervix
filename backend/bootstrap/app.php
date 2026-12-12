@@ -2,6 +2,7 @@
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\MeasureRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -37,6 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(AssignRequestId::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->statefulApi();
+        // 1.40 (M5): requisições por minuto, tempo de resposta e erros (só números, no cache).
+        $middleware->api(append: [MeasureRequests::class]);
         $middleware->throttleApi();
         $middleware->trustProxies(at: env('TRUSTED_PROXIES') ? explode(',', env('TRUSTED_PROXIES')) : null);
         // API não redireciona para tela de login: responde 401.

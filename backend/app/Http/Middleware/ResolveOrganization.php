@@ -60,6 +60,7 @@ final class ResolveOrganization
 
             // 1.38 (U2): consumo da barbearia, só contagem.
             UsageMeter::hit($organization->id, 'api_requests');
+            $request->attributes->set('metered_organization_id', $organization->id); // 1.40 (M5)
             UsageMeter::activeUser($organization->id, (string) $user->getAuthIdentifier());
             // 1.38 (S1): mensalidade muito atrasada => só consulta (offline continua sincronizando).
             if (! $request->isMethodSafe() && ! $request->routeIs('offline.sync') && BillingStatus::of($organization)->readOnly()) {

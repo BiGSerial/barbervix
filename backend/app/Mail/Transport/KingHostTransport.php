@@ -3,6 +3,7 @@
 namespace App\Mail\Transport;
 
 use App\Logging\RedactPersonalData;
+use App\Mail\TransactionalMail;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -78,6 +79,11 @@ final class KingHostTransport extends AbstractTransport
             'body' => $isHtml ? $html : (string) self::text($email->getTextBody()),
             'headers' => ['Content-Type' => $isHtml ? 'text/html; charset=UTF-8' : 'text/plain; charset=UTF-8'],
         ];
+        // 1.40 (M3): a KingHost devolve este valor no aviso de devolução, e assim achamos o e-mail.
+        $tracking = $email->getHeaders()->get(TransactionalMail::TRACKING_HEADER)?->getBodyAsString();
+        if (is_string($tracking) && preg_match('/^[0-9a-f-]{36}$/', $tracking)) {
+            $payload['headers']['x-smtplw'] = $tracking;
+        }
 
         try {
             $response = Http::withHeaders(['x-auth-token' => $this->token])

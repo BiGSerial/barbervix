@@ -112,7 +112,7 @@ final class DeleteOrganization
                 if (Tenancy::enabled()) {
                     $this->wiper->wipe($org->id);
                 }
-                foreach (['organization_user', 'invitation_index', 'reserved_subdomains', 'subscriptions', 'organization_usage_daily'] as $table) {
+                foreach (['organization_user', 'invitation_index', 'reserved_subdomains', 'subscriptions', 'organization_usage_daily', 'mail_deliveries'] as $table) {
                     Tenancy::centralDb()->table($table)->where('organization_id', $org->id)->delete();
                 }
                 $users = $this->removeExclusiveAccounts($memberIds);

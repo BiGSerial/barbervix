@@ -162,3 +162,13 @@ it('e-mail da fila serializa e, com logo da barbearia, sai sem imagem embutida',
     Http::assertSent(fn (Request $request) => str_contains($request['body'], 'Barbearia Centro')
         && ! str_contains($request['body'], 'cid:'));
 });
+
+it('1.40: manda o id de acompanhamento no cabeçalho x-smtplw (volta no aviso de devolução)', function () {
+    Http::fake([KH_URL.'/messages' => Http::response(['id' => 77], 201)]);
+    $mail = new TestMail;
+
+    Mail::to('p@exemplo.com')->sendNow($mail);
+
+    Http::assertSent(fn (Request $request) => ($request['headers']['x-smtplw'] ?? null) === $mail->trackingId
+        && $request['headers']['Content-Type'] === 'text/html; charset=UTF-8');
+});
