@@ -41,7 +41,8 @@ jobs:
           set -euo pipefail
           key_file="$RUNNER_TEMP/prod_check_key"
           known_hosts_file="$RUNNER_TEMP/prod_check_known_hosts"
-          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          ssh_log="$RUNNER_TEMP/prod_check_ssh.log"
+          trap 'rm -f "$key_file" "$known_hosts_file" "$ssh_log"' EXIT
           install -m 600 /dev/null "$key_file"
           printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > "$key_file"
           install -m 600 /dev/null "$known_hosts_file"
@@ -49,9 +50,8 @@ jobs:
           port="${PROD_SSH_PORT:-22}"
           case "$port" in *[!0-9]*|'') echo "PROD_SSH_PORT must be numeric" >&2; exit 1 ;; esac
           target="$PROD_SSH_USER@$PROD_SSH_HOST"
-          ssh -i "$key_file" -p "$port" \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$known_hosts_file" \
-            "$target" "sudo -n /usr/local/sbin/barbervix-deploy --check"
+          if ! ssh -i "$key_file" -p "$port" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file" "$target" "sudo -n /usr/local/sbin/barbervix-deploy --check" >"$ssh_log" 2>&1; then
+            echo "SSH or read-only server preflight failed; no secret values were printed." >&2
+            exit 1
+          fi
+          echo "SSH authentication and read-only server preflight passed."
