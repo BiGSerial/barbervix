@@ -29,9 +29,11 @@ docker compose version >/dev/null
 for file in "$COMPOSE_FILE" "$BUILD_BACKEND" "$BUILD_WEB" "$ENV_FILE" "$REVERB_CONFIG"; do
   test -r "$file" || { echo "Required production file is missing or unreadable: $file" >&2; exit 2; }
 done
-for dir in "$RELEASE_DIR" "$RUN_DIR" "$BACKUP_ROOT" "$STORAGE_DIR"; do
+for dir in "$RELEASE_DIR" "$RUN_DIR" "$SHARED/backups" "$STORAGE_DIR"; do
   test -d "$dir" || { echo "Required production directory is missing: $dir" >&2; exit 2; }
 done
+
+install -d -m 0700 "$BACKUP_ROOT"
 
 exec 9>"$RUN_DIR/deploy.lock"
 flock -n 9 || { echo "Another BarberVix production operation is running" >&2; exit 2; }
@@ -97,7 +99,7 @@ umask 077
 
 # The backup gate covers Postgres globals, the central database, every tenant database,
 # and all shared files before any migration starts.
-compose exec -T postgres sh -ec 'pg_dumpall --globals-only -U "$POSTGRES_USER" -d postgres' > "$backup_dir/postgres-globals.sql"
+compose exec -T postgres sh -ec 'pg_dumpall --globals-only -U "$POSTGRES_USER"' > "$backup_dir/postgres-globals.sql"
 database_names="$(compose exec -T postgres sh -ec 'psql -XAt -U "$POSTGRES_USER" -d postgres -c "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate ORDER BY datname"')"
 test -n "$database_names" || { echo "Postgres returned no database names; refusing migration" >&2; exit 1; }
 while IFS= read -r database; do
@@ -153,9 +155,12 @@ for attempt in $(seq 1 30); do
 done
 [[ "$healthy" == "true" ]] || { echo "Web or Reverb did not become reachable" >&2; false; }
 
-jq -n --arg release "$sha" --arg app "$APP_IMAGE" --arg web "$WEB_IMAGE" \
+previous_release="${previous_app_image#barbervix-app:}"
+jq -n --arg release "$previous_release" --arg app "$previous_app_image" --arg web "$previous_web_image" \
   '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/rollback.candidate.json"
 jq -n --arg release "$sha" --arg app "$APP_IMAGE" --arg web "$WEB_IMAGE" \
+  '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/last-good.candidate.json"
+ --arg app "$APP_IMAGE" --arg web "$WEB_IMAGE" \
   '{release_sha:$release,app_image:$app,web_image:$web}' > "$RUN_DIR/last-good.candidate.json"
 chmod 0600 "$RUN_DIR/"*.candidate.json
 mv "$RUN_DIR/rollback.candidate.json" "$RUN_DIR/rollback.json"
