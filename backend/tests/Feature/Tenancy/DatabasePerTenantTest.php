@@ -121,10 +121,10 @@ it('TV e rotas públicas acham a barbearia pelo endereço; sem endereço conheci
     $display = $this->postJson(api($s['org'], '/displays'), ['unit_id' => $s['unit']->id, 'name' => 'TV'])->assertCreated()->json('data.id');
     $code = $this->postJson(api($s['org'], "/displays/{$display}/pairing"))->assertOk()->json('data.code');
 
-    $this->postJson('http://outra.vixforge.com.br/api/v1/tv/pair', ['code' => $code])->assertNotFound();
+    $this->postJson('http://outra.barbervix.com.br/api/v1/tv/pair', ['code' => $code])->assertNotFound();
     $this->postJson('/api/v1/tv/pair', ['code' => $code])->assertNotFound();
-    $token = $this->postJson('http://barbearia-teste.vixforge.com.br/api/v1/tv/pair', ['code' => $code])->assertCreated()->json('data.token');
-    $this->withToken($token)->getJson('http://barbearia-teste.vixforge.com.br/api/v1/tv/state')->assertOk();
+    $token = $this->postJson('http://barbearia-teste.barbervix.com.br/api/v1/tv/pair', ['code' => $code])->assertCreated()->json('data.token');
+    $this->withToken($token)->getJson('http://barbearia-teste.barbervix.com.br/api/v1/tv/state')->assertOk();
 });
 
 it('comandos agendados e migrations passam por todas as barbearias', function () {
