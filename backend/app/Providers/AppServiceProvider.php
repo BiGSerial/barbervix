@@ -6,6 +6,7 @@ use App\Domain\Fiscal\Providers\FiscalProvider;
 use App\Domain\Fiscal\Providers\NationalNfseProvider;
 use App\Domain\Ledger\ChartOfAccounts;
 use App\Domain\Offline\OfflineReplay;
+use App\Mail\Transport\KingHostTransport;
 use App\Support\Database\UtcPostgresConnection;
 use App\Support\Security\BlindIndex;
 use App\Support\Tenancy\EncryptedTenantCredentials;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -43,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         TenancyIndex::register();
         // Worker de fila é longo: o cache de ids do plano de contas não atravessa jobs (1.24b).
         Event::listen(JobProcessing::class, fn () => ChartOfAccounts::forget());
+        // E-mail pela API da KingHost (MAIL_MAILER=kinghost).
+        Mail::extend('kinghost', fn () => new KingHostTransport((array) config('services.kinghost_smtp')));
 
         // Atributo inexistente, lazy loading e mass assignment silencioso viram erro em dev/teste.
         Model::shouldBeStrict(! $this->app->isProduction());

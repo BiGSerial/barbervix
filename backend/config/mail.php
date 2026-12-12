@@ -53,6 +53,13 @@ return [
             'transport' => 'ses',
         ],
 
+        // API da KingHost (App\Mail\Transport\KingHostTransport). Sem anexo nem imagem embutida:
+        // o logo da barbearia dá lugar ao nome dela no cabeçalho do e-mail.
+        'kinghost' => [
+            'transport' => 'kinghost',
+            'inline_images' => false,
+        ],
+
         'postmark' => [
             'transport' => 'postmark',
             // 'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
