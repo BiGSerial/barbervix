@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Valida sintaxe dos scripts de produção
-        run: bash -n scripts/deploy-production.sh scripts/rollback-production.sh
+        run: bash -n scripts/barbervix-deploy-root-wrapper.sh scripts/deploy-production.sh scripts/rollback-production.sh
 
   web:
     runs-on: ubuntu-latest
