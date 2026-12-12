@@ -53,13 +53,21 @@ final class TenantDatabase
             $admin->statement("CREATE DATABASE \"{$name}\" OWNER \"{$user}\" ENCODING 'UTF8' TEMPLATE template0");
         }
         // Só o dono do banco conecta (ninguém de outra barbearia).
-        $admin->statement("REVOKE CONNECT ON DATABASE \"{$name}\" FROM PUBLIC");
+        $admin->statement('SET ROLE '.$this->quoteIdentifier($user));
+        try {
+            $admin->statement("REVOKE CONNECT ON DATABASE \"{$name}\" FROM PUBLIC");
+        } finally {
+            $admin->statement('RESET ROLE');
+        }
         // Extensões que as migrations usam (exclusão de sobreposição de horários), criadas pelo administrador.
         config(['database.connections.tenant_admin_db' => array_merge(config('database.connections.pgsql'), config('tenancy.admin'), ['database' => $name])]);
         $extensionConnection = DB::connection('tenant_admin_db');
-        $extensionConnection->statement('SET ROLE '.$this->quoteIdentifier($user));
-        $extensionConnection->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
-        DB::purge('tenant_admin_db');
+        try {
+            $extensionConnection->statement('SET ROLE '.$this->quoteIdentifier($user));
+            $extensionConnection->statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
+        } finally {
+            DB::purge('tenant_admin_db');
+        }
 
         $this->connect($organization);
         Artisan::call('migrate', ['--database' => self::CONNECTION, '--force' => true]);
