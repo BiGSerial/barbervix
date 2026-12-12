@@ -37,7 +37,7 @@ function inTenant(Organization $org, string $table): int
 it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenant', function () {
     $central = DB::connection();
     $pgsqlConfig = config('database.connections.pgsql');
-    $adminPdo = new \\PDO(
+    $adminPdo = new \PDO(
         sprintf('pgsql:host=%s;port=%s;dbname=%s', $pgsqlConfig['host'], $pgsqlConfig['port'], $pgsqlConfig['database']),
         $pgsqlConfig['username'],
         $pgsqlConfig['password'],
@@ -48,7 +48,7 @@ it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenan
     $quotedPassword = $adminPdo->quote($adminPassword);
     // Role DDL must commit outside the test's central-database transaction so a new
     // PostgreSQL connection can authenticate as this provisioner.
-    $adminPdo->exec("CREATE ROLE \\"{$adminUsername}\\" LOGIN CREATEDB CREATEROLE PASSWORD {$quotedPassword}");
+    $adminPdo->exec("CREATE ROLE \"{$adminUsername}\" LOGIN CREATEDB CREATEROLE PASSWORD {$quotedPassword}");
 
     $originalAdmin = config('tenancy.admin');
     config(['tenancy.admin' => array_merge($originalAdmin, [
@@ -95,9 +95,9 @@ it('provisiona com admin CREATEROLE sem herdar nem delegar privilégios do tenan
         DB::purge(TenantDatabase::CONNECTION);
         $tenantRole = TenantDatabase::nameFor($org);
         $adminPdo->query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '".$tenantRole."' AND pid <> pg_backend_pid()");
-        $adminPdo->exec("DROP DATABASE IF EXISTS \\"{$tenantRole}\\"");
-        $adminPdo->exec("DROP ROLE IF EXISTS \\"{$tenantRole}\\"");
-        $adminPdo->exec("DROP ROLE IF EXISTS \\"{$adminUsername}\\"");
+        $adminPdo->exec("DROP DATABASE IF EXISTS \"{$tenantRole}\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \"{$tenantRole}\"");
+        $adminPdo->exec("DROP ROLE IF EXISTS \"{$adminUsername}\"");
     }
 });
 
