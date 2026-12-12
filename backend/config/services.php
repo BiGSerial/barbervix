@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // API "SMTP Transacional" da KingHost (MAIL_MAILER=kinghost). O token fica só no ambiente.
+    'kinghost_smtp' => [
+        'token' => env('KINGHOST_SMTP_TOKEN'),
+        'url' => env('KINGHOST_SMTP_URL', 'https://api.smtplw.com.br/v1'),
+        'timeout' => 15,
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
