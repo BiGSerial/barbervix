@@ -1,0 +1,77 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: barbervix-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy release
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Validate deployment connection
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$PROD_SSH_HOST"
+          test -n "$PROD_SSH_USER"
+          test -n "$PROD_SSH_PRIVATE_KEY"
+          test -n "$PROD_SSH_KNOWN_HOSTS"
+
+      - name: Package source without repository metadata
+        run: git archive --format=tar.gz --output="$RUNNER_TEMP/barbervix-$GITHUB_SHA.tar.gz" "$GITHUB_SHA"
+
+      - name: Upload and deploy on vixforge
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+          PROD_SSH_PORT: ${{ vars.PROD_SSH_PORT }}
+          PROD_NFSE_SCHEMAS: ${{ vars.PROD_NFSE_SCHEMAS }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/prod_deploy_key"
+          known_hosts_file="$RUNNER_TEMP/prod_known_hosts"
+          install -m 600 /dev/null "$key_file"
+          printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > "$key_file"
+          install -m 600 /dev/null "$known_hosts_file"
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > "$known_hosts_file"
+          port="${PROD_SSH_PORT:-22}"
+          case "$port" in *[!0-9]*|'') echo "PROD_SSH_PORT must be numeric" >&2; exit 1 ;; esac
+          target="$PROD_SSH_USER@$PROD_SSH_HOST"
+          archive="$RUNNER_TEMP/barbervix-$RELEASE_SHA.tar.gz"
+          remote_archive="barbervix-$RELEASE_SHA.tar.gz"
+          ssh_opts=(-i "$key_file" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file")
+          scp_opts=(-i "$key_file" -P "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file")
+          scp "${scp_opts[@]}" "$archive" "$target:$remote_archive"
+          ssh "${ssh_opts[@]}" "$target" bash -s -- "$RELEASE_SHA" "$remote_archive" "${PROD_NFSE_SCHEMAS:-false}" <<'REMOTE'
+          set -euo pipefail
+          sha="$1"
+          archive="$2"
+          nfse="$3"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release SHA" >&2; exit 2; }
+          case "$nfse" in true|false) ;; *) echo "PROD_NFSE_SCHEMAS must be true or false" >&2; exit 2 ;; esac
+          archive_path="$HOME/$archive"
+          sudo -n /usr/local/sbin/barbervix-deploy "$sha" "$archive_path" "$nfse"
+          REMOTE
+          rm -f "$key_file" "$known_hosts_file"

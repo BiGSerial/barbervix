@@ -52,6 +52,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: composer audit
 
+  deployment_scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valida sintaxe dos scripts de produção
+        run: bash -n scripts/barbervix-deploy-root-wrapper.sh scripts/deploy-production.sh scripts/rollback-production.sh
+
   web:
     runs-on: ubuntu-latest
     defaults:

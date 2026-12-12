@@ -1,0 +1,57 @@
+name: Check production access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: barbervix-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Read-only server preflight
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Validate connection secrets
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$PROD_SSH_HOST"
+          test -n "$PROD_SSH_USER"
+          test -n "$PROD_SSH_PRIVATE_KEY"
+          test -n "$PROD_SSH_KNOWN_HOSTS"
+
+      - name: Check SSH and read-only production prerequisites
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+          PROD_SSH_PORT: ${{ vars.PROD_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/prod_check_key"
+          known_hosts_file="$RUNNER_TEMP/prod_check_known_hosts"
+          ssh_log="$RUNNER_TEMP/prod_check_ssh.log"
+          trap 'rm -f "$key_file" "$known_hosts_file" "$ssh_log"' EXIT
+          install -m 600 /dev/null "$key_file"
+          printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > "$key_file"
+          install -m 600 /dev/null "$known_hosts_file"
+          printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > "$known_hosts_file"
+          port="${PROD_SSH_PORT:-22}"
+          case "$port" in *[!0-9]*|'') echo "PROD_SSH_PORT must be numeric" >&2; exit 1 ;; esac
+          target="$PROD_SSH_USER@$PROD_SSH_HOST"
+          if ! ssh -i "$key_file" -p "$port" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file" "$target" "sudo -n /usr/local/sbin/barbervix-deploy --check" >"$ssh_log" 2>&1; then
+            echo "SSH or read-only server preflight failed; no secret values were printed." >&2
+            exit 1
+          fi
+          echo "SSH authentication and read-only server preflight passed."
