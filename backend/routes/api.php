@@ -159,6 +159,9 @@ Route::prefix('v1')->group(function () {
             Route::post('organizations/{organization}/retry', [PlatformOrganizationController::class, 'retry'])->whereUuid('organization');
             Route::post('organizations/{organization}/restore-demo', [PlatformOrganizationController::class, 'restoreDemo'])->whereUuid('organization');
             Route::post('organizations/{organization}/resend-welcome', [PlatformOrganizationController::class, 'resendWelcome'])->whereUuid('organization')->middleware('throttle:sensitive');
+            // 1.39: exclusão definitiva (agendada; o comando apaga quando o prazo vence).
+            Route::post('organizations/{organization}/deletion', [PlatformOrganizationController::class, 'scheduleDeletion'])->whereUuid('organization')->middleware('throttle:sensitive');
+            Route::delete('organizations/{organization}/deletion', [PlatformOrganizationController::class, 'cancelDeletion'])->whereUuid('organization');
             // 1.38: planos, cobrança e consumo dos clientes.
             Route::get('plans', [PlatformBillingController::class, 'plans']);
             Route::post('plans', [PlatformBillingController::class, 'savePlan']);

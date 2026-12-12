@@ -51,6 +51,7 @@ final class ManageInvoices
     /** F7 (manual): gerar a cobrança do mês corrente de uma barbearia. */
     public function generateCurrent(User $actor, Organization $organization): Invoice
     {
+        DeleteOrganization::assertOpen($organization);
         $subscription = Subscription::query()->where('organization_id', $organization->id)->first()
             ?? throw new BusinessRuleException('no_subscription', 'Esta barbearia ainda não tem plano. Escolha o plano primeiro.', 409);
 

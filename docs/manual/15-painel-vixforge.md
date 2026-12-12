@@ -126,6 +126,27 @@ Em **Resumo**:
 
 Toda ação do painel fica registrada na auditoria da plataforma: quem fez, quando e o que mudou.
 
+## Excluir um cliente de vez
+Quando uma barbearia deixa de ser cliente:
+1. Em **Resumo**, toque em **Suspender** e informe o motivo.
+2. Toque em **Excluir de vez…**, digite o endereço da barbearia para confirmar e toque em **Agendar exclusão**.
+
+Os dados somem **7 dias** depois. Até lá, **Cancelar exclusão** desfaz o pedido, e a barbearia
+continua suspensa.
+
+São apagados de vez:
+- a agenda, os clientes, o caixa e o financeiro;
+- as fotos e os documentos;
+- as contas de quem só trabalhava nessa barbearia.
+
+Quem também trabalha em outra barbearia continua com a conta.
+
+Ficam só:
+- as **cobranças** da BarberVix, que ainda podem ser pagas;
+- o registro na auditoria.
+
+A barbearia passa para o filtro **Excluídas**, e o endereço dela fica livre.
+
 ## Barbearia de demonstração
 Para apresentar o BarberVix a um cliente, cadastre uma barbearia com a opção **Barbearia de
 demonstração** ligada. Ela já nasce **viva**, com tudo no dia e na hora de hoje:

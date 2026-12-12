@@ -220,7 +220,8 @@ final class PlatformBillingController extends Controller
             'methods' => collect(Invoice::METHODS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
             'usage' => $this->usage($org, $sub?->plan),
             'demo_access' => $org->demo ? [...$demo->accesses($org), 'staff_password_note' => 'A equipe fictícia volta para a senha padrão a cada restauração.'] : null,
-            'allowed_actions' => array_values(array_filter([
+            // 1.39: excluída não muda mais; só as cobranças antigas seguem (pagar, desfazer, cancelar).
+            'allowed_actions' => $org->closed_at !== null ? [] : array_values(array_filter([
                 $org->demo ? null : 'save_subscription',
                 $sub !== null ? 'generate_invoice' : null,
                 $org->demo ? 'set_demo_password' : null,

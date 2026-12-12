@@ -79,7 +79,7 @@ it('suspender barra a entrada e o endereço; reativar volta; estados repetidos d
     $admin = platformAdmin();
     ['org' => $org, 'owner' => $owner] = makeOrganization('Barbearia X');
     $this->actingAs($admin)->postJson("/api/v1/platform/organizations/{$org->id}/suspend", ['reason' => 'Pedido da barbearia'])
-        ->assertOk()->assertJsonPath('data.situation', 'suspended')->assertJsonPath('data.allowed_actions', ['edit', 'reactivate']);
+        ->assertOk()->assertJsonPath('data.situation', 'suspended')->assertJsonPath('data.allowed_actions', ['edit', 'schedule_deletion', 'reactivate']);
     $this->postJson("/api/v1/platform/organizations/{$org->id}/suspend", ['reason' => 'de novo'])->assertStatus(409)
         ->assertJsonPath('error.code', 'organization_already_suspended');
     $this->getJson('http://barbearia-x.barbervix.com.br/api/v1/site')->assertJsonPath('data.available', false);

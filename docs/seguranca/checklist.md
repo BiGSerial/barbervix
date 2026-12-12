@@ -657,3 +657,14 @@ Todos os itens acima revisados. Pendências registradas em `docs/etapa-1/1.1-fun
   - a senha não vai para a auditoria;
   - limite de taxa `sensitive`.
 - Limites do plano (unidades e profissionais) conferidos no servidor (testado).
+
+## 1.39 — Excluir cliente
+- A exclusão definitiva:
+  - só de barbearia suspensa;
+  - confirmada digitando o endereço;
+  - com 7 dias para cancelar;
+  - executada só pelo comando agendado, nunca direto pela tela (testado).
+- Apaga a operação (o banco próprio ou as linhas no banco único), os arquivos da barbearia, os vínculos, as fichas, a assinatura e o consumo. Os arquivos de outras barbearias continuam intactos (testado).
+- Contas exclusivas são apagadas, ou anonimizadas e desativadas se ainda forem referenciadas. Contas em outra barbearia ou da equipe BarberVix continuam (testado).
+- A auditoria registra quem pediu, quem cancelou e a exclusão, só com contagens e sem dado pessoal (testado).
+- A barbearia excluída não aceita mais ações e não abre para ninguém (testado).
