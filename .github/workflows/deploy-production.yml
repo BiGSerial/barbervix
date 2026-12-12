@@ -60,7 +60,7 @@ jobs:
           case "$port" in *[!0-9]*|'') echo "PROD_SSH_PORT must be numeric" >&2; exit 1 ;; esac
           target="$PROD_SSH_USER@$PROD_SSH_HOST"
           archive="$RUNNER_TEMP/barbervix-$RELEASE_SHA.tar.gz"
-          remote_archive="/srv/barbervix/shared/run/barbervix-$RELEASE_SHA.tar.gz"
+          remote_archive="barbervix-$RELEASE_SHA.tar.gz"
           ssh_opts=(-i "$key_file" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file")
           scp_opts=(-i "$key_file" -P "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file")
           scp "${scp_opts[@]}" "$archive" "$target:$remote_archive"
@@ -71,10 +71,7 @@ jobs:
           nfse="$3"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release SHA" >&2; exit 2; }
           case "$nfse" in true|false) ;; *) echo "PROD_NFSE_SCHEMAS must be true or false" >&2; exit 2 ;; esac
-          release="/srv/barbervix/releases/$sha"
-          install -d -m 0750 "$release"
-          tar -xzf "$archive" -C "$release"
-          rm -f "$archive"
-          bash "$release/scripts/deploy-production.sh" "$sha" "$nfse"
+          archive_path="$HOME/$archive"
+          sudo -n /usr/local/sbin/barbervix-deploy "$sha" "$archive_path" "$nfse"
           REMOTE
           rm -f "$key_file" "$known_hosts_file"
