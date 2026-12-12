@@ -12,10 +12,10 @@ return [
     'central_connection' => env('DB_CONNECTION', 'pgsql'),
 
     // Domínio dos endereços das barbearias: <endereco>.<domain>.
-    'domain' => env('TENANT_DOMAIN', 'vixforge.com.br'),
+    'domain' => env('TENANT_DOMAIN', 'barbervix.com.br'),
 
     // Endereço da empresa BarberVix (página dela e painel de clientes). Nunca abre painel de barbearia.
-    'platform_host' => env('PLATFORM_HOST', 'barbervix.vixforge.com.br'),
+    'platform_host' => env('PLATFORM_HOST', 'barbervix.com.br'),
 
     // true: o servidor decide pelo endereço o que cada um pode fazer (H1–H7, 1.37). Sem a variável,
     // fica ligado em produção e desligado no desenvolvimento (um endereço só, sem subdomínios).
