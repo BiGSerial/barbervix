@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, Suspense } from 'react'
+import { StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage'
 import { ErrorPage, NotFoundPage } from './pages/NotFoundPage'
 import { CounterpartiesPage, FiscalEntitiesPage, FinancePage, PlatformPage, AgendaPage, BrandingPage, CashPage, ProductsPage, ContingencyPage, OfflineSettingsPage, CommissionRulesPage, CommissionsPage, EarningsPage, MySchedulePage, MarginsPage, AttendancePage, AccountingPage, ClientsPage, DisplaysPage, ReceiptPage, TabsPage, TvPage, HistoryPage, PublicCheckInPage, PublicCheckoutPage, PaymentIntegrationsPage, MyDayPage, MyProfilePage, PaymentOauthReturnPage, InvitePage, QueuePage, HomePage, MembersPage, PreferencesPage, ProfessionalsPage, ServicesPage, TimeBlocksPage, UnitsPage } from './pages/lazy'
 import { HomeGate } from './pages/public/HomeGate'
+import { useHost } from './lib/host'
 import { BarbershopSiteRoute } from './pages/public/BarbershopSite'
 import { SignupPage, ConfirmAccountPage, ForgotPasswordPage, ResetPasswordPage, ClientConfirmPage, ClientLoginLinkPage, ClientAreaPage } from './pages/lazy'
 
@@ -28,6 +29,20 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+const PLATFORM_HOST = 'barbervix.com.br'
+
+function HostAwareRouter() {
+  const host = useHost()
+  const unknownHost = host.data?.kind === 'unknown'
+  const shouldRedirect = unknownHost && window.location.hostname !== PLATFORM_HOST
+
+  useEffect(() => {
+    if (shouldRedirect) window.location.replace(`https://${PLATFORM_HOST}/`)
+  }, [shouldRedirect])
+
+  return shouldRedirect ? null : <RouterProvider router={router} />
+}
 
 const router = createBrowserRouter([
   { path: '/entrar', element: <LoginPage /> },
